@@ -39,11 +39,42 @@
     门B  ★ 缺席集合里**不得**出现任何 `DIRECTION_*.md` / `VERDICT*.md`
          ⇒ 冻结卡片与裁决书是本 loop 的**一等归档物**（`一切皆留档`）。
          它们出现在「源里有、包里没有」里，就是归档漏洞。
-         ★★ 门B 是本脚本真正想要的那条：Cycle 291 实测发现
-         `DIRECTION_rev26s_v12.md`（冻结卡 rev 1.2）只存在于 trainer **根级**，
-         而 `revolve/DIR-26S/` 里缺它 ⇒ 包内 DIR-26S 只有 v10/v11/v13/v14，
-         **v12 整版缺席**。门A 抓不到这种「内容在别处、位置错了」的洞（内容确实在 git 里），
-         门B 抓得到 —— 因为门B 问的是「卡片在不在包里」，不是「内容存不存在」。
+
+         ★★★ 门B 的**真实命题**（`P135-37` 考据；★ 以代码为准，不是以意图为准）：
+
+             ∀ 源树「**根级**」现存普通文件，若其「**内容不在包内任何位置**」，
+             则其 basename 不得命中 `CARD_PAT`。
+
+         即：**一张卡片在源里还在、但它的内容整个没进包**。三层缺一不可：
+           ① 只枚举**根级**（`root_regular_files`）；`revolve/`、`dir*/` 下的文件
+              **根本不进** `actual` ⇒ 那里的整版缺失门B **看不见**。
+           ② 判据是**内容在包内任一位置**（`if d in md5set`，`md5set` 与路径无关）
+              ⇒ 内容若在包内**别处**，门B 是**绿**的。
+           ③ 只看 `CARD_PAT` basename；非卡片形态的缺席归 `external` 分类，门B 不问。
+
+         ★★ 历史叙事更正（`P135-37`；旧版这段自相矛盾，已改写）：
+         Cycle 291 实测发现 `DIRECTION_rev26s_v12.md`（冻结卡 rev 1.2）
+         **只存在于 trainer 根级**，`revolve/DIR-26S/` 里缺它
+         ⇒ 包内 DIR-26S 只有 v10/v11/v13/v14，**v12 整版缺席**。
+         ★ 「v12 整版缺席」= 内容**不在包内任何位置** ⇒ 与门B 的内容匹配判据**恰好一致**，
+           所以门B 报红 —— 它是被**内容缺席**抓到的，**不是**被「位置错了」抓到的。
+         ★ 门A 为何抓不到（真实理由）：门A 比对的是「`00_SCOPE.md` 的声明集合」
+           vs「**同一次** `compute()` 的重算集合」，两侧都来自同一次枚举
+           ⇒ v12 在两侧都算「缺席」⇒ **两侧一致 ⇒ 门A 绿**。
+           ⇒ 门A 是**自述一致性**断言，**无权过问「缺席这件事本身对不对」**。
+           （★ 旧版把这写成「因为内容确实在 git 里」，那是**错因**：
+             即使 git 里没有，门A 也一样绿。）
+
+         ★★★ 门B **不管**的三件事（`P135-37` 明列；不写清就会有人依赖它抓它抓不到的洞）：
+
+         | 它不管 | 责任者 |
+         |---|---|
+         | **枚举以外的「源里缺失」** —— ①`revolve/`、`dir*/` 下的整版缺失；②已从源里**删掉**的文件（不进枚举） | **树差闸门**方向1（`ref ∖ cur`；射程 = 递归 `revolve/` + 递归 `framework/` + 根级 `dir[0-9]*_*`；trainer 无 git ⇒ 读 shipped ref） |
+         | **路径正确性** —— 内容在包内**哪个路径**上，门B 完全不问 | ★ **没有任何断言，且无法机械定义**（实测：`DIR-19` 自述用 `rev15` 卡片、`DIR-20` 是 compaction 归档收 `rev11–16` ⇒ 共 **7 件**合法地违反「rev 号 == DIR 号」⇒ 试图会**假红**）。★ 唯一的路径级断言是**同一路径两侧是否一致**（树差闸门 方向1/3），那是**路径平价**，**不是**「该放哪个目录」 |
+         | **「该有什么」** —— 完成度/应有清单 | **树差闸门**（参照 = git ref）。门B **没有**这个输入 |
+
+         ★ 只报告，不因此增补门B：要求它发现「源里缺失」等于要它回答一个**它没有输入的问题**，
+           且会与树差闸门**同源于同一份 ref**（`P135-34` §4）。
 """
 
 import hashlib
@@ -419,6 +450,78 @@ def parse_decl(text):
     return rows
 
 
+def _pkg_basename_index(zip_path):
+    """`{basename: [rel, ...]}`（rel 已去掉包顶层目录，与 `scan_pkg` 同口径）。
+
+    ★ 只用于 `P135-37` 的门B **红色处置指引**的只读诊断，不参与任何集合计算。
+    """
+    idx = {}
+    with zipfile.ZipFile(zip_path) as z:
+        for name in z.namelist():
+            if name.endswith("/"):
+                continue
+            rel = name.split("/", 1)[1] if "/" in name else name
+            idx.setdefault(os.path.basename(rel), []).append(rel)
+    return idx
+
+
+def _read_pkg_rels(zip_path, rels):
+    """读**指定**包内成员的字节；一次开 zip，只解压命中项。"""
+    want, out = set(rels), {}
+    if not want:
+        return out
+    with zipfile.ZipFile(zip_path) as z:
+        for name in z.namelist():
+            if name.endswith("/"):
+                continue
+            rel = name.split("/", 1)[1] if "/" in name else name
+            if rel in want:
+                out[rel] = z.read(name)
+    return out
+
+
+def diag_card_shape(zip_path, root, r, idx, size_of, max_cands=6):
+    """★ 只读诊断（`P135-37`）：判这件 bad 根级卡片是哪一种**形态**。
+
+    ★★ 为何需要：旧红色指引一律说「把它放回内容根内的正确位置（如 revolve/DIR-xx/）」。
+       在「根级副本与正本分叉」这一情形下这是**误导** —— 正本**本来就在正确位置且未动**，
+       再放一份进 `revolve/` 会造出**第二份同名正本**。
+    ★ 本函数**不改** `actual`/`decl` 集合、**不改**退出码，只决定打哪一句处置。
+
+    返回 (shape, 一行说明)：
+      superseded  本件 = 包内某更长文件的**严格前缀** ⇒ 独有字节 0（`classify` 已算出，不需重读）
+      drift       包内有**同名**件，且该件内容是本件的**严格前缀** ⇒ 本件 = 正本 + 尾部追加
+      absent      包内**无任何同名件** ⇒ 内容确实整版不在包里
+      unclear     有同名件，但既非前缀关系也非 superseded ⇒ **如实说不明，不假装精确**
+    """
+    if r["cls"] == "superseded":
+        return "superseded", "③**冗余原件**（本件是包内更长文件的严格前缀，独有字节 0）：%s" % r["note"]
+
+    cands = [c for c in idx.get(r["name"], []) if c != r["name"]]
+    if not cands:
+        return "absent", "①**内容整版缺席**：包内无任何同名件，本件内容在包内**任何位置**都找不到"
+
+    try:
+        with open(os.path.join(root, r["name"]), "rb") as fh:
+            mine = fh.read()
+    except OSError:
+        return "unclear", "？**形态不明**：读不到源文件"
+
+    # 正本若存在，必比本件**短**（本件 = 正本 + 尾部追加）⇒ 只看更短的，按长度降序取前几个
+    picked = sorted((c for c in cands if size_of.get(c, 0) < len(mine)),
+                    key=lambda c: -size_of.get(c, 0))[:max_cands]
+    got = _read_pkg_rels(zip_path, picked)
+    for c in picked:
+        blob = got.get(c)
+        if blob is not None and mine.startswith(blob):
+            return "drift", (
+                "②**重复副本漂移**：正本已在包内 `%s`（%d B，**未动**），本件比它多 **%d B**"
+                % (c, len(blob), len(mine) - len(blob)))
+    return "unclear", (
+        "？**形态不明**：包内有 %d 件同名件，但本件既不是它们的「尾部追加」形态，也不属于冗余前缀"
+        % len(cands))
+
+
 def verify(zip_path, root):
     print("== scope_boundary verify ==")
     decl_text = read_pkg_member(zip_path, "00_SCOPE.md")
@@ -458,10 +561,28 @@ def verify(zip_path, root):
     bad = [r for r in actual if CARD_PAT.match(r["name"])]
     if bad:
         print("★★ 门B 失败：冻结卡片/裁决书出现在「源里有、包里没有」里 ⇒ 归档漏洞")
+        print("   ★ 门B 判的是「**内容**是否在包内任一位置」（**与路径无关**），见模块 docstring。")
+        idx = _pkg_basename_index(zip_path)
+        size_of = {}
+        for _s, _rel in sizes:
+            size_of.setdefault(_rel, _s)
+        shapes = {}
         for r in bad:
             print("     %s  (%d B, md5=%s)" % (r["name"], r["size"], r["md5"][:8]))
-        print("     ★ 处置：把它放回内容根内的正确位置（如 revolve/DIR-xx/），再重新打包；")
-        print("       不要靠把它塞进根级白名单来消红。")
+            shape, detail = diag_card_shape(zip_path, root, r, idx, size_of)
+            shapes.setdefault(shape, []).append(r["name"])
+            print("     → %s" % detail)
+        print("   ★ 处置（按形态；★ 共四种，不要一律当成「放回位置」）：")
+        if "absent" in shapes:
+            print("     ① **内容整版缺席** ⇒ 把它放进内容根内**它该在的位置**（如 revolve/DIR-xx/），再重新打包。")
+        if "drift" in shapes:
+            print("     ② **重复副本漂移** ⇒ 与正本**同步**，或**删除**这个重复件。")
+            print("        ★★ 不要把它再放一份进 `revolve/` —— 正本已在那里且未动，再放会造出**第二份同名正本**。")
+        if "superseded" in shapes:
+            print("     ③ **冗余原件**（独有字节 0，内容已全含于包内更长文件）⇒ 直接**删除**本件即可。")
+        if "unclear" in shapes:
+            print("     ？ **形态不明** ⇒ 人工比对。★ 若正本已在包内，优先**同步/删除**本件，不要新增第二份正本。")
+        print("     ★ 无论哪种形态，都**不要**靠「把它塞进根级白名单」来消红。")
         return 5
     print("  ✓ 门B 通过：缺席集合里没有 DIRECTION_*.md / VERDICT*.md（卡片与裁决书都在包内）")
 
