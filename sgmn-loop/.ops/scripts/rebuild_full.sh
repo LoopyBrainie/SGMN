@@ -170,7 +170,10 @@ mkdir -p "$PKG/06_CONTINUITY/.ops/scripts"
 # ★ P134-14d（Cycle 264）：新增 `test_audit_k27judge.py` —— 审计项 ⑩（`K27` 判定式 ↔ 源码
 #   字符串同一性）的**双向注入自测**。★ 这一条尤其需要入包：⑩ 的干净副本**天生就是绿的**，
 #   若不带自测，「它会不会红」在归档里就只能靠相信。
-for _s in rebuild_full.sh repack.sh audit_consistency.py audit_counts.py test_audit_counts.py \
+# ★★ P135-32（Cycle 293）：新增 `tree_census.py` —— trainer 树 ⟷ git 归档的双向差普查，
+#   现已是 `repack.sh` 的**硬闸门**。★★ 必须入包：它是「包会不会缺内容」的唯一守卫，
+#   若它自己不在包里，则归档中「闸门存在」与「闸门可执行」不可复核（同 P134-14d 的道理）。
+for _s in rebuild_full.sh repack.sh tree_census.py tree_gate.sh audit_consistency.py audit_counts.py test_audit_counts.py \
           test_audit_boundary9.py test_audit_k27judge.py check_cards.py blind_copy.sh restore_out.sh \
           sync_check.sh scope_boundary.py; do
   cp -f "$ROOT/.ops/scripts/$_s" "$PKG/06_CONTINUITY/.ops/scripts/$_s" \
@@ -274,6 +277,8 @@ declare -a _MUST=(
              "06_CONTINUITY/.ops/scripts/restore_out.sh"
              "06_CONTINUITY/.ops/scripts/sync_check.sh"
              "06_CONTINUITY/.ops/scripts/scope_boundary.py"
+             "06_CONTINUITY/.ops/scripts/tree_census.py"
+             "06_CONTINUITY/.ops/scripts/tree_gate.sh"
 )
 for _must in "${_MUST[@]}"; do
   [ -f "$PKG/$_must" ] || { say "★★ 归档必需品缺失：$_must ⇒ 中止"; exit 9; }

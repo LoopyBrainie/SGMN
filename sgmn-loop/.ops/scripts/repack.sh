@@ -9,6 +9,53 @@ say() { echo "[$(date -u +%H:%M:%S)] $*" | tee -a "$LOG"; }
 
 say "===== DIR-18 打包开始 ====="
 
+# ---------- ⓪-树差 ★★★ trainer⟷git 树差闸门（Cycle 293 · `P135-32` · 决定二百八十一）----------
+# 动机（`P135-30`/决定二百八十）：该轮一次就查出 **5 件真缺口**，而它们对当时的
+#   **四条断言同时是绿的**：
+#     · `MANIFEST.md` 只对**已在包内**者断言 md5（`P135-29`：没行 = 永远绿）
+#     · 门A 只问「声明 == 实际」（缺席被如实声明 ⇒ 绿）
+#     · 门B 只问「**缺席集合**里有没有卡片」（这类文件根本没进缺席集合的生成范围）
+#     · `00_SCOPE.md` 的边界只覆盖**源树根级**
+#   ⇒ 打包器**只读本机树**，本机缺一个文件就只能“如实缺”⇒ 本闸门是「源里都在包里吗」
+#     **唯一**的自动判断。（前九轮问的全是反向命题「包内都在源里吗」。）
+# ★★ 参照侧 = **git**，而 trainer 上**没有 git** ⇒ 参照清单只能从本机 ship 过来，
+#   它的**新鲜度是“运输步骤”的属性，不是本闸门的属性**。因此：
+#     · 清单缺失 / 不可判定 ⇒ **一律失败**（`loop.md`：「判据从未被计算不得记作 PASS」）；
+#     · 想拿到真正新鲜的参照，用**本地** `.ops/scripts/tree_gate.sh`（它从 live git 重建并 ship）。
+# ★ 限制（必须写明，不得含糊）：本闸门只能保证「**打这一刻** trainer ⊇ git 参照」；
+#   它**不能**保证「本机新写的、还没 commit 的文档也在」——那些连参照侧都还不在。
+_census="$ROOT/.ops/scripts/tree_census.py"
+_state="$ROOT/.ops/state"
+_ref="$_state/git-tree-manifest.txt"
+_idx="$_state/git-blob-index.txt"
+_cur="$_state/tree-manifest.txt"
+_py="${SGMN_PY:-/opt/pytorch/bin/python3}"
+mkdir -p "$_state" 2>/dev/null || { say "★★ 无法创建 $_state ⇒ 中止"; exit 13; }
+[ -f "$_census" ] || { say "★★ 缺 $_census ⇒ 无法判定（不可判定 ≠ 通过）⇒ 中止"; exit 13; }
+[ -x "$_py" ] || _py=python3
+if [ ! -f "$_ref" ]; then
+  say "★★ 树差闸门**无法判定**：参照清单缺失（$_ref）"
+  say "   ⇒ 按「从未被计算不得记作 PASS」拒绝打包（**不**以“文件不在”当绿）"
+  say "   修复：在**本地**仓库跑  .ops/scripts/tree_gate.sh"
+  exit 13
+fi
+if ! "$_py" "$_census" gen --root "$ROOT" --out "$_cur" >/dev/null; then
+  say "★★ 生成被检清单失败 ⇒ 中止"; exit 13
+fi
+if [ -f "$_idx" ]; then
+  "$_py" "$_census" cmp --ref "$_ref" --cur "$_cur" \
+      --index "$_idx" --cur-root "$ROOT" 2>&1 | tee -a "$LOG"
+else
+  say "（无 blob 索引 ⇒ 方向2 只能按射程内 md5 分类，能力较弱；不静默降级，已如实标注）"
+  "$_py" "$_census" cmp --ref "$_ref" --cur "$_cur" 2>&1 | tee -a "$LOG"
+fi
+_rc=${PIPESTATUS[0]}
+case "$_rc" in
+  0)  say "树差闸门通过：方向1 = 0（本机树 ⊇ git 参照；方向2/3 仅报告）" ;;
+  20) say "★★ 树差闸门**未通过**：存在归档缺口（方向1，已逐件点名）⇒ 打包中止"; exit 13 ;;
+  *)  say "★★ 树差闸门**无法判定**（cmp rc=$_rc）⇒ 打包中止（不可判定 ≠ 通过）"; exit 13 ;;
+esac
+
 # ---------- ⓪ 快照保留 N 代（Cycle 250 · `P134-4` · 决定二百四十）----------
 # ★★★ 事故根因（`决定二百三十九` §六b）：本脚本末尾的 `rebuild_full.sh` 会**覆盖**
 #   `SGMN_LOOP_full.zip`，而工作区只留这**一份**。2026-11-23 03:45 那次覆盖把 02:46
