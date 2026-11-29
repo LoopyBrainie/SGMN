@@ -1,0 +1,490 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""P135-29（Cycle 291 · 决定二百七十九）· 包**边界自述**的生成与校验。
+
+## 这脚本解决的病灶
+
+`00_MANIFEST.md` 只对**已在包内**的文件断言 md5 ⇒ **没行 = 永远绿**。
+若有人只拿到 `SGMN_LOOP_full.zip`，他复原出的树**少了源树根级的若干文件**，
+而**包内没有任何线索**告诉他这件事，更无法知道少的是哪几件。
+本脚本把「源里有、包里没有」这一侧**逐件点名**写进包内的 `00_SCOPE.md`，
+并用两道闸门保证它不腐化。
+
+## 两个模式（★ 必须分开实现，不许互相调用对方的计算）
+
+    gen    <PKGDIR> <ROOT>   计算并输出 markdown 到 stdout（供打包器重定向进 00_SCOPE.md）
+    verify <ZIP>    <ROOT>   ① 从**已建成的 zip** 里读出 00_SCOPE.md 的声明
+                             ② **独立**重算实际缺席集合
+                             ③ 比对；不一致则非零退出
+
+★ 为什么「独立」：`P135-27` 纪律⑦ —— 普查/校验的左侧不得与生成侧同源。
+  这里的数据源确实不同：
+    gen    的左侧 = **打包暂存目录** `$PKG` 的 md5 集
+    verify 的左侧 = **成品 zip** 的 md5 集（读者真正拿到的东西）
+  若 gen 有 bug 而 verify 复用它，则永远绿 —— 所以 verify 只从 zip 取数。
+
+## 分类（判据全部可在 trainer 侧计算 —— trainer 上**没有 git**）
+
+    artifact     构建产物本身（`*.zip` / `.ops_pack.log`）。收进包会**自引用**（包内嵌一份自己）。
+    superseded   ∃ 包内同名文件 g，且 content(g).startswith(content(f)) 且 len(g)>len(f)
+                 ⇒ f 是 g 的**严格前缀**，独有字节 = 0，故 f 本身不必入包。**这是证明，不是猜测。**
+    loop-memory  loop 工作内存（非实验证据），按 basename 声明集合判定。
+    external     其余。★ 本脚本**无法**在 trainer 侧判定它是否另有副本（trainer 无 git），
+                 故只记录**身份**（类/字节/md5），由读者拿自己的源树或 git 归档比对。
+
+## 两道闸门（verify 模式）
+
+    门A  声明集合 == 重算集合（按名字与 md5 双向比对）
+         ⇒ 防「自述与实际漂移」：改排除口径而忘了改文档，或文档被手改，都会红。
+    门B  ★ 缺席集合里**不得**出现任何 `DIRECTION_*.md` / `VERDICT*.md`
+         ⇒ 冻结卡片与裁决书是本 loop 的**一等归档物**（`一切皆留档`）。
+         它们出现在「源里有、包里没有」里，就是归档漏洞。
+         ★★ 门B 是本脚本真正想要的那条：Cycle 291 实测发现
+         `DIRECTION_rev26s_v12.md`（冻结卡 rev 1.2）只存在于 trainer **根级**，
+         而 `revolve/DIR-26S/` 里缺它 ⇒ 包内 DIR-26S 只有 v10/v11/v13/v14，
+         **v12 整版缺席**。门A 抓不到这种「内容在别处、位置错了」的洞（内容确实在 git 里），
+         门B 抓得到 —— 因为门B 问的是「卡片在不在包里」，不是「内容存不存在」。
+"""
+
+import hashlib
+import os
+import re
+import sys
+import zipfile
+
+DECL_BEGIN = "<!-- SCOPE-DECL-BEGIN"
+DECL_END = "SCOPE-DECL-END -->"
+
+# loop 工作内存（非实验证据）：不入包，其独有行须逐字抄进 census 记录
+LOOP_MEMORY = {".pi_task_mirror.md"}
+
+# 门B：这些名字形态是本 loop 的一等归档物，**绝不许**出现在缺席集合里
+CARD_PAT = re.compile(r"^(DIRECTION_.*\.md|VERDICT.*\.md)$")
+
+
+def md5_file(path, chunk=1 << 20):
+    h = hashlib.md5()
+    with open(path, "rb") as fh:
+        while True:
+            b = fh.read(chunk)
+            if not b:
+                break
+            h.update(b)
+    return h.hexdigest()
+
+
+def md5_set_of_pkgdir(pkgdir):
+    """返回 {md5: 包内相对路径(首个)}（供 gen 用）。"""
+    out = {}
+    for dirpath, dirnames, filenames in os.walk(pkgdir):
+        dirnames[:] = [d for d in dirnames if d != "__pycache__"]
+        for fn in filenames:
+            if fn.endswith(".pyc"):
+                continue
+            full = os.path.join(dirpath, fn)
+            rel = os.path.relpath(full, pkgdir)
+            out.setdefault(md5_file(full), rel)
+    return out
+
+
+def md5_set_of_zip(zip_path):
+    """返回 {md5: zip 内相对路径(首个)}（供 verify 用 —— 数据源是成品 zip，不是暂存目录）。"""
+    out = {}
+    with zipfile.ZipFile(zip_path) as z:
+        for name in z.namelist():
+            if name.endswith("/"):
+                continue
+            rel = name.split("/", 1)[1] if "/" in name else name
+            out.setdefault(hashlib.md5(z.read(name)).hexdigest(), rel)
+    return out
+
+
+def root_regular_files(root):
+    """源树**根级**普通文件（maxdepth 1）。★ 边界只谈根级：
+    内容根（`framework/` `revolve/` `dir*/` + 根级 `dir[0-9]*_*`）之内的文件按定义就该在包里，
+    真正的缺口一直在根级散件上（`P135-27`/`P135-28` 两轮的实测结论）。"""
+    return sorted(
+        f for f in os.listdir(root)
+        if os.path.isfile(os.path.join(root, f))
+    )
+
+
+PREFIX_N = 64
+
+
+def scan_pkg(pkgdir=None, zip_path=None):
+    """**只读一遍包**，同时拿到三样东西（供缺席判定与前缀判定用）：
+
+        md5set   {完整 md5: rel}
+        sizes    [(size, rel)]  按 size 降序
+        buckets  {md5(前 64 B): [(size, rel)]}  —— 前缀候选的**窄化索引**
+
+    ★ 为何要 buckets（Cycle 291 实测）：起初对每个缺席文件遍历「所有更大的包内文件」
+      逐个 `read_prefix` ⇒ 85 × ~3400 次 zip 成员打开 ≈ 289k 次 ⇒ **verify 跑不完（超时）**。
+      改为预先算好每个包内文件的前 64 B 的 md5：若 `f` 是 `g` 的前缀，则 `f[:64] == g[:64]`
+      ⇒ 一个 bucket 就能把候选缩到极少数 ⇒ 单趟扫包即可。
+    """
+    md5set, sizes, buckets = {}, [], {}
+    if pkgdir is not None:
+        for dirpath, dirnames, filenames in os.walk(pkgdir):
+            dirnames[:] = [d for d in dirnames if d != "__pycache__"]
+            for fn in filenames:
+                if fn.endswith(".pyc"):
+                    continue
+                full = os.path.join(dirpath, fn)
+                with open(full, "rb") as fh:
+                    data = fh.read()
+                rel = os.path.relpath(full, pkgdir)
+                _put(md5set, sizes, buckets, data, rel)
+    else:
+        with zipfile.ZipFile(zip_path) as z:
+            for name in z.namelist():
+                if name.endswith("/"):
+                    continue
+                data = z.read(name)
+                rel = name.split("/", 1)[1] if "/" in name else name
+                _put(md5set, sizes, buckets, data, rel)
+    sizes.sort(key=lambda t: -t[0])
+    return md5set, sizes, buckets
+
+
+def _put(md5set, sizes, buckets, data, rel):
+    md5set.setdefault(hashlib.md5(data).hexdigest(), rel)
+    sizes.append((len(data), rel))
+    buckets.setdefault(hashlib.md5(data[:PREFIX_N]).hexdigest(), []).append((len(data), rel))
+
+
+def read_pkg_member(zip_path, rel):
+    with zipfile.ZipFile(zip_path) as z:
+        for name in z.namelist():
+            if name.endswith("/"):
+                continue
+            r = name.split("/", 1)[1] if "/" in name else name
+            if r == rel:
+                return z.read(name)
+    return None
+
+
+def classify(root, name, fbytes, size, buckets):
+    """把一个「内容不在包内」的根级文件归到四类之一。返回 (cls, note)。"""
+    # —— artifact：构建产物自身。收进包即自引用（包内嵌一份自己 ⇒ 永不收敛）——
+    if name.lower().endswith(".zip") or name == ".ops_pack.log":
+        return "artifact", "构建产物本身；入包会自引用（包内嵌一份自己）"
+
+    # —— loop-memory：loop 工作内存，非实验证据 ——
+    if name in LOOP_MEMORY:
+        return "loop-memory", "loop 工作内存（非实验证据）；独有行须逐字抄进 census 记录"
+
+    # —— superseded：f 是包内某文件的**严格前缀** ⇒ 独有字节 = 0 ——
+    #    ★ 按**内容**判、与名字无关（台账进包时会改名：table.md → evidence_table.md）
+    #    ★ 候选窄化：若 f 是 g 的前缀，则 f[:64] == g[:64] ⇒ 只查同 bucket
+    cands = buckets.get(hashlib.md5(fbytes[:PREFIX_N]).hexdigest(), [])
+    for gsize, rel in cands:
+        if gsize <= size:
+            continue
+        # 同一 bucket 已证明前 64 B 相同；但 f 可能比 64 B 长，仍需比完整 fbytes。
+        # 候选内容已在 scan_pkg 读过一遍，这里用其前缀比对：重新读太贵，
+        # 故 gen/verify 在 compute 前把候选的**前 size 字节**缓存进 _PFX。
+        head = _PFX.get(rel)
+        if head is not None and head[:size] == fbytes:
+            return "superseded", "是包内 `%s` 的**严格前缀** ⇒ 独有字节 0（%d B ⊂ %d B）" % (rel, size, gsize)
+
+    return "external", "不在内容根内 ⇒ 本包不承载（去哪找见 §2.1 `external` 那一行）"
+
+
+_PFX = {}
+
+
+def load_prefixes(pkgdir, zip_path, rels, maxn):
+    """把**指定**包内文件的至多 maxn 字节读进缓存 _PFX。
+
+    ★ 只读**真需要**的那几个（由 bucket 窄化得到），不读全包 ——
+      否则 3400 个文件 × 至多 883 KB ≈ 3 GB I/O，verify 跑不完（Cycle 291 实测）。
+    """
+    _PFX.clear()
+    if pkgdir is not None:
+        for r in rels:
+            with open(os.path.join(pkgdir, r), "rb") as fh:
+                _PFX[r] = fh.read(maxn)
+    else:
+        with zipfile.ZipFile(zip_path) as z:
+            idx = {}
+            for info in z.infolist():
+                if info.filename.endswith("/"):
+                    continue
+                rel = info.filename.split("/", 1)[1] if "/" in info.filename else info.filename
+                idx[rel] = info.filename
+            for r in rels:
+                with z.open(idx[r]) as fh:
+                    _PFX[r] = fh.read(maxn)
+
+
+def compute(root, md5set, sizes, buckets, pkgdir=None, zip_path=None):
+    """计算「源树根级中、内容不在包内」的完整集合 + 分类。"""
+    # 第一遗：先算出哪些根级文件缺席（只读那个文件本身）
+    todo = []
+    for name in root_regular_files(root):
+        full = os.path.join(root, name)
+        with open(full, "rb") as fh:
+            data = fh.read()
+        d = hashlib.md5(data).hexdigest()
+        if d in md5set:
+            continue
+        todo.append((name, data, len(data), d))
+    # 第二遗：只把**可能被当成前缀候选**的那几个包内文件读进缓存
+    if todo:
+        need = set()
+        for _, data, _, _ in todo:
+            for gsize, rel in buckets.get(hashlib.md5(data[:PREFIX_N]).hexdigest(), []):
+                need.add(rel)
+        load_prefixes(pkgdir, zip_path, sorted(need), max(len(t[1]) for t in todo))
+    absent = []
+    for name, data, size, d in todo:
+        cls, note = classify(root, name, data, size, buckets)
+        absent.append({"name": name, "cls": cls, "size": size, "md5": d, "note": note})
+    absent.sort(key=lambda r: (r["cls"], r["name"]))
+    return absent
+
+
+CLASS_ORDER = ["artifact", "superseded", "loop-memory", "external"]
+# ★★★ 为何 `artifact` 类**不记 md5**（Cycle 291 实测，由门A 自己闯出来的）：
+#   `gen` 在**打包中途**跑（zip 还没重生、`.ops_pack.log` 还在被 `say` 追加），
+#   `verify` 在**打包完成后**跑 ⇒ 这 3 件的 md5/size **必然不同**：
+#     `.ops_pack.log` 逐行增长；`SGMN_LOOP_full.zip`/`LOOP_REPORT_full.zip` 被**重建**。
+#   这是**预期内的变化**（构建产物本来就是每次不同），不是漂移。
+#   若把 md5 记进去，门A 会永远红，逼人去“改一下就好” ⇒ 闸门失去意义。
+#   ⇒ 对 `artifact` 只断言**名字与类**（它存在、且被归为产物），**不**断言其身份。
+ARTIFACT_CLASS = "artifact"
+CLASS_DESC = {
+    "artifact": "构建产物本身（入包会自引用）",
+    "superseded": "包内同名文件的**严格前缀** ⇒ 独有字节 0",
+    "loop-memory": "loop 工作内存，非实验证据",
+    "external": "不在内容根内；本包**不**承载",
+}
+CLASS_WHERE = {
+    "artifact": "无需副本 —— 用 `06_CONTINUITY/.ops/scripts/rebuild_full.sh` 重新生成即可。",
+    "superseded": "**已在包内**（见上表 note 里指名的路径）；本文件是它的旧前缀，无独有内容。",
+    "loop-memory": "loop 自身的 `.pi/loop/`（按设计**排除**在 git 与包之外）；"
+                   "其独有行已逐字抄进 `revolve/P135-28-ROOT-CENSUS.md` §3.1。",
+    "external": "源树根级原件；★ 另有 **git 归档**：分支 `experiment/1107`，"
+                "**同名路径** `sgmn-loop/<文件名>`（`P135-28` 普查实测：81/85 已核逐字节相同）。"
+                "本脚本在 trainer 侧**无法**核 git（trainer 无 `.git`）⇒ 只记录 md5 供你比对。",
+}
+
+
+def count_files(d):
+    """目录下普通文件数（排除 __pycache__ 与 .pyc）。"""
+    n = 0
+    for dirpath, dirnames, filenames in os.walk(d):
+        dirnames[:] = [x for x in dirnames if x != "__pycache__"]
+        n += len([f for f in filenames if not f.endswith(".pyc")])
+    return n
+
+
+def gen(pkgdir, root):
+    md5set, sizes, buckets = scan_pkg(pkgdir=pkgdir)
+    absent = compute(root, md5set, sizes, buckets, pkgdir=pkgdir)
+    counts = {c: sum(1 for r in absent if r["cls"] == c) for c in CLASS_ORDER}
+
+    # 内容根：运行时**实际枚举**，不手写
+    roots = []
+    for d in ["framework", "revolve"]:
+        p = os.path.join(root, d)
+        if os.path.isdir(p):
+            roots.append((d + "/", "目录", count_files(p)))
+    # `dir*` 通配：聚合成一行（实测 134 个目录，逐个列会把文档撑成清单墙）
+    dirs = sorted(d for d in os.listdir(root)
+                  if d.startswith("dir") and os.path.isdir(os.path.join(root, d)))
+    if dirs:
+        roots.append(("dir* 通配（共 %d 个目录）" % len(dirs),
+                      "目录",
+                      sum(count_files(os.path.join(root, d)) for d in dirs)))
+
+    n_rootpat = 0
+    for f in sorted(os.listdir(root)):
+        if re.match(r"^dir[0-9].*_", f) and os.path.isfile(os.path.join(root, f)):
+            n_rootpat += 1
+
+    out = []
+    A = out.append
+    A("# 00_SCOPE.md · 本包的**边界自述**")
+    A("")
+    A("> ★ **本文件由 `06_CONTINUITY/.ops/scripts/rebuild_full.sh` 在打包时自动生成，请勿手改**")
+    A("> （手改会在下次打包时被覆盖；其正确性由 `.ops/scripts/scope_boundary.py verify` 两道闸门把关）。")
+    A("")
+    A("## 0 · 这份文件为什么存在")
+    A("")
+    A("`00_MANIFEST.md` 只对**已在包内**的文件逐条断言 md5 ⇒ **没行 = 永远绿**：")
+    A("它是「**在包内的都对**」的证明，**不是**「**该在包内的都在**」的证明。")
+    A("⇒ 若你只拿到这一个 zip，你**看不出**它少了什么。")
+    A("本节把另一侧**逐件点名**：源树根级里、内容**不在本包任何路径下**的文件。")
+    A("")
+    A("## 1 · 内容根 —— 「进包」的定义（运行时实际枚举）")
+    A("")
+    A("| 内容根 | 类型 | 普通文件数 |")
+    A("|---|---|---|")
+    for name, kind, n in roots:
+        # ★ 名字本身**已含反引号**（或故意不带），此处统一由 `%s` 输出，不再外包一层 code span，
+        #   否则会出现 `` ` ``dir*` …` `` 这种嵌套反引号的坏 markdown（Cycle 291 实测）。
+        if name.endswith("/"):
+            A("| `%s` | %s | %d |" % (name, kind, n))
+        else:
+            A("| %s | %s | %d |" % (name, kind, n))
+    A("| `dir[0-9]*_*`（根级普通文件） | 根级散件（`P135-27` 起覆盖） | %d |" % n_rootpat)
+    A("")
+    A("★ 除内容根外，另有**显式补入**的归档必需品（台账、脚本、决策台账等），")
+    A("它们不在内容根内，由打包器逐个 `cp` 进 `03_LEDGERS/` · `05_LOGS/` · `06_CONTINUITY/`，")
+    A("并受「归档必需品」断言保护（缺一即中止打包）。")
+    A("")
+    A("## 2 · ★ 边界：源里有、本包里**没有**的文件（全量点名）")
+    A("")
+    A("**判据（可复核）**：对源树根级（`maxdepth 1`）的每个普通文件 `f` 算 `md5(f)`；")
+    A("若该 md5 **不等于本包内任何文件**的 md5 ⇒ 记入下表。")
+    A("★ 按**内容**判、**不**按路径判 —— 因为有些文件进包后换了名/换了目录")
+    A("（例如根级 `REPORT.md` → `03_LEDGERS/REPORT.md`），按路径判会把它误报成「缺席」。")
+    A("")
+    A("### 2.1 分类汇总")
+    A("")
+    A("| 类 | 含义 | 件数 |")
+    A("|---|---|---|")
+    for c in CLASS_ORDER:
+        A("| `%s` | %s | %d |" % (c, CLASS_DESC[c], counts[c]))
+    A("| **合计** |  | **%d** |" % len(absent))
+    A("")
+    for c in CLASS_ORDER:
+        A("- **`%s`** 还存在哪里：%s" % (c, CLASS_WHERE[c]))
+    A("")
+    A("### 2.2 全表")
+    A("")
+    if absent:
+        A("| 文件 | 类 | 字节 | md5 | 依据 |")
+        A("|---|---|---|---|---|")
+        for r in absent:
+            if r["cls"] == ARTIFACT_CLASS:
+                # ★ 构建产物的身份每次打包都变 ⇒ 不记 md5（见 ARTIFACT_CLASS 注释）
+                A("| `%s` | `%s` | — | — | %s |" % (r["name"], r["cls"], r["note"]))
+                continue
+            A("| `%s` | `%s` | %d | `%s` | %s |" % (r["name"], r["cls"], r["size"], r["md5"], r["note"]))
+    else:
+        A("（无 —— 源树根级的每个普通文件，其内容都已在本包内。）")
+    A("")
+    A("## 3 · 你怎么自己验收（**不需要**访问源机器）")
+    A("")
+    A("```bash")
+    A("# ① 包内一致性（正面）：只证明「在包内的都对」")
+    A("cd SGMN_LOOP_PACKAGE && md5sum -c 00_MANIFEST.md")
+    A("")
+    A("# ② 边界（反面）：把本文件的 2.2 表与你自己那份源树根级目录比对")
+    A("#    凡在 2.2 表里、你源树里也有的 ⇒ 身份(md5)应一致；不一致说明你那棵树与本包不同源")
+    A("```")
+    A("")
+    A("★ 一句话：**`00_MANIFEST.md` 管「包内对不对」，`00_SCOPE.md` 管「包外缺什么」。**")
+    A("两者都读，才知道这个包是不是你要的包。")
+    A("")
+    A("## 4 · ★ 明确**不**做的事")
+    A("")
+    A("**不得**为了「让包自足」而把上表这些文件塞进包：")
+    A("")
+    A("- `artifact` 类会**自引用** —— 包内嵌一份自己，zip 永不收敛；")
+    A("- 其余三类会让包**退化成盘镜像**，而包的职责是**实验树的可移植快照**（`P135-28` 边界）。")
+    A("")
+    A("⇒ 成立的口径是：**「git 归档 + 包」两通道合并覆盖**，不是「包单独覆盖一切」。")
+    A("本文件的作用是让这句话**在包内可读、可核**，而不是靠包外的口头约定。")
+    A("")
+    A(DECL_BEGIN)
+    for r in absent:
+        if r["cls"] == ARTIFACT_CLASS:
+            A("%s\t-\t-\t%s" % (r["cls"], r["name"]))
+        else:
+            A("%s\t%d\t%s\t%s" % (r["cls"], r["size"], r["md5"], r["name"]))
+    A(DECL_END)
+    return "\n".join(out) + "\n"
+
+
+def parse_decl(text):
+    """从 00_SCOPE.md 文本里解析机读块 → [(cls, size, md5, name)]"""
+    m = re.search(re.escape(DECL_BEGIN) + r"(.*?)" + re.escape(DECL_END), text, re.S)
+    if not m:
+        return None
+    rows = []
+    for ln in m.group(1).strip().splitlines():
+        ln = ln.rstrip()
+        if not ln:
+            continue
+        parts = ln.split("\t")
+        if len(parts) != 4:
+            return None
+        cls, size, md5, name = parts
+        rows.append((cls, -1 if size == "-" else int(size), md5, name))
+    return rows
+
+
+def verify(zip_path, root):
+    print("== scope_boundary verify ==")
+    decl_text = read_pkg_member(zip_path, "00_SCOPE.md")
+    if decl_text is None:
+        print("★★ 包内没有 00_SCOPE.md ⇒ 边界不可自述 ⇒ 失败")
+        return 2
+    decl = parse_decl(decl_text.decode("utf-8"))
+    if decl is None:
+        print("★★ 00_SCOPE.md 的机读块缺失或格式损坏 ⇒ 失败")
+        return 3
+
+    md5set, sizes, buckets = scan_pkg(zip_path=zip_path)
+    actual = compute(root, md5set, sizes, buckets, zip_path=zip_path)
+
+    # ★ 比对键：`artifact` 只比 (名字, 类) —— 其 md5 每次打包都变，断言它只会逼人改数字。
+    def key(name, cls, md5):
+        return (name, cls) if cls == ARTIFACT_CLASS else (name, md5)
+
+    decl_set = {key(r[3], r[0], r[2]) for r in decl}
+    act_set = {key(r["name"], r["cls"], r["md5"]) for r in actual}
+
+    print("  声明 %d 件 · 重算 %d 件" % (len(decl_set), len(act_set)))
+
+    # —— 门A：声明集合 == 重算集合 ——
+    only_decl = sorted(decl_set - act_set)
+    only_act = sorted(act_set - decl_set)
+    if only_decl or only_act:
+        print("★★ 门A 失败：自述与实际漂移（声明集合 != 重算集合）")
+        for n in sorted(only_decl)[:10]:
+            print("     仅声明有：%s %s" % (n[0], n[1][:8]))
+        for n in sorted(only_act)[:10]:
+            print("     仅实际有：%s %s" % (n[0], n[1][:8]))
+        return 4
+    print("  ✓ 门A 通过：声明集合 == 重算集合（名字与 md5 双向一致）")
+
+    # —— 门B：冻结卡片 / 裁决书不得缺席 ——
+    bad = [r for r in actual if CARD_PAT.match(r["name"])]
+    if bad:
+        print("★★ 门B 失败：冻结卡片/裁决书出现在「源里有、包里没有」里 ⇒ 归档漏洞")
+        for r in bad:
+            print("     %s  (%d B, md5=%s)" % (r["name"], r["size"], r["md5"][:8]))
+        print("     ★ 处置：把它放回内容根内的正确位置（如 revolve/DIR-xx/），再重新打包；")
+        print("       不要靠把它塞进根级白名单来消红。")
+        return 5
+    print("  ✓ 门B 通过：缺席集合里没有 DIRECTION_*.md / VERDICT*.md（卡片与裁决书都在包内）")
+
+    by = {c: sum(1 for r in actual if r["cls"] == c) for c in CLASS_ORDER}
+    print("  分类：artifact=%d  superseded=%d  loop-memory=%d  external=%d  合计=%d"
+          % (by["artifact"], by["superseded"], by["loop-memory"], by["external"], len(actual)))
+    print("== verify OK ==")
+    return 0
+
+
+def main(argv):
+    if len(argv) < 4:
+        print(__doc__)
+        return 1
+    mode, a, b = argv[1], argv[2], argv[3]
+    if mode == "gen":
+        sys.stdout.write(gen(a, b))
+        return 0
+    if mode == "verify":
+        return verify(a, b)
+    print("★★ 未知模式：%s" % mode)
+    return 1
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv))

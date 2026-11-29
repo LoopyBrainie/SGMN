@@ -172,7 +172,7 @@ mkdir -p "$PKG/06_CONTINUITY/.ops/scripts"
 #   若不带自测，「它会不会红」在归档里就只能靠相信。
 for _s in rebuild_full.sh repack.sh audit_consistency.py audit_counts.py test_audit_counts.py \
           test_audit_boundary9.py test_audit_k27judge.py check_cards.py blind_copy.sh restore_out.sh \
-          sync_check.sh; do
+          sync_check.sh scope_boundary.py; do
   cp -f "$ROOT/.ops/scripts/$_s" "$PKG/06_CONTINUITY/.ops/scripts/$_s" \
     || { say "★★ 打包脚本入包失败：$_s ⇒ 中止"; exit 7; }
 done
@@ -222,6 +222,22 @@ done
   echo "⇒ ⇒ **「注入记忆结构 ≠ 召回记忆内容」**，任何只报告总收益的记忆结论都是不充分的。"
 } > "$PKG/00_README.md"
 
+# —— ⓨ 00_SCOPE：包**边界自述**（`P135-29` · Cycle 291 · 决定二百七十九）——
+# ★★ 病灶：`00_MANIFEST.md` 只对**已在包内**的文件逐条断言 md5 ⇒ **没行 = 永远绿**。
+#   它是「在包内的都对」的证明，**不是**「该在包内的都在」的证明。
+#   ⇒ 单凭这个 zip 复原的人**看不出**它少了什么。本段把「源里有、包里没有」那一侧
+#     **逐件点名**写进包内的 `00_SCOPE.md`（含类/字节/md5/依据）。
+# ★ 必须**由脚本生成**、不得手写 —— 手写清单必然漏（`P135-22` 教训）。
+# ★ 生成器只从**实际内容根与实际包内内容**推导（不读任何手写名单）。
+PY=${SGMN_PY:-/opt/pytorch/bin/python3}
+[ -x "$PY" ] || PY=$(command -v python3)
+SCOPE_TOOL="$ROOT/.ops/scripts/scope_boundary.py"
+[ -f "$SCOPE_TOOL" ] || { say "★★ 缺 scope_boundary.py ⇒ 无法生成边界自述 ⇒ 中止"; exit 13; }
+if ! "$PY" "$SCOPE_TOOL" gen "$PKG" "$ROOT" > "$PKG/00_SCOPE.md"; then
+  say "★★ 边界自述生成失败 ⇒ 中止"; exit 13
+fi
+say "00_SCOPE.md = $(stat -c%s "$PKG/00_SCOPE.md") B（边界自述：源树根级中内容不在包内的件已逐件点名）"
+
 # —— ⑧ 重算全包 MANIFEST ——
 cd "$PKG"
 find . -type f ! -name "00_MANIFEST.md" ! -path "*__pycache__*" ! -name "*.pyc" | sort | while read -r f; do
@@ -240,6 +256,7 @@ done > /tmp/_full_mf.txt
 # ★ P135-19 改动：改成**数组**（不再内联列举）—— 下方新增的「`.ops/*.md` 必在 `_must` 里」需要在
 #   循环外引用完整清单；内联 `for` 的清单在循环后不可再访问。
 declare -a _MUST=(
+             "00_SCOPE.md"
              "03_LEDGERS/COVERAGE-v24.md"
              "03_LEDGERS/CARD-CHECKLIST.md"
              "06_CONTINUITY/COMPLIANCE-BASELINE.md"
@@ -256,6 +273,7 @@ declare -a _MUST=(
              "06_CONTINUITY/.ops/scripts/blind_copy.sh"
              "06_CONTINUITY/.ops/scripts/restore_out.sh"
              "06_CONTINUITY/.ops/scripts/sync_check.sh"
+             "06_CONTINUITY/.ops/scripts/scope_boundary.py"
 )
 for _must in "${_MUST[@]}"; do
   [ -f "$PKG/$_must" ] || { say "★★ 归档必需品缺失：$_must ⇒ 中止"; exit 9; }
@@ -411,5 +429,18 @@ if [ "$_EXTRA" != "./00_MANIFEST.md" ]; then
   say "★★ 清单外条目不是唯一的 ./00_MANIFEST.md（实测：$_EXTRA）⇒ 中止"; exit 8
 fi
 say "zip 非目录条目 = $_NDIR = N(=$N) + 1（唯一例外 ./00_MANIFEST.md，自描述清单）"
+
+# —— ⓫ 边界自述的两道闸门（`P135-29`）——
+# ★★ 为何必须在这里验、而不仅仅在生成时自检：
+#   ① **门A**（声明集合 == 重算集合）——两侧数据源**不同**：生成侧读**暂存目录**，
+#      本处读**成品 zip**（读者真正拿到的东西）⇒ 站位不同才能发现「暂存对、打出来不对」。
+#   ② **门B**（`DIRECTION_*.md`/`VERDICT*.md` 不得出现在缺席集合）——
+#      ★ 这是本条存在的根本理由：Cycle 291 实测 `DIRECTION_rev26s_v12.md`（冻结卡 rev 1.2）
+#      只存在于源树**根级**，`revolve/DIR-26S/` 里缺它 ⇒ 包内 DIR-26S 只有 v10/v11/v13/v14，
+#      **v12 整版缺席**。门A 抓不到（内容确实在 git 里 ⇒ 自述说「外部」是实话），
+#      门B 抓得到 —— 它问的是「**卡片在不在包里**」，不是「内容存不存在」。
+if ! "$PY" "$SCOPE_TOOL" verify "$ROOT/SGMN_LOOP_full.zip" "$ROOT"; then
+  say "★★ 边界自述校验失败（门A 声明≠实际 / 门B 卡片缺席）⇒ 中止，**不打印成功横幅**"; exit 14
+fi
 say "===== 完整包重建结束（校验通过）====="
 exit 0
