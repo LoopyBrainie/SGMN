@@ -69,6 +69,13 @@ n_out() { find "$ROOT_REAL"/dir*/out -type f 2>/dev/null | wc -l; }
 #   ★ 也兼容**扁平**布局（老包里没有分流前缀）：此时来源记为 (flat)。
 TMPL=$(mktemp /tmp/_restore_list.XXXXXX) || die "mktemp 失败" 5
 ENTRIES=$(mktemp /tmp/_restore_all.XXXXXX) || die "mktemp 失败" 5
+# ★★ 统一清理（`P135-24` 复核）：**所有**退出路径都清临时件。
+#   原实现是「`exit 3` / `--dry-run` / `exit 6` / 正常结束」**各写一次** `rm -f`，
+#   ⇒ 新增的 `exit 7` 一漏就会在排查权限问题时**反复堆 /tmp**（正是 `P135-23` §5-1 修掉的泄漏；
+#     而且 `die`(4/5) 从一开始就漏）。⇒ 改为**一个** EXIT trap，逐处 `rm -f` 全部删掉。
+#   `${VAR:-}` 是必须的：`set -u` 下 trap 展开时 `$TD` 可能尚未赋值。
+TD=""; TRUTH=""
+trap 'rm -rf "${TD:-}"; rm -f "${TMPL:-}" "${ENTRIES:-}" "${TRUTH:-}"' EXIT
 unzip -Z1 "$ZIP" > "$ENTRIES" 2>/dev/null || die "无法读 zip 目录：$ZIP" 3
 
 : > "$TMPL"
@@ -136,7 +143,6 @@ if [ -n "$_miss" ]; then
   info "   严格规则 = ^0[1-7]_[A-Z_]+/    泛化真值 = ^[0-9][0-9]_[A-Za-z0-9_]+/"
   info "   合计：未识别分流 $_n_unrec_streams 个、条目 $_n_unrec_entries 条"
   if [ "$ALLOW_UNK" -eq 0 ]; then
-    rm -f "$TMPL" "$ENTRIES" "$TRUTH"
     # ★ 用多条 echo 而非 die：`die` 走 `echo` 不带 -e，`\n` 会字面输出
     echo "[$SELF] ★★ 有 $_n_unrec_entries 条 out 条目落在**认不出的分流**里" >&2
     echo "[$SELF]    继续会**静默漏掉**它们 —— 正是本脚本要防的事故形态" >&2
@@ -148,10 +154,9 @@ if [ -n "$_miss" ]; then
 else
   _n_unrec_entries=0; _n_unrec_streams=0
 fi
-rm -f "$TRUTH"
 
 n_cand=$(wc -l < "$TMPL")
-[ "$n_cand" -gt 0 ] || { rm -f "$TMPL" "$ENTRIES"; die "zip 里**没有任何** dir*/out/... 条目 ⇒ 这个包不含 out 内容（换个包）" 3; }
+[ "$n_cand" -gt 0 ] || die "zip 里**没有任何** dir*/out/... 条目 ⇒ 这个包不含 out 内容（换个包）" 3
 
 info "zip = $ZIP（$(stat -c%s "$ZIP") B）"
 info "root = $ROOT_REAL"
@@ -187,12 +192,12 @@ fi
 if [ "$DRY" -eq 1 ]; then
   info "--dry-run：只报告，不落盘。前 5 条候选："
   head -5 "$TMPL" | awk -F'\t' '{printf "  [%s] %s\n", $1, $3}'
-  rm -f "$TMPL" "$ENTRIES"; exit 0
+  exit 0
 fi
 
 # ---------------------------------------------------------------- ② 解出到临时目录
 TD=$(mktemp -d /tmp/_restore_tmp.XXXXXX) || die "mktemp -d 失败" 5
-trap 'rm -rf "$TD"' EXIT
+# ★ `$TD` 由上面那个统一 EXIT trap 清（不要再设 trap，否则会**覆盖**它 ⇒ 临时文件泄漏）。
 
 mapfile -t _want < <(awk -F'\t' '{print $2}' "$TMPL")
 # ★ 扁平布局没有 SGMN_LOOP_PACKAGE/ 前缀 ⇒ 逐个试，存在即用
@@ -240,15 +245,29 @@ while IFS=$'\t' read -r _s d; do
   #   旧版把 ② 一律读成 ①，于是「已存在（未触碰）」，`fail_total` 仍是 0 ⇒ **退出码 0**。
   #   这正是本脚本要防的事故形态（半还原静默通过）⇒ 必须用**期望增量**把两者分开。
   # 期望增量 = src 里在 dst 中**无同名相对路径**的条目数（落盘前算，与 cp 无关）
+  # ★★ 扫描完整性交叉核对（`P135-24` 复核）：`_exp` 只在**左侧扫全**时才可信。
+  #   若 `$src` 里有不可读子目录，`find` 会**静默少列** ⇒ `_exp` 低估 ⇒ 与 `_got` 相等
+  #   ⇒ 走进 `elif _cp_rc != 0` 的「增量已足」分支 ⇒ **rc=0 假绿**！
+  #   ★ 那与本节要修的缺陷**同形**，故不能靠 `2>/dev/null` 把问题藏起来。
+  #   ⇒ 左侧条数与 `$TMPL`（`P135-23` 已验证的**包内枚举**，独立来源）逐组核对，不符即记失败。
+  _srclist=$(cd "$src" && find . -type f -printf '%P\n' | LC_ALL=C sort)
+  _n_src=$(printf '%s\n' "$_srclist" | sed '/^$/d' | wc -l)
+  _n_pkg=$(awk -F'\t' -v s="$_s" -v d="$d" '$1==s && $3 ~ ("^" d "/out/")' "$TMPL" | wc -l)
+  _scan_bad=0
+  if [ "$_n_src" -ne "$_n_pkg" ]; then _scan_bad=1; fi
   _exp=$(comm -23 \
-    <(cd "$src" && find . -type f -printf '%P\n' 2>/dev/null | LC_ALL=C sort) \
-    <(cd "$dst" 2>/dev/null && find . -type f -printf '%P\n' 2>/dev/null | LC_ALL=C sort) | wc -l)
+    <(printf '%s\n' "$_srclist") \
+    <(cd "$dst" && find . -type f -printf '%P\n' | LC_ALL=C sort) | wc -l)
   cp -rn "$src/." "$dst/" 2>/dev/null; _cp_rc=$?
   a=$(find "$dst" -type f 2>/dev/null | wc -l)
   _got=$((a - b))
   _this_failed=0
   # 缺口 = 应有增量 − 实际增量。非零即**真丢**（cp 整体/部分失败、权限、只读挂载都落这里）
-  if [ "$_got" -lt "$_exp" ]; then
+  if [ "$_scan_bad" -eq 1 ]; then
+    # 扫描与包内枚举不符 ⇒ 度量本身不可信 ⇒ 无论拷没拷到都记失败（**不猜**）
+    cfail_total=$((cfail_total+1)); _this_failed=1
+    _faildir+=("[$_s] $d 源侧扫描不符：解出 $_n_src 条 / 包内 $_n_pkg 条（不可读或未解全；+$_got 条已落盘）")
+  elif [ "$_got" -lt "$_exp" ]; then
     _lost=$((_exp - _got)); cfail_total=$((cfail_total+1)); _this_failed=1
     _faildir+=("[$_s] $d 丢失 $_lost 条（应有 +$_exp、实得 +$_got；cp rc=$_cp_rc）")
   elif [ "$_cp_rc" -ne 0 ]; then
@@ -295,8 +314,10 @@ if [ "$cfail_total" -gt 0 ]; then
     echo "[$SELF]             ② 查权限/只读挂载/磁盘空间后重跑（本脚本只增不改，可安全反复跑）" >&2
     exit 7
   fi
-  echo "[$SELF] ⚠ 已按 --allow-copy-failures 继续 ⇒ 上述 $cfail_total 组**未**被还原" >&2
-  echo "[$SELF]   ⇒ ★★ **不得**称「完整还原」：本次实际只还原了 $added_total 条" >&2
+  # ★ 复核：这两句是「诚实话」，必须**同时**进 stdout（`info`）—— 否则
+  #   `restore_out.sh … > log` 恰好把让它诚实的那句丢掉，只留错误码。
+  info "⚠ 已按 --allow-copy-failures 继续 ⇒ 上述 $cfail_total 组**未**被还原"
+  info "  ⇒ ★★ **不得**称「完整还原」：本次实际只还原了 $added_total 条"
 fi
 if [ -n "$EXPECT" ]; then
   [ "$final" = "$EXPECT" ] || die "结构性断言不符：期望 $EXPECT，实测 $final（差 $((EXPECT - final))）" 4
@@ -308,5 +329,4 @@ if [ "$cfail_total" -eq 0 ]; then
 else
   info "⚠ 完成但**不完整**（只增不改；未删除任何文件）：$cfail_total 组条目未落盘"
 fi
-rm -f "$TMPL" "$ENTRIES" "$TRUTH"
 exit 0
