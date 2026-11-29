@@ -13,13 +13,17 @@
 #     **结构性总数**（`find dir*/out -type f | wc -l`），让"只还原了一半"无所遁形。
 #
 # 用法:
-#   restore_out.sh <zip> [--root DIR] [--dry-run] [--expect N]
+#   restore_out.sh <zip> [--root DIR] [--dry-run] [--expect N] [--allow-unknown-streams]
 #     <zip>        全量包（SGMN_LOOP_full*.zip 等，须含 SGMN_LOOP_PACKAGE/ 前缀）
 #     --root DIR   还原到 DIR（默认 $SGMN_ROOT）
 #     --dry-run    只报告将要还原什么，不落盘
 #     --expect N   结束时断言 `find dir*/out -type f | wc -l` == N（不符即 exit 非零）
+#     --allow-unknown-streams
+#                  包内有本脚本**认不出的分流**时仍继续（会**丢**那些条目）
+#                  ★ 默认**硬失败**（exit 6）—— 见下方 `P135-23` 未识别分流闸门
 #
 # 退出码: 0 成功 / 2 用法错 / 3 zip 无 out 内容 / 4 结构性断言不符 / 5 还原失败
+#         6 包内有**未识别的分流**（继续会静默漏条目 ⇒ 默认拒绝）
 # ============================================================================
 set -u
 
@@ -27,14 +31,15 @@ SELF=$(basename "$0")
 die()  { echo "[$SELF] ★★ $*" >&2; exit "${2:-4}"; }
 info() { echo "[$SELF] $*"; }
 
-usage() { echo "用法：$SELF <zip> [--root DIR] [--dry-run] [--expect N]" >&2; exit 2; }
+usage() { echo "用法：$SELF <zip> [--root DIR] [--dry-run] [--expect N] [--allow-unknown-streams]" >&2; exit 2; }
 
-ZIP=""; ROOT=${SGMN_ROOT:-/home/ec2-user/sgmn-loop}; DRY=0; EXPECT=""
+ZIP=""; ROOT=${SGMN_ROOT:-/home/ec2-user/sgmn-loop}; DRY=0; EXPECT=""; ALLOW_UNK=0
 while [ $# -gt 0 ]; do
   case "$1" in
     --root)     ROOT=${2:-}; shift 2 ;;
     --dry-run)  DRY=1; shift ;;
     --expect)   EXPECT=${2:-}; shift 2 ;;
+    --allow-unknown-streams) ALLOW_UNK=1; shift ;;
     -h|--help)  usage ;;
     -*)         die "未知选项：$1" 2 ;;
     *)          ZIP=$1; shift ;;
@@ -87,6 +92,58 @@ awk '
   }
 ' "$ENTRIES" | sort -u > "$TMPL"
 
+# ---------------------------------------------------------------- ①b 未识别分流闸门
+# ★★ 病灶（`P135-22` §六 实测，Cycle 286）：上面那个 awk 只认 `^0[1-7]_[A-Z_]+/` 前缀。
+#   于是 `08_NEWSTREAM/` 这类分流的条目**被静默丢掉** —— 实测 m10.zip 包内 4 条 out 条目、
+#   只认出 2 条，而脚本**仍打印「本包可**完整**还原 out/ 部分」**，且退出码 0。
+#   ★ 那正是本脚本自己要防的事故形态（见文件头 `决定二百三十九` §六：**半还原静默通过**）。
+# ★ 判法**从数据推导**（`DEF-128-03`：不把分流名硬编码）：
+#     左 = 用**泛化**前缀 `^[0-9][0-9]_[A-Za-z0-9_]+/` **重扫整包**（故意比严格规则更宽）
+#     右 = 上面的**严格**枚举结果（`$TMPL` 的 分流/目标路径 二元组）
+#     `comm -23 左 右` 非空 ⇒ 严格规则**漏掉了包内真实存在的 out 条目**，并逐分流点名。
+# ★ 两侧**规则不同**（宽 vs 严）⇒ **不是同义反复**；★ 用 `comm` 而非逐行 grep ⇒ 路径精确比较。
+TRUTH=$(mktemp /tmp/_restore_truth.XXXXXX) || die "mktemp 失败" 5
+awk '
+  {
+    e = $0
+    sub(/^SGMN_LOOP_PACKAGE\//, "", e)
+    if (e ~ /\/$/) next
+    # 泛化：任意「两位数字 + _ + 标签 + /」，不限于 01..07
+    if (match(e, /^[0-9][0-9]_[A-Za-z0-9_]+\//)) {
+      pfx = substr(e, 1, RLENGTH - 1)
+      rest = substr(e, RLENGTH + 1)
+      if (rest ~ /^dir[^\/]+\/out\/.+/) print pfx "\t" rest
+      next
+    }
+    # 扁平布局（无分流前缀）
+    if (e ~ /^dir[^\/]+\/out\/.+/) print "(flat)\t" e
+  }
+' "$ENTRIES" | sort -u > "$TRUTH"
+
+_miss=$(comm -23 "$TRUTH" <(awk -F'\t' '{print $1 "\t" $3}' "$TMPL" | sort -u))
+if [ -n "$_miss" ]; then
+  _n_unrec_entries=$(printf '%s\n' "$_miss" | wc -l)
+  _n_unrec_streams=$(printf '%s\n' "$_miss" | cut -f1 | sort -u | wc -l)
+  info "★★ 本包有本脚本**认不出**的分流（它们会被静默跳过）："
+  printf '%s\n' "$_miss" | cut -f1 | sort | uniq -c \
+    | awk -v s="$SELF" '{printf "[%s]   ✗ 分流 %-14s 内含 %5d 条 dir*/out 条目\n", s, $2, $1}'
+  info "   严格规则 = ^0[1-7]_[A-Z_]+/    泛化真值 = ^[0-9][0-9]_[A-Za-z0-9_]+/"
+  info "   合计：未识别分流 $_n_unrec_streams 个、条目 $_n_unrec_entries 条"
+  if [ "$ALLOW_UNK" -eq 0 ]; then
+    rm -f "$TMPL" "$ENTRIES" "$TRUTH"
+    # ★ 用多条 echo 而非 die：`die` 走 `echo` 不带 -e，`\n` 会字面输出
+    echo "[$SELF] ★★ 有 $_n_unrec_entries 条 out 条目落在**认不出的分流**里" >&2
+    echo "[$SELF]    继续会**静默漏掉**它们 —— 正是本脚本要防的事故形态" >&2
+    echo "[$SELF]    处理其一：① 加 --allow-unknown-streams 明确接受「只能还原其余部分」；" >&2
+    echo "[$SELF]             ② 若那是合法的新分流，先改本脚本的分流规则（须新决定，不得就地改）" >&2
+    exit 6
+  fi
+  info "⚠ 已按 --allow-unknown-streams 继续 ⇒ 上述 $_n_unrec_entries 条**不会**被还原"
+else
+  _n_unrec_entries=0; _n_unrec_streams=0
+fi
+rm -f "$TRUTH"
+
 n_cand=$(wc -l < "$TMPL")
 [ "$n_cand" -gt 0 ] || { rm -f "$TMPL" "$ENTRIES"; die "zip 里**没有任何** dir*/out/... 条目 ⇒ 这个包不含 out 内容（换个包）" 3; }
 
@@ -106,10 +163,19 @@ info "源树当前 out 文件数 = $_n_disk（**还原前**）"
 # ★ 灾备问答（Cycle 250 · 真包实测 1610 候选 == 1610 磁盘文件，完全吻合）：
 #   「这个包还能救回多少」是事故后第一个问题。候选 < 磁盘 ⇒ 包**解释不了**磁盘上现存的全部
 #   out 文件（包更旧，或该文件从未入包）⇒ 只提示、**不判失败**（磁盘比包新是合法状态）。
+# ★★ (B) 「完整」必须**有条件**（`P135-23`）：旧版拿「候选 ≥ 磁盘数」当完整性证据，
+#   但那回答的是「**包够不够救磁盘**」，**不是**「**脚本读不读得懂这个包**」——
+#   `P135-22` §六 的 `08_*` 包就是「有 2 条没被认领」而脚本仍在另一分支说「完整」。
 if [ "$n_cand" -lt "$_n_disk" ]; then
   info "ℹ 包可解释磁盘上 $n_cand/$_n_disk 个 out 文件（差 $((_n_disk - n_cand)) 个：包更旧，或从未入包）"
 else
-  info "★ 包可解释磁盘上 $n_cand/$_n_disk 个 out 文件 ⇒ 若磁盘被毁，本包可**完整**还原 out/ 部分"
+  info "ℹ 包可解释磁盘上 $n_cand/$_n_disk 个 out 文件（包不缺条目）"
+fi
+if [ "$_n_unrec_streams" -eq 0 ]; then
+  info "★ 本包 out 条目**全部被识别** ⇒ 若磁盘被毁，本包可**完整**还原 out/ 部分（$n_cand 条）"
+else
+  info "ℹ 本包 out 条目**未全部被识别**：未识别分流 $_n_unrec_streams 个、涉及 $_n_unrec_entries 条"
+  info "  ⇒ ★★ **不得**称「完整还原」：实际只能还原 $n_cand 条，另 $_n_unrec_entries 条认不出"
 fi
 
 if [ "$DRY" -eq 1 ]; then
@@ -189,4 +255,5 @@ if [ -n "$EXPECT" ]; then
 fi
 [ "$fail_total" -eq 0 ] || die "有 $fail_total 个目录还原失败" 5
 info "✅ 完成（只增不改；**未删除任何文件**）"
+rm -f "$TMPL" "$ENTRIES" "$TRUTH"
 exit 0
