@@ -118,7 +118,19 @@ cd "$ROOT"
   done
   echo
   echo "## 各方向产物（自动枚举）"
-  for _d in "$ROOT"/revolve/DIR-* "$ROOT"/dir*; do
+  # ★★★ P135-22（Cycle 286）：原实现是 `for _d in "$ROOT"/revolve/DIR-*` ⇒ **只认以 `DIR-` 开头的子目录**。
+  #   实测（`P135-21` §3 + 本轮权威工作区复算）漏 **36** 项，根因两条、都是**结构性**而非陈旧：
+  #     G1 `revolve/P*/` 子目录（深度 3，M5 的 `-maxdepth 2` 够不到，旧 M6 的 glob 也不匹配）—— **27** 项
+  #     G2 松散的 `revolve/*.txt`（不是 `.md` 故 M5 不收；不在任何被枚举目录里）—— **9** 项（全是 `probe-*.txt`）
+  #   ★ 其中 10 份 `probe-{u4,k26}-*.txt` 被多份决定称作「冻结基准/黄金件」，却**一行 md5 都没有**
+  #     ⇒ 历轮「逐字节一致」全靠终端手敲 `md5sum`，**没有任何自动机制**事后发现它们被改。
+  #   ⇒ 改为**递归整个 `revolve/`**，不再假设子目录名（`DIR-`/`P*`/将来任何名都覆盖），一次关掉 G1+G2。
+  echo
+  echo "### revolve（递归，不假设子目录名）"
+  ( cd "$ROOT" && find ./revolve -type f -not -path "*__pycache__*" -not -path "*.ops/*" | sort ) | while read -r f; do
+    md5sum "$f"
+  done
+  for _d in "$ROOT"/dir*; do
     [ -d "$_d" ] || continue
     case "$(basename "$_d")" in __pycache__|.ops) continue ;; esac
     echo
@@ -132,6 +144,37 @@ cd "$ROOT"
   md5sum ./evidence/table.md ./evidence/ledger.md
 } > "$ROOT/MANIFEST.md"
 say "MANIFEST.md = $(wc -l < "$ROOT/MANIFEST.md") 行"
+
+# ---------- ③b ★★★ MANIFEST 覆盖断言（集合包含，从文件系统推导）----------
+# ★ 动机（`P135-21` §3-3）：`audit_consistency.py` 提 `MANIFEST` **0 次**、`check_cards.py` **0 次**
+#   ⇒ 唯一读它的是本脚本 §④ 的 `md5sum -c`，而它**只能对存在的行报红** ⇒ **没行 = 永远绿**。
+#   即「记录环节」本身从来没有被守过。（同型：`P135-19` W8、`P135-20` 的 `.ops/` 拷贝失败。）
+# ★ 两侧来源**不同**，故不是同义反复（`P135-18` §十-1 的坑）：
+#     左侧 = **文件系统**（这里独立再跑一次 find，范围 = `revolve/` 整树 + `dir*/` 整树）
+#     右侧 = **`MANIFEST.md` 的文本**（读回记录行）
+#   ⇒ 能抓到：`md5sum` 单文件失败致该行消失 · `while read` 丢行 · `-not -path` 过宽筛掉文件 ·
+#     日后有人收窄枚举。
+# ★ 判法用 `comm -23`（真值 − 记录）而不是逐行 `grep`：一次 O(n log n)，且**路径精确比较**
+#   （`grep -F "  $f"` 会被 `foo.md.bak` 之类的近似名误命中）。
+_mf_truth=$(mktemp) || { say "★★ mktemp 失败 ⇒ 中止"; exit 7; }
+_mf_rec=$(mktemp)   || { say "★★ mktemp 失败 ⇒ 中止"; exit 7; }
+(
+  cd "$ROOT" || exit 1
+  find ./revolve -type f -not -path "*__pycache__*" -not -path "*.ops/*"
+  for _d in dir*; do
+    [ -d "$_d" ] || continue
+    case "$_d" in __pycache__|.ops) continue ;; esac
+    find "./$_d" -type f -not -path "*__pycache__*" -not -path "*.ops/*"
+  done
+) | sort -u > "$_mf_truth"
+grep -E "^[0-9a-f]{32}  " "$ROOT/MANIFEST.md" | sed 's/^[0-9a-f]\{32\}  //' | sort -u > "$_mf_rec"
+_miss_mf=$(comm -23 "$_mf_truth" "$_mf_rec" | tr '\n' ' ')
+rm -f "$_mf_truth" "$_mf_rec"
+[ -z "$_miss_mf" ] || {
+  say "★★ MANIFEST 漏记 ⇒$_miss_mf（"'`revolve/` 或 `dir*/`'" 的常规文件没有逐文件 md5 记录）⇒ 中止"
+  exit 12
+}
+say 'MANIFEST 覆盖核对通过：`revolve/`+`dir*/` 常规文件全部有 md5 记录（缺口 0）'
 
 # ---------- ④ 校验 ----------
 cd "$ROOT"
