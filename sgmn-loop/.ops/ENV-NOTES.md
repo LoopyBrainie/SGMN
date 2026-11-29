@@ -32,6 +32,13 @@
 - 产物 JSON 必须**先聚合、再落盘、后抛异常**（`DEF-95-04`）。
 - `push52.sh` **拒绝 `out/` 目录**（"只出不进"）⇒ 远端须 `ssh ... mkdir -p dirNN/out` 自建；
   结果 JSON 用 `tar | base64` 拉回本地复核。
+- ★★ **`push52.sh` 走哪条路由（`P135-35`，Cycle 298 修）**：它现在与 `run_on_trainer.sh`/`tree_gate.sh`
+  **同一条**已验证可用的路由 —— `ProxyCommand=.ops/scripts/tr.sh <域名>` + `-i ~/.ssh/Training.pem`，
+  默认主机是 **`trainer.loopybrainie.aws`**（域名，不是裸别名）。
+  ★ **不要**把它改回裸别名 `trainer` 或裸 `rsync trainer:`（Cycle 293 实测必死）：
+  `~/.ssh/config` 的 `Host trainer` 用 `ProxyJump bastion`，**那条路径没有源地址绑定** ⇒
+  外层一跳落进 `DEF-189-01` 的 FlClash 死链路 ⇒ `Connection closed ... port 22` / `code 255`。
+  ★ 失败时脚本自己会打印「**先测无关外部 HTTPS**」的鉴别指引（不再需要人每次重新推）。
 - `repack.sh` 会调用 `rebuild_full.sh`（第 104 行）⇒ 其"完整包重建结束"即证明重建已跑。
 - ssh 期间常掉线 ⇒ 每条远端命令都套重试循环。
 - 审计脚本 `audit_consistency.py` 的 **④ 用 `re.search` 首匹配**会打印**过期**的
