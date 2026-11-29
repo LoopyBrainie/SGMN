@@ -119,6 +119,33 @@ ssh -b 10.29.221.115 -i ~/.ssh/Bastion.pem ec2-user@13.238.13.194   # ⇒ BASTIO
    或直接设 `SGMN_LAN_SRC=<新地址>`。
 5. **禁止**为了修这个去 `kill` 用户的 FlClash 或改系统路由 —— 越界，且用户的代理可能是他们自己要用的。
 
+### ★★ `DEF-189-01` 对 **`git push`（HTTPS）** 的影响，以及「绑定源地址」为什么**救不了**它（Cycle 291 实测）
+
+★★ **症状相同**：`git push` 报
+`TLS connect error: error:0A000126:SSL routines::unexpected eof while reading`；
+`curl https://github.com` ⇒ **HTTP=000**。⇒ **同一个病灶**（TUN 代答 SYN、上游已死）。
+
+★★ **关键区别（本轮实测，别再把两者混为一谈）**：
+
+| 目的地 | `ip route get … from 10.29.221.115` | 绑源后实际能否连 |
+|---|---|---|
+| bastion `13.238.13.194` | `via 10.29.0.1 dev wlp1s0` | ✅ 能（`tr.sh` 正是靠它） |
+| `github.com` `20.247.166.64` | `via 10.29.0.1 dev wlp1s0` | ❌ **不能** |
+
+⇒ ★★★ **路由选对了 ≠ 能出去**：绑源后内核确实选中了 `wlp1s0`（`ip route get` 显示正确），
+但实测 `nc -zv -s 10.29.221.115 github.com 443` **失败**，而 **不绑源**的 `nc -zv github.com 443` **报 succeeded**
+（那个 succeeded 是 **FlClash 本地代答的假成功**，随后 TLS 必断）。
+⇒ **结论：直连外网（wlp1s0）对本机是**不通**的；唯一可用的出口是 FlClash，而它的上游已死。**
+两者都不可用 ⇒ **HTTPS/git 在本状态下无法恢复，只能等用户重启 FlClash 或换节点**（越界，不做）。
+
+**处置纪律（新增）**
+- `git push` 失败于 `TLS ... unexpected eof` 时，**不要**浪费时间试 `--interface` / `--local-address` / `--resolve` / 本地 7890 代理 ——
+  本轮已逐一实测，**全部 000**。
+- **提交照常做**（本地 commit 是安全的），把「本地领先远端 N 个提交」写进 `handoff.md`，等链路恢复后一次性 push。
+- ★ **不要**为此新建 `Q{n}` 去问用户：`DEF-189-01` 已有记录、remedy 是用户的动作；
+  每 cycle 重复问 = 噪音。**只有当它持续跨多个 cycle 且阻碍交付时才升级。**
+- ★★ **`ssh` 到 github 不是替代方案**：`ssh -b … git@github.com` 实测 `Permission denied (publickey)` ⇒ 该仓库**只用 HTTPS 凭据**，没有配 GitHub SSH key。
+
 ---
 
 ## ★ 多格实验的数值可复现性（`DEF-105-02`，Cycle 196 实测；**★ 边界见文末 Cycle 209 追加**）
