@@ -13,7 +13,8 @@
 #     **结构性总数**（`find dir*/out -type f | wc -l`），让"只还原了一半"无所遁形。
 #
 # 用法:
-#   restore_out.sh <zip> [--root DIR] [--dry-run] [--expect N] [--allow-unknown-streams]
+#   restore_out.sh <zip> [--root DIR] [--dry-run] [--expect N]
+#                  [--allow-unknown-streams] [--allow-copy-failures]
 #     <zip>        全量包（SGMN_LOOP_full*.zip 等，须含 SGMN_LOOP_PACKAGE/ 前缀）
 #     --root DIR   还原到 DIR（默认 $SGMN_ROOT）
 #     --dry-run    只报告将要还原什么，不落盘
@@ -21,9 +22,13 @@
 #     --allow-unknown-streams
 #                  包内有本脚本**认不出的分流**时仍继续（会**丢**那些条目）
 #                  ★ 默认**硬失败**（exit 6）—— 见下方 `P135-23` 未识别分流闸门
+#     --allow-copy-failures
+#                  落盘阶段有条目**没拷进去**时仍继续（还原**不完整**）
+#                  ★ 默认**硬失败**（exit 7）—— 见下方 `P135-24` 拷贝缺口闸门
 #
 # 退出码: 0 成功 / 2 用法错 / 3 zip 无 out 内容 / 4 结构性断言不符 / 5 还原失败
 #         6 包内有**未识别的分流**（继续会静默漏条目 ⇒ 默认拒绝）
+#         7 落盘时**有条目没拷进去**（只还原了一部分 ⇒ 默认拒绝）
 # ============================================================================
 set -u
 
@@ -31,15 +36,16 @@ SELF=$(basename "$0")
 die()  { echo "[$SELF] ★★ $*" >&2; exit "${2:-4}"; }
 info() { echo "[$SELF] $*"; }
 
-usage() { echo "用法：$SELF <zip> [--root DIR] [--dry-run] [--expect N] [--allow-unknown-streams]" >&2; exit 2; }
+usage() { echo "用法：$SELF <zip> [--root DIR] [--dry-run] [--expect N] [--allow-unknown-streams] [--allow-copy-failures]" >&2; exit 2; }
 
-ZIP=""; ROOT=${SGMN_ROOT:-/home/ec2-user/sgmn-loop}; DRY=0; EXPECT=""; ALLOW_UNK=0
+ZIP=""; ROOT=${SGMN_ROOT:-/home/ec2-user/sgmn-loop}; DRY=0; EXPECT=""; ALLOW_UNK=0; ALLOW_CPFAIL=0
 while [ $# -gt 0 ]; do
   case "$1" in
     --root)     ROOT=${2:-}; shift 2 ;;
     --dry-run)  DRY=1; shift ;;
     --expect)   EXPECT=${2:-}; shift 2 ;;
     --allow-unknown-streams) ALLOW_UNK=1; shift ;;
+    --allow-copy-failures)   ALLOW_CPFAIL=1; shift ;;
     -h|--help)  usage ;;
     -*)         die "未知选项：$1" 2 ;;
     *)          ZIP=$1; shift ;;
@@ -212,8 +218,8 @@ if [ "$_missing" -gt 0 ]; then
 fi
 
 # ---------------------------------------------------------------- ③ 只增不改地落盘
-added_total=0; kept_total=0; fail_total=0
-declare -a _perdir=()
+added_total=0; kept_total=0; fail_total=0; cfail_total=0
+declare -a _perdir=(); declare -a _faildir=()
 # ★★ 落盘必须**逐 (分流, 目录)** 进行：同一个 `dirX/out` 完全可能**同时**有
 #   深层（在 `02_ROUNDS/`）与浅层（在 `04_EVIDENCE/`）两个来源 ⇒ 只按目录名合并会漏掉一半。
 #   （本脚本第二版就漏了：候选找到了、解压也成功了，但复制时丢掉了分流前缀
@@ -226,12 +232,35 @@ while IFS=$'\t' read -r _s d; do
   [ -d "$src" ] || { info "⚠ 缺 [$_s] $d/out（跳过）"; continue; }
   dst="$ROOT_REAL/$d/out"
   b=$(find "$dst" -type f 2>/dev/null | wc -l)
-  mkdir -p "$dst" || { info "★★ mkdir 失败：$dst"; fail_total=$((fail_total+1)); continue; }
-  cp -rn "$src/." "$dst/" 2>/dev/null || info "⚠ cp 有报错：[$_s] $d"
+  mkdir -p "$dst" || { info "★★ mkdir 失败：$dst"; fail_total=$((fail_total+1)); _faildir+=("[$_s] $d mkdir 失败"); continue; }
+  # ★★★ `P135-24`：`cp` 的退出码**不能**当判据 —— 实测 `cp -rn` 在目标已有同名文件时
+  #   返回 **0**（`-n` 静默跳过，不算错）⇒ 「cp 返回 0」≠「都拷进去了」。
+  # ★★ 也不看 `a-b`：`a-b==0` 在两种**完全不同**的情形下都成立 ——
+  #   ① 本来就在（幂等重跑，无事可做）  ② **一条都没写进去**（盘满/只读/权限）
+  #   旧版把 ② 一律读成 ①，于是「已存在（未触碰）」，`fail_total` 仍是 0 ⇒ **退出码 0**。
+  #   这正是本脚本要防的事故形态（半还原静默通过）⇒ 必须用**期望增量**把两者分开。
+  # 期望增量 = src 里在 dst 中**无同名相对路径**的条目数（落盘前算，与 cp 无关）
+  _exp=$(comm -23 \
+    <(cd "$src" && find . -type f -printf '%P\n' 2>/dev/null | LC_ALL=C sort) \
+    <(cd "$dst" 2>/dev/null && find . -type f -printf '%P\n' 2>/dev/null | LC_ALL=C sort) | wc -l)
+  cp -rn "$src/." "$dst/" 2>/dev/null; _cp_rc=$?
   a=$(find "$dst" -type f 2>/dev/null | wc -l)
-  if [ "$a" -gt "$b" ]; then
-    added_total=$((added_total + a - b)); _perdir+=("$d +$((a - b))")
-  else
+  _got=$((a - b))
+  _this_failed=0
+  # 缺口 = 应有增量 − 实际增量。非零即**真丢**（cp 整体/部分失败、权限、只读挂载都落这里）
+  if [ "$_got" -lt "$_exp" ]; then
+    _lost=$((_exp - _got)); cfail_total=$((cfail_total+1)); _this_failed=1
+    _faildir+=("[$_s] $d 丢失 $_lost 条（应有 +$_exp、实得 +$_got；cp rc=$_cp_rc）")
+  elif [ "$_cp_rc" -ne 0 ]; then
+    # 增量已足但 cp 仍报错 ⇒ 记下来（不判失败，但必须说）
+    info "⚠ cp 返回 $_cp_rc 但增量已足：[$_s] $d（+$_got/+$_exp）"
+  fi
+  if [ "$_got" -gt 0 ]; then
+    added_total=$((added_total + _got)); _perdir+=("$d +$_got")
+  fi
+  # ★★ 只有「本来就在、且本轮确实没失败」的组才计入「已存在」；
+  #   失败组的 a 计数**不是**「本来就在」（可能一条都没进去）⇒ 不得混入（`P135-24` (C) 射程）
+  if [ "$_this_failed" -eq 0 ] && [ "$_got" -eq 0 ]; then
     kept_total=$((kept_total + a))
   fi
 done < <(awk -F'\t' '{split($3,a,"/"); print $1 "\t" a[1]}' "$TMPL" | sort -u)
@@ -247,13 +276,37 @@ final=$(n_out)
 info "──────────────────────────────────────────────"
 info "新增还原 = $added_total 个"
 info "已存在（未触碰）涉及 = $kept_total 个"
+if [ "$cfail_total" -gt 0 ]; then
+  info "  ★ 上述「已存在」**只统计成功的组**；下面失败组的计数不是「本来就在」（P135-24）"
+fi
 info "★ 结构性总数：find dir*/out -type f | wc -l = **$final**"
 info "──────────────────────────────────────────────"
+if [ "${#_faildir[@]}" -gt 0 ]; then
+  info "★★ 落盘不完整明细（拷贝不足 $cfail_total 组 / mkdir 失败 $fail_total 组）："
+  for _f in "${_faildir[@]}"; do info "    ✗ $_f"; done
+fi
+# ★★★ `P135-24` 拷贝缺口闸门 —— 放在结构性断言**之前**：它是**病因**，EXPECT 不符只是**症状**。
+#   ★ 与 mkdir 失败的 `fail_total`（exit 5）**分账**：合并会改变既有退出码含义。
+if [ "$cfail_total" -gt 0 ]; then
+  if [ "$ALLOW_CPFAIL" -eq 0 ]; then
+    echo "[$SELF] ★★ 有 $cfail_total 组条目**没能拷进目标目录** ⇒ 本次还原**不完整**" >&2
+    echo "[$SELF]    继续会**静默少还原**它们 —— 正是本脚本要防的事故形态" >&2
+    echo "[$SELF]    处理其一：① 加 --allow-copy-failures 明确接受「只能还原其余部分」；" >&2
+    echo "[$SELF]             ② 查权限/只读挂载/磁盘空间后重跑（本脚本只增不改，可安全反复跑）" >&2
+    exit 7
+  fi
+  echo "[$SELF] ⚠ 已按 --allow-copy-failures 继续 ⇒ 上述 $cfail_total 组**未**被还原" >&2
+  echo "[$SELF]   ⇒ ★★ **不得**称「完整还原」：本次实际只还原了 $added_total 条" >&2
+fi
 if [ -n "$EXPECT" ]; then
   [ "$final" = "$EXPECT" ] || die "结构性断言不符：期望 $EXPECT，实测 $final（差 $((EXPECT - final))）" 4
   info "结构性断言通过：$final == $EXPECT"
 fi
 [ "$fail_total" -eq 0 ] || die "有 $fail_total 个目录还原失败" 5
-info "✅ 完成（只增不改；**未删除任何文件**）"
+if [ "$cfail_total" -eq 0 ]; then
+  info "✅ 完成（只增不改；**未删除任何文件**）"
+else
+  info "⚠ 完成但**不完整**（只增不改；未删除任何文件）：$cfail_total 组条目未落盘"
+fi
 rm -f "$TMPL" "$ENTRIES" "$TRUTH"
 exit 0
