@@ -139,6 +139,18 @@ cd "$ROOT"
       md5sum "$f"
     done
   done
+  # ★★★ P135-27（Cycle 289，决定二百七十七）：**根级 `dirNN_*` 散件**。
+  #   上面那个 `for _d in "$ROOT"/dir*` 靠 `[ -d "$_d" ]` 只收目录 ⇒ 这 13 个**根级普通文件**
+  #   全部被 `continue` 跳过 ⇒ 它们**从不进 MANIFEST** ⇒ §④ 的 `md5sum -c` 永远覆盖不到
+  #   （被人改了也不会红）。★ 路径统一用 `./` 前缀，与 `### revolve`、`### dirNN` 两节
+  #   和 §③b 左侧的写法保持一致（那边 `comm` 做的是**路径精确比较**）。
+  echo
+  echo "### 根级 dirNN_* 散件（不在 revolve/、也不在 dirNN/ 内）"
+  ( cd "$ROOT" && for _f in dir[0-9]*_*; do
+      [ -f "$_f" ] || continue
+      case "$_f" in *__pycache__*|*.pyc) continue ;; esac
+      md5sum "./$_f"
+    done )
   echo
   echo "## 证据表与台账"
   md5sum ./evidence/table.md ./evidence/ledger.md
@@ -166,12 +178,24 @@ _mf_rec=$(mktemp)   || { say "★★ mktemp 失败 ⇒ 中止"; exit 7; }
     case "$_d" in __pycache__|.ops) continue ;; esac
     find "./$_d" -type f -not -path "*__pycache__*" -not -path "*.ops/*"
   done
+  # ★★★ P135-27（Cycle 289）：左侧**独立再枚举一次**根级 `dirNN_*`（**不读** §③ 的中间结果）
+  #   ⇒ 与右侧（MANIFEST 文本）**来源不同**，不是同义反复（纪律 ⑦ / `P135-18` §十-1）。
+  #   ★ 若只改 §③ 不改这里 ⇒ 新记录的 13 个**无人校验**（多记录不会让 comm 报红）；
+  #     若只改这里不改 §③ ⇒ 13 个全部报「漏记」⇒ **假红**。两者必须同改。
+  for _f in dir[0-9]*_*; do
+    [ -f "$_f" ] || continue
+    case "$_f" in *__pycache__*|*.pyc) continue ;; esac
+    echo "./$_f"
+  done
 ) | sort -u > "$_mf_truth"
 grep -E "^[0-9a-f]{32}  " "$ROOT/MANIFEST.md" | sed 's/^[0-9a-f]\{32\}  //' | sort -u > "$_mf_rec"
 _miss_mf=$(comm -23 "$_mf_truth" "$_mf_rec" | tr '\n' ' ')
 rm -f "$_mf_truth" "$_mf_rec"
 [ -z "$_miss_mf" ] || {
-  say "★★ MANIFEST 漏记 ⇒$_miss_mf（"'`revolve/` 或 `dir*/`'" 的常规文件没有逐文件 md5 记录）⇒ 中止"
+  # ★ P135-27（Cycle 289）：本条自 Cycle 289 起覆盖**三个**范围（`revolve/` 整树 + `dir*/` 整树
+  #   + **根级 `dirNN_*` 散件**）。原文只写前两个 ⇒ 根级文件报红时**指错地方**（会把人引去
+  #   翻 `revolve/` 与 `dir*/`，那里根本没有那个文件）。报红必须**指得准**。
+  say "★★ MANIFEST 漏记 ⇒$_miss_mf（"'`revolve/`、`dir*/` 或**根级 `dirNN_*`**'" 的常规文件没有逐文件 md5 记录）⇒ 中止"
   exit 12
 }
 say 'MANIFEST 覆盖核对通过：`revolve/`+`dir*/` 常规文件全部有 md5 记录（缺口 0）'

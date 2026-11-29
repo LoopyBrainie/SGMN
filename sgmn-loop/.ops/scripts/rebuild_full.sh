@@ -82,6 +82,26 @@ for _d in revolve framework $(cd "$ROOT" && ls -d dir* 2>/dev/null); do
   [ -d "$ROOT/$_d" ] || continue
   find "$ROOT/$_d" -type f ! -path "*__pycache__*" ! -name "*.pyc" >> "$SRC_LIST"
 done
+# ★★★ P135-27（Cycle 289，决定二百七十七）：**根级 `dirNN_*` 散件**（13 个）。
+#   上面的循环靠 `[ -d "$ROOT/$_d" ]` 判定 ⇒ **只收目录**。而这 13 个是**根级普通文件**
+#   （`dir21_probe21b.json`、`dir92_{feas,…,time3}.py`），既不属 `revolve/`、也不在 `dirNN/` 内
+#   ⇒ 内容根（`revolve framework dir*`）**一个都不覆盖** ⇒ 从不入包、也从不进 MANIFEST
+#   ⇒ `md5sum -c` 永远覆盖不到它们（改坏了也不会红）。实测其中 4 个在 Cycle 288 之前
+#   **任何存档里都没有**（git ✗ / 包内 ✗ / MANIFEST ✗）⇒ 只在 trainer 持久卷一份。
+#   ★★★ 为什么**不** `mv` 进对应 `dirNN/`（归位不可行的实测依据）：
+#     `dir92_time{,2,3}.py` 以 `dir90/out/*.json` 形式**根相对**取数 ⇒ 移进 `dir92/` 即断；
+#     而要让它不断就得**改写已归档的脚本** ⇒ 与「不追认」直接冲突 ⇒ 只能让内容根覆盖根级。
+#     （另 5 个 `dir92_premeasure*` 用的是**绝对**路径，移动不破；其余 6 个无路径引用。
+#      13 个在 `dirNN/` 内**都没有**同名副本 ⇒ 它们是原件、不是副本。）
+#   ★ 为什么只收 `dir[0-9]*_*` 而不收「根级全部文件」：根级 183 个普通文件里有 120 个不在包内，
+#     但绝大多数**不该**进包 —— 构建产物（`SGMN_LOOP_full.zip` 等，收进去会**自引用**）、
+#     已被 `dirNN/`/`revolve/` 取代的陈旧副本、一次性日志 ⇒ 内容根只扩到这个**窄模式**。
+#   ★ 判据与上面循环同口径：`-f`（普通文件）+ 排除 pycache。
+for _f in "$ROOT"/dir[0-9]*_*; do
+  [ -f "$_f" ] || continue
+  case "$_f" in *__pycache__*|*.pyc) continue ;; esac
+  printf '%s\n' "$_f" >> "$SRC_LIST"
+done
 sort -o "$SRC_LIST" "$SRC_LIST"
 N_SRC=$(wc -l < "$SRC_LIST")
 say "源文件数（全部内容根）= $N_SRC"
