@@ -483,7 +483,10 @@ done
 #   ★ 不得改成「自动全量入包」：会把隧道代理、推送辅助、一次性脚本与带环境依赖的实验脚手架
 #     一并卷进公开归档。★ 不得与上方 `_must` 合并：`_must` 判「清单里的在不在」，本条判「差集空不空」。
 declare -a _SCRIPT_EXCLUDE=(
-  tr.sh reconnect.sh reconnect2.sh wait_ssh.sh keepalive.sh patient.sh   # 隧道 / 连接 / 存活：含主机名与私钥路径
+  tr.sh reconnect.sh reconnect2.sh wait_ssh.sh keepalive.sh patient.sh   # 隧道 / 连接 / 存活：含主机名与私钥路径 \
+    run_on_trainer_stdin.sh                                                # 同族（`run_on_trainer.sh` 的 stdin 版，`P135-42` Cycle 304 新增）
+                                                                          # ★ 归「连接类」而非「打包进包」：与本行其余项一样是**环境适配器**，
+                                                                          #   内置 ProxyCommand 与私钥路径 ⇒ 交付包不需要一份会过期的副本。
   push18.sh push52.sh _push114.sh pull_formal.sh pull_live.sh            # 推送 / 拉取：只在 trainer↔本机之间有意义
   cpu_bench.py cpu_round.sh cpu_round_run.sh parse_cpu_results.py         # CPU / 存储基准的脚手架（结果已入 05_LOGS）
   package18.sh finalize18.sh autofinal.sh controller.sh lowfreq.sh        # 历史一次性打包 / 收尾 / 常驻调度
