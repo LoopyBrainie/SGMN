@@ -403,6 +403,14 @@ declare -a _MUST=(
              "00_SCOPE.md"
              "03_LEDGERS/COVERAGE-v24.md"
              "03_LEDGERS/CARD-CHECKLIST.md"
+             # ★★ P135-43（Cycle 305）：**证据总表的唯一权威**。此前它**不在** _MUST 里，
+             #   唯一守着它的是 G2（README 死指针）—— 而 G2 的守备范围等于 `:279` 那行
+             #   硬编码阅读清单。**注入实测**：删 `evidence/table.md` 且把 `:279` 那行去掉
+             #   ⇒ rc=0、门A/门B/门C/自述四道全绿，产出一个 54,444,717 B 的包而**证据表不在里面**。
+             #   `audit_consistency.py` 能抓（⑪a 点名 ['③','⑨']、⑪c 30/预算41、⑪d 24/35），
+             #   但**打包流水线从不调用它**（rebuild_full / repack 只把它当资产打包）⇒ 未接线。
+             #   ⇒ 归入 _MUST：**结构性**保护，与任何文档措辞无关。
+             "03_LEDGERS/evidence_table.md"
              "06_CONTINUITY/COMPLIANCE-BASELINE.md"
              "06_CONTINUITY/ENV-NOTES.md"
              "03_LEDGERS/decisions/DECISIONS.md"
@@ -421,8 +429,13 @@ declare -a _MUST=(
              "06_CONTINUITY/.ops/scripts/tree_census.py"
              "06_CONTINUITY/.ops/scripts/tree_gate.sh"
 )
+# ★★ P135-43（Cycle 305）：`-f` → `-s`。**注入实测**：把 `evidence/table.md` 置成 0 字节
+#   （文件仍在）⇒ `-f` 判据**照样绿**，而包内证据表是空的。当时会被门A 连带抓到（rc=14），
+#   但那是因为空文件改变了 `_SGMN_ANCHOR`、连带改了 `00_SCOPE.md` 的声明 —— **偶然连带，
+#   不是为空表写的守卫**。`-s` 才是语义正确的断言：**归档必需品必须有内容**。
+#   前提已验：21 项在一个绿的包里**全部非空**（最小 6,081 B，最大 1,369,839 B）⇒ 零误伤。
 for _must in "${_MUST[@]}"; do
-  [ -f "$PKG/$_must" ] || { say "★★ 归档必需品缺失：$_must ⇒ 中止"; exit 9; }
+  [ -s "$PKG/$_must" ] || { say "★★ 归档必需品缺失或为空：$_must ⇒ 中止"; exit 9; }
 done
 
 # ★★ P135-19（Cycle 282）：`_must` 自身的**完整性**断言 —— 消灭「`.ops/*.md` 静默消失」。
