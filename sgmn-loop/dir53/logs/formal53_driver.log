@@ -1,0 +1,69 @@
+[23:28:33] P3/OFF done rc=0
+[23:28:41] P2/OFF done rc=0
+[23:28:43] P4/OFF done rc=0
+[23:28:48] P1/OFF done rc=0
+[00:05:29] P2/FIX done rc=0
+[00:05:42] P1/FIX done rc=0
+[00:06:10] P5/OFF done rc=0
+[00:06:28] P3/FIX done rc=0
+[00:41:53] P1/ORACLE done rc=0
+[00:42:42] P5/FIX done rc=0
+[00:42:46] P2/ORACLE done rc=0
+[00:43:02] P4/FIX done rc=0
+[01:09:14] P4/ORACLE done rc=0
+[01:09:25] P5/ORACLE done rc=0
+[01:11:23] P3/ORACLE done rc=0
+[01:11:23] ★ 全部 15 臂结束
+/opt/pytorch/lib64/python3.13/site-packages/torch/cuda/__init__.py:68: FutureWarning: The pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please report this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+
+══ DIR-53 正式轮（汇总裁决） ══
+
+── 格 P1 ──
+   L[FIX     ] =     1.817587   cos = +0.8960
+   L[OFF     ] =     2.232766   cos = +0.8205
+   L[OFF_rc  ] =    16.372987   cos = +0.8205
+   L[ORACLE  ] =     1.487194   cos = +1.0000
+   R = 0.330393   地板 0.20R = 0.066079   Δ = -0.415180   3se = 0.195789
+   内容差 C = 14.140221 3se = 1.072078
+   P1 显著 False · P2 效应 False · P3 内容 True  ⇒ 该格 不 PASS
+
+── 格 P2 ──
+   L[FIX     ] =     1.753246   cos = -0.9208
+   L[OFF     ] =     2.165443   cos = -0.8103
+   L[OFF_rc  ] =    17.850540   cos = -0.8103
+   L[ORACLE  ] =     1.522812   cos = +1.0000
+   R = 0.230433   地板 0.20R = 0.046087   Δ = -0.412197   3se = 0.149683
+   内容差 C = 15.685097 3se = 1.185777
+   P1 显著 False · P2 效应 False · P3 内容 True  ⇒ 该格 不 PASS
+
+── 格 P3 ──
+   L[FIX     ] =     1.737207   cos = +0.9127
+   L[OFF     ] =     2.003103   cos = +0.8580
+   L[OFF_rc  ] =    17.083260   cos = +0.8580
+   L[ORACLE  ] =     1.450694   cos = +1.0000
+   R = 0.286514   地板 0.20R = 0.057303   Δ = -0.265895   3se = 0.114838
+   内容差 C = 15.080158 3se = 1.132477
+   P1 显著 False · P2 效应 False · P3 内容 True  ⇒ 该格 不 PASS
+
+── 格 P4 ──
+   L[FIX     ] =     1.911749   cos = +0.8893
+   L[OFF     ] =     2.071727   cos = +0.8236
+   L[OFF_rc  ] =    16.737215   cos = +0.8236
+   L[ORACLE  ] =     1.483913   cos = +1.0000
+   R = 0.427837   地板 0.20R = 0.085567   Δ = -0.159978   3se = 0.142599
+   内容差 C = 14.665488 3se = 1.174080
+   P1 显著 False · P2 效应 False · P3 内容 True  ⇒ 该格 不 PASS
+
+── 格 P5 ──
+   L[FIX     ] =     1.775352   cos = +0.8944
+   L[OFF     ] =     2.380853   cos = -0.7576
+   L[OFF_rc  ] =    17.460041   cos = -0.7576
+   L[ORACLE  ] =     1.471649   cos = +1.0000
+   R = 0.303703   地板 0.20R = 0.060741   Δ = -0.605501   3se = 0.183992
+   内容差 C = 15.079188 3se = 1.170474
+   P1 显著 False · P2 效应 False · P3 内容 True  ⇒ 该格 不 PASS
+
+  完整 PASS 数 = 0/5  过拟合格 = ['P1', 'P3', 'P4', 'P5']
+  ★ 结局 = OVERFIT-ONLY · 计入 SUCCEEDED = False
+[01:11:25] ★ merge 完成

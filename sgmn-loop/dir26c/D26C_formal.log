@@ -1,0 +1,43 @@
+/opt/pytorch/lib64/python3.13/site-packages/torch/cuda/__init__.py:68: FutureWarning: The pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please report this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+  [标定] r= 6 ρ=0.4 c_τ=+0.0845 跳过率 0.400 gap +0.0781 重复占比 0.982 OK
+  [标定] r= 6 ρ=0.1 c_τ=+0.1760 跳过率 0.050 gap +0.1268 重复占比 1.000 OK
+  [标定] r= 6 ρ=0.1 c_τ=+0.1531 跳过率 0.100 gap +0.1118 重复占比 1.000 OK
+  [标定] r= 6 ρ=0.1 c_τ=+0.1324 跳过率 0.150 gap +0.1009 重复占比 1.000 OK
+  [标定] r= 6 ρ=0.2 c_τ=+0.1209 跳过率 0.200 gap +0.0949 重复占比 1.000 OK
+  [标定] r= 8 ρ=0.4 c_τ=+0.0980 跳过率 0.400 gap +0.0874 重复占比 0.991 OK
+  [标定] r= 8 ρ=0.1 c_τ=+0.2034 跳过率 0.050 gap +0.1439 重复占比 1.000 OK
+  [标定] r= 8 ρ=0.1 c_τ=+0.1700 跳过率 0.100 gap +0.1283 重复占比 1.000 OK
+  [标定] r= 8 ρ=0.1 c_τ=+0.1489 跳过率 0.150 gap +0.1127 重复占比 1.000 OK
+  [标定] r= 8 ρ=0.2 c_τ=+0.1375 跳过率 0.200 gap +0.1030 重复占比 1.000 OK
+  [标定] r=12 ρ=0.4 c_τ=+0.1206 跳过率 0.400 gap +0.0993 重复占比 0.996 OK
+  [标定] r=12 ρ=0.1 c_τ=+0.2261 跳过率 0.050 gap +0.1587 重复占比 1.000 OK
+  [标定] r=12 ρ=0.1 c_τ=+0.2004 跳过率 0.100 gap +0.1337 重复占比 1.000 OK
+  [标定] r=12 ρ=0.1 c_τ=+0.1824 跳过率 0.150 gap +0.1299 重复占比 1.000 OK
+  [标定] r=12 ρ=0.2 c_τ=+0.1649 跳过率 0.200 gap +0.1179 重复占比 1.000 OK
+=== formal（15 格点 × 7 运行） ===
+  r= 6 seed=20261028 极差(Jout) 0.207 | clean A 0.571 B 0.686 P 0.429 | Jout mean A 0.536 B 0.571 P 0.364 | Δt.mean +0.207 maj +0.229 | k_B 359/533/508/472/455 (101s)
+  r= 6 seed=20261104 极差(Jout) 0.057 | clean A 0.686 B 0.771 P 0.657 | Jout mean A 0.643 B 0.650 P 0.593 | Δt.mean +0.057 maj +0.114 | k_B 351/528/498/467/440 (100s)
+  r= 6 seed=7 极差(Jout) 0.064 | clean A 0.514 B 0.686 P 0.486 | Jout mean A 0.493 B 0.507 P 0.443 | Δt.mean +0.064 maj +0.029 | k_B 349/512/481/453/436 (98s)
+  r= 6 seed=20261111 极差(Jout) 0.100 | clean A 0.543 B 0.657 P 0.486 | Jout mean A 0.550 B 0.564 P 0.464 | Δt.mean +0.100 maj +0.114 | k_B 380/540/522/489/471 (103s)
+  r= 6 seed=20261118 极差(Jout) 0.050 | clean A 0.514 B 0.743 P 0.600 | Jout mean A 0.514 B 0.564 P 0.514 | Δt.mean +0.050 maj +0.000 | k_B 336/510/478/445/423 (96s)
+  r= 8 seed=20261028 极差(Jout) 0.171 | clean A 0.714 B 0.857 P 0.600 | Jout mean A 0.664 B 0.736 P 0.564 | Δt.mean +0.171 maj +0.171 | k_B 372/542/505/481/459 (100s)
+  r= 8 seed=20261104 极差(Jout) 0.121 | clean A 0.800 B 0.971 P 0.800 | Jout mean A 0.800 B 0.843 P 0.721 | Δt.mean +0.121 maj +0.171 | k_B 340/526/486/455/432 (96s)
+  r= 8 seed=7 极差(Jout) 0.107 | clean A 0.714 B 0.886 P 0.714 | Jout mean A 0.707 B 0.757 P 0.650 | Δt.mean +0.107 maj +0.114 | k_B 347/518/477/441/427 (96s)
+  r= 8 seed=20261111 极差(Jout) 0.100 | clean A 0.714 B 0.914 P 0.714 | Jout mean A 0.707 B 0.779 P 0.679 | Δt.mean +0.100 maj +0.086 | k_B 362/528/495/470/450 (98s)
+  r= 8 seed=20261118 极差(Jout) 0.250 | clean A 0.657 B 0.886 P 0.629 | Jout mean A 0.636 B 0.836 P 0.586 | Δt.mean +0.250 maj +0.286 | k_B 349/523/488/450/431 (96s)
+  r=12 seed=20261028 极差(Jout) 0.207 | clean A 0.914 B 1.000 P 0.886 | Jout mean A 0.893 B 0.943 P 0.736 | Δt.mean +0.207 maj +0.229 | k_B 359/525/501/475/446 (97s)
+  r=12 seed=20261104 极差(Jout) 0.086 | clean A 0.971 B 1.000 P 0.886 | Jout mean A 0.929 B 0.950 P 0.864 | Δt.mean +0.086 maj +0.143 | k_B 349/521/496/468/442 (97s)
+  r=12 seed=7 极差(Jout) 0.179 | clean A 0.914 B 1.000 P 0.857 | Jout mean A 0.893 B 0.950 P 0.771 | Δt.mean +0.179 maj +0.229 | k_B 338/505/470/450/414 (94s)
+  r=12 seed=20261111 极差(Jout) 0.179 | clean A 0.829 B 0.971 P 0.829 | Jout mean A 0.836 B 0.957 P 0.779 | Δt.mean +0.179 maj +0.143 | k_B 359/523/495/471/440 (97s)
+  r=12 seed=20261118 极差(Jout) 0.143 | clean A 0.914 B 1.000 P 0.857 | Jout mean A 0.921 B 0.943 P 0.800 | Δt.mean +0.143 maj +0.229 | k_B 337/508/480/450/426 (95s)
+  [落盘] rows 已写入 /home/ec2-user/sgmn-loop/dir26c/out/DIR26Cr11_formal.json（判据前）
+=== 判据（rev 1.1 冻结阈值） ===
+  [PASS] g_degen  {6: 0.09571428571428572, 8: 0.15, 12: 0.15857142857142853}
+  [PASS] a_main  
+  [PASS] b_sign  {8: '5/5', 12: '5/5'}
+  [PASS] c_agree  {8: {'mean': 0.15, 'maj': 0.1657}, 12: {'mean': 0.1586, 'maj': 0.1943}}
+  [PASS] f_guard  
+  ⇒ H26C 判定：**CONFIRMED**
+
+→ /home/ec2-user/sgmn-loop/dir26c/out/DIR26Cr11_formal.json  (1723.2s)

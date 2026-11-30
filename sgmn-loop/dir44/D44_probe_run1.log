@@ -1,0 +1,26 @@
+/opt/pytorch/lib64/python3.13/site-packages/torch/cuda/__init__.py:68: FutureWarning: The pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please report this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+/mnt/sgmn/home/ec2-user/sgmn-loop/dir44/probe44.py:112: UserWarning: Converting a tensor with requires_grad=True to a scalar may lead to unexpected behavior.
+Consider using tensor.detach() first. (Triggered internally at /__w/pytorch/pytorch/torch/csrc/autograd/generated/python_variable_methods.cpp:820.)
+  q_fp = q_fp + float(q.sum())
+WROTE /home/ec2-user/sgmn-loop/dir44/out/DIR44_probe.json
+
+== P1 前提检验 ==
+  装置 sep_ctx  = 0.3398
+  装置 sep_key  = 0.3012  (adj_max 0.3012)
+  标定 sep_key  = 1.0000  (adj_max) ← DIR-33 报的 0.9416 在这里
+  不同上下文数  = [2]
+
+== P2/P3/P4（初值，零训练）==
+  地址落差 addr_gap   = +0.555709  (正 = 正确地址更优)
+  旁路落差 bypass_gap = +0.340245  (正 = 记忆不可旁路)
+  ∂L/∂q 在 row(W) 内  = 0.8149
+  q* 在 row(W) 内      = 0.7114
+Traceback (most recent call last):
+  File "/mnt/sgmn/home/ec2-user/sgmn-loop/dir44/probe44.py", line 442, in <module>
+    main()
+    ~~~~^^
+  File "/mnt/sgmn/home/ec2-user/sgmn-loop/dir44/probe44.py", line 428, in main
+    print(f"  q* 在 span{keys} 内  = {statistics.fmean([r['frac_qstar_in_keyspan_mean'] for r in p2]):.4f}")
+                         ^^^^
+NameError: name 'keys' is not defined

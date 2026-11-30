@@ -1,0 +1,66 @@
+    F γ=3    eta_th   η/η_th=1.00(<ρ:True)  Λ=1.392 peak_t=1      overflow_t=None
+    F γ=3    1.10th   η/η_th=1.10(<ρ:False)  Λ=1.075e+12 peak_t=366    overflow_t=366
+    F γ=3    1.25th   η/η_th=1.25(<ρ:False)  Λ=1.277e+12 peak_t=89     overflow_t=89
+    F γ=3    0.5rho   η/η_th=0.53(<ρ:True)  Λ=1.234 peak_t=7      overflow_t=None
+    F γ=10   eta_th   η/η_th=1.00(<ρ:True)  Λ=1.349 peak_t=4      overflow_t=None
+    F γ=10   1.10th   η/η_th=1.10(<ρ:True)  Λ=1.418 peak_t=1      overflow_t=None
+    F γ=10   1.25th   η/η_th=1.25(<ρ:False)  Λ=1.003e+12 peak_t=6637   overflow_t=6637
+    F γ=10   0.5rho   η/η_th=0.62(<ρ:True)  Λ=1.348 peak_t=10     overflow_t=None
+    F γ=20   eta_th   η/η_th=1.00(<ρ:True)  Λ=1.38 peak_t=8      overflow_t=None
+    F γ=20   1.10th   η/η_th=1.10(<ρ:True)  Λ=1.38 peak_t=7      overflow_t=None
+    F γ=20   1.25th   η/η_th=1.25(<ρ:True)  Λ=1.38 peak_t=5      overflow_t=None
+    F γ=20   0.5rho   η/η_th=0.79(<ρ:True)  Λ=1.38 peak_t=12     overflow_t=None
+    F γ=30   eta_th   η/η_th=1.00(<ρ:True)  Λ=1.391 peak_t=13     overflow_t=None
+    F γ=30   1.10th   η/η_th=1.10(<ρ:True)  Λ=1.391 peak_t=11     overflow_t=None
+    F γ=30   1.25th   η/η_th=1.25(<ρ:True)  Λ=1.391 peak_t=9      overflow_t=None
+    F γ=30   0.5rho   η/η_th=0.99(<ρ:True)  Λ=1.391 peak_t=13     overflow_t=None
+    D γ=10   1.00·η_th (below_rho=True) max‖W‖/‖W*‖= 6.01e+41 t_div=1141   μ_tail=None (0s)
+/opt/pytorch/lib64/python3.13/site-packages/numpy/linalg/_linalg.py:2792: RuntimeWarning: overflow encountered in dot
+  sqnorm = x.dot(x)
+    D γ=10   1.10·η_th (below_rho=True) max‖W‖/‖W*‖=3.82e+110 t_div=592    μ_tail=None (0s)
+    D γ=10   1.25·η_th (below_rho=False) max‖W‖/‖W*‖= 5.44e+24 t_div=491    μ_tail=None (0s)
+    D γ=10   1.50·η_th (below_rho=False) max‖W‖/‖W*‖= 1.57e+28 t_div=395    μ_tail=None (0s)
+    D γ=20   1.00·η_th (below_rho=True) max‖W‖/‖W*‖= 1.46e+26 t_div=4046   μ_tail=None (1s)
+    D γ=20   1.10·η_th (below_rho=True) max‖W‖/‖W*‖= 3.81e+43 t_div=1586   μ_tail=None (0s)
+    D γ=20   1.25·η_th (below_rho=True) max‖W‖/‖W*‖= 3.03e+29 t_div=1372   μ_tail=None (0s)
+    D γ=20   1.50·η_th (below_rho=True) max‖W‖/‖W*‖= 1.28e+21 t_div=1122   μ_tail=None (0s)
+    E' γ=10   ε=0e+00    η/η_th=1.10 max‖W‖/‖W*‖=        1 t_div=None   nan=False
+    E' γ=10   ε=1e-06    η/η_th=1.10 max‖W‖/‖W*‖=        1 t_div=None   nan=False
+    E' γ=10   ε=1e-03    η/η_th=1.10 max‖W‖/‖W*‖=        1 t_div=None   nan=False
+    E' γ=10   ε=3e-02    η/η_th=1.10 max‖W‖/‖W*‖=        1 t_div=None   nan=False
+/home/ec2-user/sgmn-loop/dir72/step72.py:17: RuntimeWarning: overflow encountered in matmul
+  W1 = U1 @ V1.T; W2 = U2 @ V2.T
+/home/ec2-user/sgmn-loop/dir72/step72.py:27: RuntimeWarning: invalid value encountered in matmul
+  U1 = U1 - eta * (G1 @ V1); V1 = V1 - eta * (G1.T @ U1)
+/opt/pytorch/lib64/python3.13/site-packages/numpy/_core/numeric.py:995: RuntimeWarning: overflow encountered in multiply
+  return multiply(a.ravel()[:, newaxis], b.ravel()[newaxis, :], out)
+/home/ec2-user/sgmn-loop/dir72/step72.py:31: RuntimeWarning: invalid value encountered in matmul
+  G2 = (W2 @ C2 - B2) + LAM * W2
+/home/ec2-user/sgmn-loop/dir72/step72.py:32: RuntimeWarning: invalid value encountered in matmul
+  U2 = U2 - eta * (G2 @ V2); V2 = V2 - eta * (G2.T @ U2)
+    E' γ=10   ε=1e-01    η/η_th=1.10 max‖W‖/‖W*‖=        0 t_div=8      nan=True
+/home/ec2-user/sgmn-loop/dir72/step72.py:32: RuntimeWarning: overflow encountered in matmul
+  U2 = U2 - eta * (G2 @ V2); V2 = V2 - eta * (G2.T @ U2)
+    E' γ=10   ε=3e-01    η/η_th=1.10 max‖W‖/‖W*‖=        0 t_div=4      nan=True
+/home/ec2-user/sgmn-loop/dir72/step72.py:31: RuntimeWarning: invalid value encountered in subtract
+  G2 = (W2 @ C2 - B2) + LAM * W2
+    E' γ=10   ε=1e+00    η/η_th=1.10 max‖W‖/‖W*‖=        0 t_div=4      nan=True
+    E' γ=20   ε=0e+00    η/η_th=1.10 max‖W‖/‖W*‖=        1 t_div=None   nan=False
+    E' γ=20   ε=1e-06    η/η_th=1.10 max‖W‖/‖W*‖=        1 t_div=None   nan=False
+    E' γ=20   ε=1e-03    η/η_th=1.10 max‖W‖/‖W*‖=        1 t_div=None   nan=False
+    E' γ=20   ε=3e-02    η/η_th=1.10 max‖W‖/‖W*‖=     1.01 t_div=None   nan=False
+/home/ec2-user/sgmn-loop/dir72/step72.py:27: RuntimeWarning: overflow encountered in matmul
+  U1 = U1 - eta * (G1 @ V1); V1 = V1 - eta * (G1.T @ U1)
+/home/ec2-user/sgmn-loop/dir72/step72.py:31: RuntimeWarning: overflow encountered in matmul
+  G2 = (W2 @ C2 - B2) + LAM * W2
+    E' γ=20   ε=1e-01    η/η_th=1.10 max‖W‖/‖W*‖=        0 t_div=5      nan=True
+    E' γ=20   ε=3e-01    η/η_th=1.10 max‖W‖/‖W*‖=        0 t_div=4      nan=True
+    E' γ=20   ε=1e+00    η/η_th=1.10 max‖W‖/‖W*‖=        0 t_div=4      nan=True
+    E' γ=30   ε=0e+00    η/η_th=1.10 max‖W‖/‖W*‖=        1 t_div=None   nan=False
+    E' γ=30   ε=1e-06    η/η_th=1.10 max‖W‖/‖W*‖=        1 t_div=None   nan=False
+    E' γ=30   ε=1e-03    η/η_th=1.10 max‖W‖/‖W*‖=        1 t_div=None   nan=False
+    E' γ=30   ε=3e-02    η/η_th=1.10 max‖W‖/‖W*‖=     1.02 t_div=None   nan=False
+    E' γ=30   ε=1e-01    η/η_th=1.10 max‖W‖/‖W*‖=        0 t_div=5      nan=True
+    E' γ=30   ε=3e-01    η/η_th=1.10 max‖W‖/‖W*‖=        0 t_div=4      nan=True
+    E' γ=30   ε=1e+00    η/η_th=1.10 max‖W‖/‖W*‖=        0 t_div=3      nan=True
+PROBE83C DONE

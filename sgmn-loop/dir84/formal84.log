@@ -1,0 +1,44 @@
+/opt/pytorch/lib64/python3.13/site-packages/numpy/linalg/_linalg.py:2792: RuntimeWarning: overflow encountered in dot
+  sqnorm = x.dot(x)
+/home/ec2-user/sgmn-loop/dir72/step72.py:27: RuntimeWarning: overflow encountered in matmul
+  U1 = U1 - eta * (G1 @ V1); V1 = V1 - eta * (G1.T @ U1)
+/home/ec2-user/sgmn-loop/dir72/step72.py:27: RuntimeWarning: invalid value encountered in matmul
+  U1 = U1 - eta * (G1 @ V1); V1 = V1 - eta * (G1.T @ U1)
+/home/ec2-user/sgmn-loop/dir72/step72.py:31: RuntimeWarning: overflow encountered in matmul
+  G2 = (W2 @ C2 - B2) + LAM * W2
+/home/ec2-user/sgmn-loop/dir72/step72.py:32: RuntimeWarning: invalid value encountered in matmul
+  U2 = U2 - eta * (G2 @ V2); V2 = V2 - eta * (G2.T @ U2)
+/home/ec2-user/sgmn-loop/dir72/step72.py:32: RuntimeWarning: overflow encountered in matmul
+  U2 = U2 - eta * (G2 @ V2); V2 = V2 - eta * (G2.T @ U2)
+/home/ec2-user/sgmn-loop/dir83/dev83.py:49: RuntimeWarning: overflow encountered in matmul
+  return float(np.linalg.norm(U1 @ V1.T)), float(np.linalg.norm(U2 @ V2.T))
+/home/ec2-user/sgmn-loop/dir72/step72.py:17: RuntimeWarning: overflow encountered in matmul
+  W1 = U1 @ V1.T; W2 = U2 @ V2.T
+/opt/pytorch/lib64/python3.13/site-packages/numpy/_core/numeric.py:995: RuntimeWarning: overflow encountered in multiply
+  return multiply(a.ravel()[:, newaxis], b.ravel()[newaxis, :], out)
+/home/ec2-user/sgmn-loop/dir72/step72.py:31: RuntimeWarning: invalid value encountered in matmul
+  G2 = (W2 @ C2 - B2) + LAM * W2
+/home/ec2-user/sgmn-loop/dir72/step72.py:31: RuntimeWarning: invalid value encountered in subtract
+  G2 = (W2 @ C2 - B2) + LAM * W2
+  g3_s7777   R=0.223027   bracket=[0.22109375, 0.2249609375]   mono=True  bound=None evals=12  [201s]
+  g3_s7778   R=0.106045   bracket=[0.10507812500000001, 0.10701171875000001] mono=True  bound=None evals=13  [401s]
+  g3_s7779   R=0.127314   bracket=[0.12634765625, 0.12828125]  mono=True  bound=None evals=13  [702s]
+  g10_s7777  R=0.661953   bracket=[0.65421875, 0.6696875]      mono=True  bound=None evals=10  [900s]
+  g10_s7778  R=0.356445   bracket=[0.35257812499999996, 0.3603125] mono=True  bound=None evals=11  [1149s]
+  g10_s7779  R=0.395117   bracket=[0.39125, 0.398984375]       mono=True  bound=None evals=11  [1298s]
+  g20_s7777  R=0.847578   bracket=[0.83984375, 0.8553124999999999] mono=True  bound=None evals=10  [1546s]
+  g20_s7778  R=0.754766   bracket=[0.7470312499999999, 0.7625] mono=True  bound=None evals=10  [1843s]
+  g20_s7779  R=0.708359   bracket=[0.7006249999999999, 0.71609375] mono=True  bound=None evals=10  [2040s]
+  g30_s7777  R=1.033203   bracket=[1.02546875, 1.0409375]      mono=True  bound=None evals=10  [2187s]
+  g30_s7778  R=0.955859   bracket=[0.948125, 0.96359375]       mono=True  bound=None evals=10  [2432s]
+  g30_s7779  R=0.955859   bracket=[0.948125, 0.96359375]       mono=True  bound=None evals=10  [2678s]
+
+=== 判据 ===
+  c1_range_20pct       value=1.3969689743357812  ok=False
+  c2_mono_all          value=True  ok=True
+  c3_no_bound_hit      value=0  ok=True
+  c4_anchors_8of8      value=True  ok=True
+R_mean: [0.15212890625, 0.471171875, 0.7702343749999999, 0.9816406249999999]
+R_rel : {'3.0': 0.025765656700608316, '10.0': 0.031389321817566575, '20.0': 0.02713356364270597, '30.0': 0.02347162232407636} ratio= 1.0977365068702054
+dir_spread: {'3.0': 0.7689690589292592, '10.0': 0.6483999336760071, '20.0': 0.18074855462014414, '30.0': 0.07879029048945489}
+H84 confirmed = False | elapsed 2678 s

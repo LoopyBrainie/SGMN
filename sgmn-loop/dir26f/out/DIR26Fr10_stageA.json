@@ -1,0 +1,155 @@
+{
+ "checks": [
+  {
+   "id": "A26F-1",
+   "ok": true,
+   "detail": "装置 md5 1a242d02c530307f6c76646ca13469ef == 1a242d02c530307f6c76646ca13469ef"
+  },
+  {
+   "id": "A26F-2",
+   "ok": true,
+   "detail": "装置/测量/定标/抖动指标/错位角 全为 import 的同一对象：异常 无"
+  },
+  {
+   "id": "A26F-3",
+   "ok": true,
+   "detail": "k_B=78：E 和=78 极差=1；U 与 B 逐条目相同=True；P 极差=1；Jaccard(E,P)=0.458（须 <0.9 ⇒ E 不是 P 的复制品）"
+  },
+  {
+   "id": "A26F-4",
+   "ok": true,
+   "detail": "E 逐条目「保留的 c_max ≤ 丢弃的 c_min」：违反 无；平均 gap 0.0045"
+  },
+  {
+   "id": "A26F-10",
+   "ok": true,
+   "detail": "读流对齐度 cos(ho4,原型)：0.9 档 0.9000、0.5 档 0.5000（目标 0.9000 / 0.5000）"
+  },
+  {
+   "id": "A26F-6",
+   "ok": true,
+   "detail": "三锚点逐位复现：H8 vs D-35=True（B ho4 0.7357）、PR8 vs D-36=True、PW8 vs D-37=True（B 0.2143）、PW12 vs D-37=True"
+  },
+  {
+   "id": "A26F-5",
+   "ok": true,
+   "detail": "Δ(B−P)=0.171429 = δ_cnt|content+δ_sel|even=0.171429 = δ_sel|uneven+δ_cnt|pos=0.171429"
+  },
+  {
+   "id": "A26F-7",
+   "ok": true,
+   "detail": "抖动指标逐位：r_q=4 mean 0.5625/maj 0.6250（need 3）；r_q=8 mean 0.4531/maj 0.5000（need 5）"
+  },
+  {
+   "id": "A26F-8",
+   "ok": true,
+   "detail": "护栏（U 臂）：纯标量不变性 c∈{0.37,1,2.5} = [0.7071428571428572, 0.7071428571428572, 0.7071428571428572]"
+  },
+  {
+   "id": "A26F-9",
+   "ok": true,
+   "detail": "稳定性 ρ=0.4975>0；零发放臂 0 次、‖ΔW‖=0"
+  },
+  {
+   "id": "A26F-11",
+   "ok": true,
+   "detail": "A 臂实发 560=T=560；五臂读后 W 逐位不变=True"
+  }
+ ],
+ "rows": [],
+ "calib": [
+  {
+   "r0": 8,
+   "cw": 0.9,
+   "c_tau": 0.09798123836517332
+  },
+  {
+   "r0": 8,
+   "cw": 0.3,
+   "c_tau": 0.0527073286473751
+  }
+ ],
+ "stage": "stageA",
+ "passed": true,
+ "meta": {
+  "wall_seconds": 336.2,
+  "device": "cpu",
+  "d": 896,
+  "n_dist": 35,
+  "eta": 0.1,
+  "m": 2,
+  "s_key": 5.0,
+  "r_pres": 4,
+  "r_ho": [
+   4,
+   8
+  ],
+  "rho_main": 0.4,
+  "seeds": [
+   20261028,
+   20261104,
+   7,
+   20261111,
+   20261118
+  ],
+  "arms": [
+   "A",
+   "B",
+   "E",
+   "P",
+   "U"
+  ],
+  "cells": [
+   {
+    "tag": "H8",
+    "r0": 8,
+    "cr": 0.9,
+    "cw": 0.9,
+    "judge": true,
+    "ref": 0.15
+   },
+   {
+    "tag": "H12",
+    "r0": 12,
+    "cr": 0.9,
+    "cw": 0.9,
+    "judge": true,
+    "ref": 0.1586
+   },
+   {
+    "tag": "PR8",
+    "r0": 8,
+    "cr": 0.5,
+    "cw": 0.9,
+    "judge": true,
+    "ref": -0.0657
+   },
+   {
+    "tag": "PW8",
+    "r0": 8,
+    "cr": 0.9,
+    "cw": 0.3,
+    "judge": true,
+    "ref": -0.0386
+   },
+   {
+    "tag": "PW12",
+    "r0": 12,
+    "cr": 0.9,
+    "cw": 0.3,
+    "judge": true,
+    "ref": -0.0543
+   },
+   {
+    "tag": "NR12",
+    "r0": 12,
+    "cr": 0.5,
+    "cw": 0.9,
+    "judge": false,
+    "ref": 0.0086
+   }
+  ],
+  "stage": "stageA",
+  "card": "DIR-26F rev1.0"
+ }
+}

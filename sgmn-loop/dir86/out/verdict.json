@@ -1,0 +1,11 @@
+{
+ "dir": "DIR-86",
+ "criteria": {
+  "P86": true,
+  "C86a": true,
+  "C86b": false,
+  "C86c": true,
+  "C86d_rho": -1.0
+ },
+ "verdict": "FALSIFIED"
+}

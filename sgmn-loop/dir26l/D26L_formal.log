@@ -1,0 +1,55 @@
+/opt/pytorch/lib64/python3.13/site-packages/torch/cuda/__init__.py:68: FutureWarning: The pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please report this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+  [标定] r= 8 ρ=0.4 cosθ_w=0.9 c_τ=+0.0994 跳过率 0.400 gap +0.0907 重复占比 0.990 OK
+  [标定] r= 8 ρ=0.4 cosθ_w=0.9 c_τ=+0.1011 跳过率 0.400 gap +0.0869 重复占比 0.984 OK
+=== formal（2 格点 × 20 种子 × 6 臂） ===
+  n_kv= 90 seed=20261028 | G_O +0.00829 G_X +0.00001 U0 +0.05193 R +0.1597 | F +0.0324 K +0.0407 | k_B 858 q̄ 9.53 sched 6.36
+  n_kv=120 seed=20261028 | G_O +0.00772 G_X -0.00000 U0 +0.04100 R +0.1883 | F +0.0291 K +0.0368 | k_B 1137 q̄ 9.47 sched 6.65
+  n_kv= 90 seed=20261104 | G_O +0.01545 G_X +0.00346 U0 +0.03496 R +0.4419 | F +0.0190 K +0.0345 | k_B 861 q̄ 9.57 sched 6.69
+  n_kv=120 seed=20261104 | G_O +0.00844 G_X +0.00152 U0 +0.04671 R +0.1808 | F +0.0329 K +0.0413 | k_B 1142 q̄ 9.52 sched 6.43
+  n_kv= 90 seed=7 | G_O +0.01543 G_X +0.00352 U0 +0.04125 R +0.3741 | F +0.0272 K +0.0426 | k_B 836 q̄ 9.29 sched 6.22
+  n_kv=120 seed=7 | G_O +0.01640 G_X +0.00431 U0 +0.03985 R +0.4116 | F +0.0263 K +0.0427 | k_B 1098 q̄ 9.15 sched 6.30
+  n_kv= 90 seed=20261111 | G_O +0.01415 G_X -0.00383 U0 +0.03428 R +0.4128 | F +0.0268 K +0.0409 | k_B 853 q̄ 9.48 sched 6.29
+  n_kv=120 seed=20261111 | G_O +0.00690 G_X -0.00241 U0 +0.03270 R +0.2109 | F +0.0196 K +0.0265 | k_B 1127 q̄ 9.39 sched 6.25
+  n_kv= 90 seed=20261118 | G_O +0.01677 G_X -0.00219 U0 +0.04224 R +0.3971 | F +0.0248 K +0.0416 | k_B 805 q̄ 8.94 sched 6.02
+  n_kv=120 seed=20261118 | G_O +0.01769 G_X +0.00304 U0 +0.04132 R +0.4282 | F +0.0233 K +0.0410 | k_B 1104 q̄ 9.20 sched 6.40
+  n_kv= 90 seed=20261125 | G_O +0.01161 G_X +0.00139 U0 +0.04193 R +0.2769 | F +0.0247 K +0.0364 | k_B 886 q̄ 9.84 sched 6.67
+  n_kv=120 seed=20261125 | G_O +0.01273 G_X -0.00140 U0 +0.04092 R +0.3110 | F +0.0247 K +0.0374 | k_B 1172 q̄ 9.77 sched 6.23
+  n_kv= 90 seed=20261202 | G_O +0.01159 G_X +0.00496 U0 +0.04181 R +0.2771 | F +0.0289 K +0.0405 | k_B 829 q̄ 9.21 sched 6.56
+  n_kv=120 seed=20261202 | G_O +0.00779 G_X -0.00269 U0 +0.03831 R +0.2032 | F +0.0285 K +0.0363 | k_B 1099 q̄ 9.16 sched 6.25
+  n_kv= 90 seed=20261209 | G_O +0.01107 G_X -0.00209 U0 +0.03847 R +0.2879 | F +0.0277 K +0.0388 | k_B 878 q̄ 9.76 sched 6.44
+  n_kv=120 seed=20261209 | G_O +0.01692 G_X +0.00049 U0 +0.04931 R +0.3431 | F +0.0299 K +0.0468 | k_B 1184 q̄ 9.87 sched 6.60
+  n_kv= 90 seed=20261216 | G_O +0.02015 G_X -0.00020 U0 +0.03965 R +0.5083 | F +0.0174 K +0.0375 | k_B 834 q̄ 9.27 sched 6.18
+  n_kv=120 seed=20261216 | G_O +0.01770 G_X -0.00068 U0 +0.04534 R +0.3903 | F +0.0293 K +0.0470 | k_B 1094 q̄ 9.12 sched 6.27
+  n_kv= 90 seed=20261223 | G_O +0.00813 G_X +0.00000 U0 +0.04005 R +0.2031 | F +0.0238 K +0.0319 | k_B 839 q̄ 9.32 sched 6.20
+  n_kv=120 seed=20261223 | G_O +0.01347 G_X -0.00271 U0 +0.03742 R +0.3600 | F +0.0222 K +0.0357 | k_B 1136 q̄ 9.47 sched 6.27
+  n_kv= 90 seed=20270519 | G_O +0.01094 G_X -0.00269 U0 +0.04793 R +0.2283 | F +0.0294 K +0.0404 | k_B 827 q̄ 9.19 sched 6.56
+  n_kv=120 seed=20270519 | G_O +0.01003 G_X -0.00130 U0 +0.03518 R +0.2850 | F +0.0247 K +0.0347 | k_B 1084 q̄ 9.03 sched 6.17
+  n_kv= 90 seed=20270526 | G_O +0.01448 G_X -0.00132 U0 +0.04506 R +0.3213 | F +0.0306 K +0.0450 | k_B 875 q̄ 9.72 sched 6.73
+  n_kv=120 seed=20270526 | G_O +0.01507 G_X +0.00158 U0 +0.04834 R +0.3118 | F +0.0286 K +0.0437 | k_B 1139 q̄ 9.49 sched 6.68
+  n_kv= 90 seed=20270602 | G_O +0.00850 G_X +0.00237 U0 +0.04268 R +0.1993 | F +0.0276 K +0.0361 | k_B 891 q̄ 9.90 sched 6.96
+  n_kv=120 seed=20270602 | G_O +0.01848 G_X +0.00939 U0 +0.04482 R +0.4122 | F +0.0222 K +0.0406 | k_B 1159 q̄ 9.66 sched 6.62
+  n_kv= 90 seed=20270609 | G_O +0.00441 G_X +0.00251 U0 +0.02948 R +0.1497 | F +0.0230 K +0.0274 | k_B 788 q̄ 8.76 sched 6.22
+  n_kv=120 seed=20270609 | G_O +0.00478 G_X -0.00010 U0 +0.03568 R +0.1340 | F +0.0218 K +0.0266 | k_B 1089 q̄ 9.07 sched 5.88
+  n_kv= 90 seed=20270616 | G_O +0.01122 G_X -0.00139 U0 +0.03868 R +0.2901 | F +0.0243 K +0.0355 | k_B 839 q̄ 9.32 sched 6.29
+  n_kv=120 seed=20270616 | G_O +0.00843 G_X -0.00101 U0 +0.03905 R +0.2159 | F +0.0287 K +0.0371 | k_B 1109 q̄ 9.24 sched 6.28
+  n_kv= 90 seed=20270623 | G_O +0.01639 G_X -0.00106 U0 +0.04156 R +0.3943 | F +0.0293 K +0.0457 | k_B 816 q̄ 9.07 sched 6.40
+  n_kv=120 seed=20270623 | G_O +0.01468 G_X +0.00056 U0 +0.03731 R +0.3934 | F +0.0201 K +0.0347 | k_B 1139 q̄ 9.49 sched 6.48
+  n_kv= 90 seed=11 | G_O +0.01751 G_X -0.00187 U0 +0.03606 R +0.4855 | F +0.0200 K +0.0375 | k_B 843 q̄ 9.37 sched 6.51
+  n_kv=120 seed=11 | G_O +0.01523 G_X +0.00022 U0 +0.03285 R +0.4636 | F +0.0229 K +0.0381 | k_B 1131 q̄ 9.43 sched 6.42
+  n_kv= 90 seed=13 | G_O +0.01134 G_X +0.00040 U0 +0.03040 R +0.3732 | F +0.0194 K +0.0308 | k_B 855 q̄ 9.50 sched 6.29
+Traceback (most recent call last):
+  File "/mnt/sgmn/home/ec2-user/sgmn-loop/dir26l/R1_gating13.py", line 453, in <module>
+    main()
+    ~~~~^^
+  File "/mnt/sgmn/home/ec2-user/sgmn-loop/dir26l/R1_gating13.py", line 417, in main
+    g = K.run_unit(n, seed, taus[n])
+  File "/home/ec2-user/sgmn-loop/dir26k/R1_gating12.py", line 143, in run_unit
+    kP, _ = drive(c, D, "R", keep=keep_positions(n_kv, R_PRES, kB)); rec("P", c, kP)
+                                                                     ~~~^^^^^^^^^^^^
+  File "/home/ec2-user/sgmn-loop/dir26k/R1_gating12.py", line 117, in rec
+    m8 = measure_hit(P, RS8["K"], vb, N_READ, R_HO8)          # 判据口径 O
+  File "/home/ec2-user/sgmn-loop/dir26k/R1_gating12.py", line 91, in measure_hit
+    assert (m["mu"] > 0) == (m["ret1"] > 0.5), f"符号与命中不一致：{m['mu']} / {m['ret1']}"
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 符号与命中不一致：0.007156128855422139 / 0.5

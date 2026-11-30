@@ -1,0 +1,44 @@
+     [target 3] η*_lin=0.0656379  u1*=3.799663051 u2*=0.996548734  ‖W1*‖=5.373535e+00  fp_res=9.88e-12  ‖ΔW‖/‖W‖=9.88e-12
+A2   [target 3] 相对场 bal=0.00e+00 warm=3.57e-13 (≤1e-03)             PASS
+A6   [target 3] gauge 差 9.88e-12 ≤ 1.0e-03 (max(1e-3,10·9.9e-12))   PASS
+     [target 10] η*_lin=0.0086533  u1*=10.471850015 u2*=0.999544252  ‖W1*‖=1.480943e+01  fp_res=9.79e-12  ‖ΔW‖/‖W‖=9.79e-12
+A2   [target 10] 相对场 bal=0.00e+00 warm=4.30e-13 (≤1e-03)            PASS
+A6   [target 10] gauge 差 9.79e-12 ≤ 1.0e-03 (max(1e-3,10·9.8e-12))  PASS
+     [keys 3] η*_lin=0.247608  u1*=0.258451845 u2*=0.952075561  ‖W1*‖=3.655061e-01  fp_res=9.76e-12  ‖ΔW‖/‖W‖=9.76e-12
+A2   [keys 3] 相对场 bal=0.00e+00 warm=2.40e-13 (≤1e-06)               PASS
+A6   [keys 3] gauge 差 9.76e-12 ≤ 1.0e-09 (max(1e-3,10·9.8e-12))     PASS
+/home/ec2-user/sgmn-loop/dir72/step72.py:17: RuntimeWarning: overflow encountered in matmul
+  W1 = U1 @ V1.T; W2 = U2 @ V2.T
+/home/ec2-user/sgmn-loop/dir72/step72.py:23: RuntimeWarning: invalid value encountered in matmul
+  kin = [k + gamma * (W2 @ k) for k in ks]
+/home/ec2-user/sgmn-loop/dir72/step72.py:31: RuntimeWarning: invalid value encountered in matmul
+  G2 = (W2 @ C2 - B2) + LAM * W2
+A1   warm keys10 复现 D-94：ρ=0.95 div=True(td=25) · ρ=0.50 div=False  PASS
+A3   相对扰动 max|meas−1e-3|=2.2e-19 · 逐位相同=True                        PASS
+/home/ec2-user/sgmn-loop/dir72/step72.py:27: RuntimeWarning: overflow encountered in matmul
+  U1 = U1 - eta * (G1 @ V1); V1 = V1 - eta * (G1.T @ U1)
+/home/ec2-user/sgmn-loop/dir72/step72.py:31: RuntimeWarning: overflow encountered in matmul
+  G2 = (W2 @ C2 - B2) + LAM * W2
+/home/ec2-user/sgmn-loop/dir72/step72.py:32: RuntimeWarning: invalid value encountered in matmul
+  U2 = U2 - eta * (G2 @ V2); V2 = V2 - eta * (G2.T @ U2)
+/home/ec2-user/sgmn-loop/dir72/step72.py:26: RuntimeWarning: invalid value encountered in matmul
+  G1 = (W1 @ C1 - B1) + LAM * W1
+/home/ec2-user/sgmn-loop/dir72/step72.py:28: RuntimeWarning: invalid value encountered in matmul
+  k2 = [W1 @ k for k in kin]
+/home/ec2-user/sgmn-loop/dir72/step72.py:27: RuntimeWarning: invalid value encountered in matmul
+  U1 = U1 - eta * (G1 @ V1); V1 = V1 - eta * (G1.T @ U1)
+A4   [target 3] 2η*_lin：[('bal', True, 25), ('warm', True, 25)]     PASS
+/home/ec2-user/sgmn-loop/dir72/step72.py:32: RuntimeWarning: overflow encountered in matmul
+  U2 = U2 - eta * (G2 @ V2); V2 = V2 - eta * (G2.T @ U2)
+/opt/pytorch/lib64/python3.13/site-packages/numpy/_core/numeric.py:995: RuntimeWarning: overflow encountered in multiply
+  return multiply(a.ravel()[:, newaxis], b.ravel()[newaxis, :], out)
+A4   [target 10] 2η*_lin：[('bal', True, 25), ('warm', True, 25)]    PASS
+/home/ec2-user/sgmn-loop/dir72/step72.py:28: RuntimeWarning: overflow encountered in matmul
+  k2 = [W1 @ k for k in kin]
+/home/ec2-user/sgmn-loop/dir72/step72.py:30: RuntimeWarning: invalid value encountered in matmul
+  B2 = sum(np.outer(P @ k, k) for k in k2) / D
+A4   [keys 3] 2η*_lin：[('bal', True, 25), ('warm', True, 25)]       PASS
+A5   η=0 走 1000 步 max|ΔX|=0.0e+00                                   PASS
+A7   coarse 二分 ok=True lo<η<hi=True 中点=True 收缩=True · hist=[(0.85, False), (1.45, True), (1.11, True)] PASS
+
+Stage A（共 13 项）PASS

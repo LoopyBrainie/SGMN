@@ -1,0 +1,50 @@
+/opt/pytorch/lib64/python3.13/site-packages/torch/cuda/__init__.py:68: FutureWarning: The pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please report this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+/mnt/sgmn/home/ec2-user/sgmn-loop/dir45/probe45a.py:98: UserWarning: Converting a tensor with requires_grad=True to a scalar may lead to unexpected behavior.
+Consider using tensor.detach() first. (Triggered internally at /__w/pytorch/pytorch/torch/csrc/autograd/generated/python_variable_methods.cpp:820.)
+  return float(torch.nn.functional.cosine_similarity(u, v, dim=0))
+
+########## A_MODE = period2 ##########
+  ① 地址定义两两 |cos|（目标 = `tgt`）
+  cos(cur, tgt)          = +1.00000  (sd 0.0000, se 0.0000, n=168)  ★3se=0.0000
+  cos(prev, tgt)         = +0.13102  (sd 0.3582, se 0.0276, n=168)  ★3se=0.0829
+    ⇒ 退化判据：min|cos(cur,tgt)| = 1.000000（=1 表示 `cur ≡ tgt`，地址定义**不可区分**）
+  ② 记忆发散（`W` 非有限）导致不可读的 (seed,t) 数 = 4/168
+  ② 目标 `gs[t-1]` 实测落槽：`t-1-s*` 的分布
+     {0: 24, 1: 1, 2: 23, 4: 24, 6: 24, 8: 24, 10: 22, 12: 22}
+  cos(W·k_s*, gs[t-1])   = +0.99811  (sd 0.0150, se 0.0012, n=164)  ★3se=0.0035
+  cos(v_{t-1}, gs[t-1])  = +1.00000  (sd 0.0000, se 0.0000, n=168)  ★3se=0.0000
+Traceback (most recent call last):
+  File "/mnt/sgmn/home/ec2-user/sgmn-loop/dir45/probe45a.py", line 320, in <module>
+    main()
+    ~~~~^^
+  File "/mnt/sgmn/home/ec2-user/sgmn-loop/dir45/probe45a.py", line 282, in main
+    r1 = rho_all(sd, phi)
+  File "/mnt/sgmn/home/ec2-user/sgmn-loop/dir45/probe45a.py", line 176, in rho_all
+    L.backward()
+    ~~~~~~~~~~^^
+  File "/opt/pytorch/lib64/python3.13/site-packages/torch/_tensor.py", line 623, in backward
+    torch.autograd.backward(
+    ~~~~~~~~~~~~~~~~~~~~~~~^
+        self, gradient, retain_graph, create_graph, inputs=inputs
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "/opt/pytorch/lib64/python3.13/site-packages/torch/autograd/__init__.py", line 395, in backward
+    _engine_run_backward(
+    ~~~~~~~~~~~~~~~~~~~~^
+        tensors,
+        ^^^^^^^^
+    ...<5 lines>...
+        accumulate_grad=True,
+        ^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "/opt/pytorch/lib64/python3.13/site-packages/torch/autograd/graph.py", line 1072, in _engine_run_backward
+    return Variable._execution_engine.run_backward(  # Calls into the C++ engine to run the backward pass
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+        t_outputs, *args, **kwargs
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^
+    )  # Calls into the C++ engine to run the backward pass
+    ^
+RuntimeError: element 0 of tensors does not require grad and does not have a grad_fn

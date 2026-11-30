@@ -1,0 +1,100 @@
+================================================================================================
+DIR-83 正式轮 · 四判据 × 四 γ（阈值冻结）
+================================================================================================
+
+--- γ=3  (η_th=0.064974679, ρ=0.068867243, η_mid=0.066920961, ‖W1*‖=5.373535) ---
+    μ: half_rho  η=0.0344336215  max非中性|λ|=0.998290182  μ=-1.7113e-03
+    μ: eta_th    η=0.064974679  max非中性|λ|=0.996773652  μ=-3.2316e-03
+    μ: eta_mid   η=0.066920961  max非中性|λ|=0.996677008  μ=-3.3285e-03
+    ① μ(η_mid)=-3.3285e-03 < 0 ? True
+    Λ: half_rho  sup=1.233632 peak_t=7      capped=False
+    Λ: eta_th    sup=1.392455 peak_t=1      capped=False
+    Λ: eta_mid   sup=1.454130 peak_t=1      capped=False
+    ② Λ(η_mid)=1.454130 ≤ 2.0 ? True
+    ③ ε=3e-2 : finite=True t_nan=None t_div=None mx_rel=1.0318
+/opt/pytorch/lib64/python3.13/site-packages/numpy/linalg/_linalg.py:2792: RuntimeWarning: overflow encountered in dot
+  sqnorm = x.dot(x)
+/home/ec2-user/sgmn-loop/dir72/step72.py:27: RuntimeWarning: overflow encountered in matmul
+  U1 = U1 - eta * (G1 @ V1); V1 = V1 - eta * (G1.T @ U1)
+/home/ec2-user/sgmn-loop/dir72/step72.py:27: RuntimeWarning: invalid value encountered in matmul
+  U1 = U1 - eta * (G1 @ V1); V1 = V1 - eta * (G1.T @ U1)
+/home/ec2-user/sgmn-loop/dir72/step72.py:31: RuntimeWarning: overflow encountered in matmul
+  G2 = (W2 @ C2 - B2) + LAM * W2
+/home/ec2-user/sgmn-loop/dir72/step72.py:32: RuntimeWarning: invalid value encountered in matmul
+  U2 = U2 - eta * (G2 @ V2); V2 = V2 - eta * (G2.T @ U2)
+    ③ ε=1e-1 : finite=False t_nan=13 t_div=10 mx_rel=1759310301113373661932900127826342837030547982371904210799259981357958824087515200918657410855530877583274466478686433204144417067275404117180153856.0000
+    ③ 括号 [3e-2,1e-1] 未越出 ? True
+/home/ec2-user/sgmn-loop/dir72/step72.py:32: RuntimeWarning: overflow encountered in matmul
+  U2 = U2 - eta * (G2 @ V2); V2 = V2 - eta * (G2.T @ U2)
+    ④ 0.5ρ,ε=1 : finite=False t_nan=4 mx_rel=262897865427606708094541690674228193416164687610904576.0000
+    ④ 有限且 mx_rel≤3 ? False
+
+--- γ=10  (η_th=0.0073034051, ρ=0.0091167253, η_mid=0.0082100652, ‖W1*‖=14.809432) ---
+    μ: half_rho  η=0.00455836265  max非中性|λ|=0.999772290  μ=-2.2774e-04
+    μ: eta_th    η=0.0073034051  max非中性|λ|=0.999635163  μ=-3.6490e-04
+    μ: eta_mid   η=0.0082100652  max非中性|λ|=0.999589871  μ=-4.1021e-04
+    ① μ(η_mid)=-4.1021e-04 < 0 ? True
+    Λ: half_rho  sup=1.348267 peak_t=10     capped=False
+    Λ: eta_th    sup=1.349338 peak_t=4      capped=False
+    Λ: eta_mid   sup=1.460689 peak_t=1      capped=False
+    ② Λ(η_mid)=1.460689 ≤ 2.0 ? True
+    ③ ε=3e-2 : finite=True t_nan=None t_div=None mx_rel=1.0897
+    ③ ε=1e-1 : finite=False t_nan=7 t_div=5 mx_rel=1141376977238310416451274885303980351553536.0000
+    ③ 括号 [3e-2,1e-1] 未越出 ? True
+/home/ec2-user/sgmn-loop/dir72/step72.py:21: RuntimeWarning: overflow encountered in multiply
+  C1, B1, kin = C, B + gamma * cb * W2, ks
+    ④ 0.5ρ,ε=1 : finite=False t_nan=4 mx_rel=137178250679938751138434917555437058766140678437117811663912930183855837734288426843804785423653357810889817089739065830117995475375054844247440097280.0000
+    ④ 有限且 mx_rel≤3 ? False
+
+--- γ=20  (η_th=0.0015740607, ρ=0.0025007558, η_mid=0.00203740825, ‖W1*‖=28.280904) ---
+    μ: half_rho  η=0.0012503779  max非中性|λ|=0.999937497  μ=-6.2505e-05
+    μ: eta_th    η=0.0015740607  max非中性|λ|=0.999921317  μ=-7.8686e-05
+    μ: eta_mid   η=0.00203740825  max非中性|λ|=0.999898155  μ=-1.0185e-04
+    ① μ(η_mid)=-1.0185e-04 < 0 ? True
+    Λ: half_rho  sup=1.379905 peak_t=12     capped=False
+    Λ: eta_th    sup=1.380043 peak_t=8      capped=False
+    Λ: eta_mid   sup=1.380282 peak_t=5      capped=False
+    ② Λ(η_mid)=1.380282 ≤ 2.0 ? True
+    ③ ε=3e-2 : finite=False t_nan=51 t_div=48 mx_rel=1911049100577970064660550883096276751703452752692520713717667639914550761788816665447694662684957102344733631267808330383360.0000
+    ③ ε=1e-1 : finite=False t_nan=5 t_div=2 mx_rel=73448018746726791195209682584329614771419826004199443626766796718538503740096191749803739247866038714368.0000
+    ③ 括号 [3e-2,1e-1] 未越出 ? False
+/home/ec2-user/sgmn-loop/dir83/dev83.py:49: RuntimeWarning: overflow encountered in matmul
+  return float(np.linalg.norm(U1 @ V1.T)), float(np.linalg.norm(U2 @ V2.T))
+/home/ec2-user/sgmn-loop/dir72/step72.py:17: RuntimeWarning: overflow encountered in matmul
+  W1 = U1 @ V1.T; W2 = U2 @ V2.T
+/opt/pytorch/lib64/python3.13/site-packages/numpy/_core/numeric.py:995: RuntimeWarning: overflow encountered in multiply
+  return multiply(a.ravel()[:, newaxis], b.ravel()[newaxis, :], out)
+/home/ec2-user/sgmn-loop/dir72/step72.py:31: RuntimeWarning: invalid value encountered in matmul
+  G2 = (W2 @ C2 - B2) + LAM * W2
+    ④ 0.5ρ,ε=1 : finite=False t_nan=4 mx_rel=inf
+    ④ 有限且 mx_rel≤3 ? False
+
+--- γ=30  (η_th=0.00057804665, ρ=0.00114734065, η_mid=0.000862693652, ‖W1*‖=41.750654) ---
+    μ: half_rho  η=0.000573670327  max非中性|λ|=0.999971320  μ=-2.8681e-05
+    μ: eta_th    η=0.00057804665  max非中性|λ|=0.999971101  μ=-2.8899e-05
+    μ: eta_mid   η=0.000862693652  max非中性|λ|=0.999956870  μ=-4.3131e-05
+    ① μ(η_mid)=-4.3131e-05 < 0 ? True
+    Λ: half_rho  sup=1.391065 peak_t=13     capped=False
+    Λ: eta_th    sup=1.391066 peak_t=13     capped=False
+    Λ: eta_mid   sup=1.391207 peak_t=6      capped=False
+    ② Λ(η_mid)=1.391207 ≤ 2.0 ? True
+    ③ ε=3e-2 : finite=False t_nan=8 t_div=5 mx_rel=7501779253584045739107408199107980045937978488171443660369304261492736.0000
+    ③ ε=1e-1 : finite=False t_nan=4 t_div=1 mx_rel=18005603082841638013525509936250880.0000
+    ③ 括号 [3e-2,1e-1] 未越出 ? False
+    ④ 0.5ρ,ε=1 : finite=False t_nan=3 mx_rel=1338197467692907272738380429552666017792.0000
+    ④ 有限且 mx_rel≤3 ? False
+
+================================================================================================
+γ      ①μ(η_mid)      ②Λ(η_mid)    ★③ ε=3e-2 finite / 1e-1 finite     ④对照         
+3      -3.329e-03(P)  1.4541(P)    True / False (P)                   262897865427606708094541690674228193416164687610904576.000(F)
+10     -4.102e-04(P)  1.4607(P)    True / False (P)                   137178250679938751138434917555437058766140678437117811663912930183855837734288426843804785423653357810889817089739065830117995475375054844247440097280.000(F)
+20     -1.019e-04(P)  1.3803(P)    False / False (F)                  inf(F)      
+30     -4.313e-05(P)  1.3912(P)    False / False (F)                  1338197467692907272738380429552666017792.000(F)
+
+次级读数 b：|μ(η_th)|/μ_floor = 123.67 / 17.32 / 4.41 / 1.82
+次级读数 c：Λ 在 η/ρ∈{0.5, η_th, η_mid} 上的极差 = 0.220 / 0.112 / 0.000 / 0.000
+
+判据：① PASS ② PASS ③ FAIL ④ FAIL
+H83（有限幅度）FALSIFIED
+耗时 145.9 s
+================================================================================================

@@ -1,0 +1,28 @@
+/opt/pytorch/lib64/python3.13/site-packages/torch/cuda/__init__.py:68: FutureWarning: The pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please report this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+=== ① 装置与标定 ===
+  装置 md5 OK ? True
+  [标定] r= 8 ρ=0.4 cosθ_w=0.9 c_τ=+0.0950 跳过率 0.400 gap +0.0937 重复占比 0.984 OK
+  n_kv= 60  c_tau=0.0950  skip=0.400  gap=+0.094  rep=0.984  gate_ok=True  (36.6s)
+  [标定] r= 8 ρ=0.4 cosθ_w=0.9 c_τ=+0.0994 跳过率 0.400 gap +0.0907 重复占比 0.990 OK
+  n_kv= 90  c_tau=0.0994  skip=0.400  gap=+0.091  rep=0.990  gate_ok=True  (38.9s)
+  [标定] r= 8 ρ=0.4 cosθ_w=0.9 c_τ=+0.1011 跳过率 0.400 gap +0.0869 重复占比 0.984 OK
+  n_kv=120  c_tau=0.1011  skip=0.400  gap=+0.087  rep=0.984  gate_ok=True  (51.7s)
+  复位 N_DIST==35 ? True
+
+=== ② ③ ④ 单元：耗时 / 计数分布 / 单种子 G ===
+  参照（D-43, 30 种子）：G20 +0.00629 G35 +0.00790 G60 +0.01011 γ̂ 0.432
+  两条预测：p_lin(120) +0.03773  p_pow(120) +0.01365
+  n_kv= 60  113.9s k_B= 547 q̄=9.117 q_max=14 q_min= 3 ν_cap=0.000 | G_O +0.01363 G_X +0.00068 U0 +0.03047 R +0.4472 | sched 6.633
+        读集 20 条目的 q_i: min 4 median 9 max 14 | 计数 p10 6 p50 9 p90 12
+        剖面 F [3.3, 2.917, 1.933, 0.967] vs K [0.967, 1.933, 2.917, 3.3] | 六臂 μ: A +0.0632 B +0.0228 P +0.0255 Fu +0.0191 Uu +0.0305 Ku +0.0328
+  n_kv= 90  173.1s k_B= 842 q̄=9.356 q_max=14 q_min= 4 ν_cap=0.000 | G_O +0.01338 G_X -0.00180 U0 +0.02966 R +0.4510 | sched 6.933
+        读集 20 条目的 q_i: min 4 median 9 max 11 | 计数 p10 7 p50 9 p90 12
+        剖面 F [3.411, 3.0, 1.956, 0.989] vs K [0.989, 1.956, 3.0, 3.411] | 六臂 μ: A +0.0647 B +0.0249 P +0.0319 Fu +0.0192 Uu +0.0297 Ku +0.0326
+  n_kv=120  228.5s k_B=1114 q̄=9.283 q_max=14 q_min= 5 ν_cap=0.000 | G_O +0.01622 G_X +0.00211 U0 +0.03527 R +0.4600 | sched 6.467
+        读集 20 条目的 q_i: min 5 median 10 max 14 | 计数 p10 7 p50 9 p90 12
+        剖面 F [3.367, 2.892, 2.025, 1.0] vs K [1.0, 2.025, 2.892, 3.367] | 六臂 μ: A +0.0357 B +0.0299 P +0.0164 Fu +0.0195 Uu +0.0353 Ku +0.0358
+        ⇒ 单种子：G120 +0.01622 对 p_lin +0.03773（差 -0.02151）、对 p_pow +0.01365（差 +0.00257）
+
+=== 预算（按实测线性外推）===
+  单种子 6 臂 ≈ (n60)t60 + (n90)t90 + (n120)t120；正式轮只跑 90/120 两个新格点。

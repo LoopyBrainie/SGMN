@@ -1,0 +1,22 @@
+/opt/pytorch/lib64/python3.13/site-packages/torch/cuda/__init__.py:68: FutureWarning: The pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please report this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+/home/ec2-user/sgmn-loop/dir44/probe44.py:112: UserWarning: Converting a tensor with requires_grad=True to a scalar may lead to unexpected behavior.
+Consider using tensor.detach() first. (Triggered internally at /__w/pytorch/pytorch/torch/csrc/autograd/generated/python_variable_methods.cpp:820.)
+  q_fp = q_fp + float(q.sum())
+WROTE /home/ec2-user/sgmn-loop/dir44/out/DIR44_probe_b.json
+
+== 初值（ρ(0) 对应） ==
+  ρ(原版 A 窗口 t∈[1,15]) 均值 = +0.0942  sd = 0.4002
+  ρ(窗口对齐 A t∈[1,8])   均值 = +0.0980  sd = 0.3994
+  逐时刻 cos(g_t, ᾡ_t): 均值 0.4571 (绝对值均值)
+  符号：正 3.6 / 负 4.4 / 零 0.0 （共 15 个时刻）
+  相消比 ‖Σg_t‖/Σ‖g_t‖ = 0.6983
+  分解自检 max_err = 8.882e-16
+
+== 训练后（ρ(STEPS) 对应） ==
+  ρ(原版 A 窗口 t∈[1,15]) 均值 = -0.0349  sd = 0.3684
+  ρ(窗口对齐 A t∈[1,8])   均值 = -0.0338  sd = 0.3553
+  逐时刻 cos(g_t, ᾡ_t): 均值 0.3509 (绝对值均值)
+  符号：正 4.1 / 负 3.9 / 零 0.0 （共 15 个时刻）
+  相消比 ‖Σg_t‖/Σ‖g_t‖ = 0.1025
+  分解自检 max_err = 2.114e-18

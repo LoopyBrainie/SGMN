@@ -1,0 +1,111 @@
+{
+ "c1": {
+  "arms": [
+   {
+    "arm": "ZERO",
+    "dW_max": 0.0,
+    "J_max_dev": 0.0,
+    "ok": true,
+    "want": "frozen"
+   },
+   {
+    "arm": "ORTHO",
+    "dW_max": 0.0,
+    "J_max_dev": 0.0,
+    "ok": true,
+    "want": "frozen"
+   },
+   {
+    "arm": "VNULL",
+    "dW_N": 1.679779914226994,
+    "ok": true,
+    "want": "move"
+   },
+   {
+    "arm": "UNULL",
+    "dW_N": 2.7641292006471074,
+    "ok": true,
+    "want": "move"
+   },
+   {
+    "arm": "RAND",
+    "dW_N": 2.2852890497414613,
+    "ok": true,
+    "want": "move"
+   },
+   {
+    "arm": "DEADBLK",
+    "dW_N": 1.2913232717499812,
+    "ok": true,
+    "want": "move"
+   }
+  ],
+  "no_intermediate": true,
+  "ok": true
+ },
+ "c2": {
+  "variants": {
+   "d2r1": {
+    "R2_log": 0.9975066434169592,
+    "b": 37.29179861410401,
+    "R2_pow": 0.6267533672033618,
+    "gap": 0.3707532762135973,
+    "n": 17,
+    "ok": true
+   },
+   "d4r1": {
+    "R2_log": 0.9973448088077563,
+    "b": 18.063995730384253,
+    "R2_pow": 0.6418084111678645,
+    "gap": 0.35553639763989187,
+    "n": 17,
+    "ok": true
+   },
+   "d4r2": {
+    "R2_log": 0.9975699573632826,
+    "b": 18.230967573698646,
+    "R2_pow": 0.28413623452702175,
+    "gap": 0.7134337228362608,
+    "n": 17,
+    "ok": true
+   }
+  },
+  "ok": true
+ },
+ "c3": {
+  "variants": {
+   "d2r1": {
+    "rows_monotone": 0,
+    "viol": 264,
+    "steps": 3220,
+    "max_rel_drop": 0.04723684205539137,
+    "ok": false,
+    "diag_vtu_rows_monotone": 17,
+    "diag_vtu_viol": 0,
+    "diag_vtu_steps": 3220
+   },
+   "d4r1": {
+    "rows_monotone": 0,
+    "viol": 130,
+    "steps": 1566,
+    "max_rel_drop": 0.08861111091913895,
+    "ok": false,
+    "diag_vtu_rows_monotone": 17,
+    "diag_vtu_viol": 0,
+    "diag_vtu_steps": 1566
+   },
+   "d4r2": {
+    "rows_monotone": 0,
+    "viol": 125,
+    "steps": 1454,
+    "max_rel_drop": 0.0886111107271667,
+    "ok": false,
+    "diag_vtu_rows_monotone": 17,
+    "diag_vtu_viol": 0,
+    "diag_vtu_steps": 1454
+   }
+  },
+  "ok": false
+ },
+ "status": "FALSIFIED"
+}

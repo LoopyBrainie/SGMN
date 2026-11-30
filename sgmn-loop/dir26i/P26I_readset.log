@@ -1,0 +1,9 @@
+/opt/pytorch/lib64/python3.13/site-packages/torch/cuda/__init__.py:68: FutureWarning: The pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please report this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+seed=20261028  n_kv=35  r=8  R=4  rho=0.4
+ Nr   c_tau   k_B     q̄ |         A |         B |         P |        Fu |        Uu |        Ku | dFK(ho8)  dFK(ho4)   chi   sig  cleanA
+  [标定] r= 8 ρ=0.4 cosθ_w=0.9 c_τ=+0.0980 跳过率 0.400 gap +0.0874 重复占比 0.991 OK
+ 10  0.0980   372  10.63 | 1.0000 | 0.9625 | 0.8875 | 0.8375 | 0.8875 | 0.8875 | -0.0500  -0.0750  0.326 0.130  1.000
+ 20  0.0980   372  10.63 | 0.8688 | 0.8250 | 0.7750 | 0.7625 | 0.7812 | 0.8375 | -0.0750  -0.0750  0.321 0.123  0.850
+ 28  0.0980   372  10.63 | 0.6875 | 0.7500 | 0.6696 | 0.6339 | 0.6741 | 0.7366 | -0.1027  -0.0804  0.339 0.122  0.714
+ 35  0.0980   372  10.63 | 0.6893 | 0.7750 | 0.6107 | 0.6357 | 0.6857 | 0.7429 | -0.1071  -0.1143  0.337 0.122  0.714

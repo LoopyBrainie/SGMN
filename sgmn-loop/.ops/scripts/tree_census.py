@@ -52,9 +52,24 @@ import sys
 
 # ---------------------------------------------------------------- 射程定义（单一来源）
 # ★ 不可在别处重复书写这份射程，也不可把**文件数**写死（纪律：不硬编码计数）。
-#   射程 = 递归 revolve/ + 递归 framework/ + 根级 dir[0-9]*_* 散件。
+#   射程 = 递归 revolve/ + 递归 framework/ + **递归 dir[0-9]*/** + 根级 dir[0-9]*_* 散件。
+#   ★ `P135-42`（Cycle 304）新增「递归 dir[0-9]*/」：此前 dir*/ 的 2816 件在射程外，
+#     而它们**本来就在 git 里**（2046 件）⇒ 参照一直在，只是闸门不去看。
 RECURSIVE_SCOPE = ("revolve", "framework")
 ROOT_LEVEL_GLOB = re.compile(r"^dir[0-9].*_.*$")   # shell 的 dir[0-9]*_*
+# ★★★ `P135-42`（Cycle 304）：把 **`dir*/` 目录递归**纳入射程。
+#   此前 `dir*/` 的 2816 件**完全在射程外** —— 而实测它们**本来就在 git 里**
+#   （`git ls-tree -r HEAD:sgmn-loop`：`dir*/` **2046 件** + 根级 `dir*` 13 件），
+#   也就是说**参照一直存在，只是闸门不去看它**。
+#   ⇒ 病根不是「缺参照」，是「射程少写了一段」。所以修法是把射程补上，
+#     而不是另造一份包内清单（那种清单每次打包都会重生成，除非提交进 git，
+#     一旦提交进 git 就又变成「git 就是参照」⇒ 绕回本修法）。
+# ★ 为什么用 `[^/]*$` 而不是 `.*`：必须只匹配**一级**成分。若写成 `dir.*`，
+#   `dir21/out/x.json` 的 `first` 是 `dir21` 仍能匹配，但 `re.compile` 若写成
+#   `^dir[0-9]` 无 `$` 锚定就会把 `dirXYZgarbage` 之类也收进来。
+#   ★ 实测（Cycle 304）：`git ls-tree` 的一级项里以 `dir` 开头者**只有** `dir[0-9]…`
+#     （147 项 = 134 目录 + 13 根级文件），没有 `dir` 前缀的其他拼法 ⇒ 该 glob 精确。
+DIR_SCOPE_GLOB = re.compile(r"^dir[0-9][^/]*$")
 # ★ 与 repack.sh 的枚举保持一致的排除项：
 #   `-not -path "*__pycache__*"` 与 `-not -path "*.ops/*"`。
 #   实测（P135-32）revolve/ 与 framework/ 下**没有** `.ops` 目录 ⇒ 当前两条定义等价；
@@ -63,7 +78,6 @@ EXCLUDE_SUBSTR = ("__pycache__", ".ops/")
 
 # 未覆盖区域（必须在每次 cmp 的结尾**打印出来**，避免「绿 = 全都对」的误读）
 UNCOVERED = (
-    "dir*/ 其余内容",
     "evidence/",
     "decisions/",
     ".ops/",
@@ -79,6 +93,8 @@ def out_path(rel: str) -> bool:
         return False
     first = rel.split("/", 1)[0]
     if first in RECURSIVE_SCOPE:
+        return True
+    if DIR_SCOPE_GLOB.match(first):
         return True
     # 根级散件：必须**没有**子目录成分，且命中 dir[0-9]*_*
     return "/" not in rel and bool(ROOT_LEVEL_GLOB.match(rel))
@@ -198,7 +214,7 @@ def cmd_gen(args) -> int:
         "tree_census gen（文件系统清单，被检侧）",
         "root: %s" % root,
         "entries: %d" % len(rows),
-        "射程: 递归 revolve/ + 递归 framework/ + 根级 dir[0-9]*_*（排除 __pycache__ / .ops）",
+        "射程: 递归 revolve/ + 递归 framework/ + 递归 dir[0-9]*/ + 根级 dir[0-9]*_*（排除 __pycache__ / .ops）",
         "排序: UTF-8 字节序",
     ])
     if args.out:
@@ -207,37 +223,31 @@ def cmd_gen(args) -> int:
 
 
 def git_paths(repo: str, subdir: str):
-    """git HEAD 中的射程内路径（相对 subdir）。★ 必须 `-z`：否则非 ASCII 路径被八进制转义。"""
-    specs = ["%s/%s" % (subdir, d) for d in RECURSIVE_SCOPE]
+    """git HEAD 中的射程内路径（相对 subdir）。★ 必须 `-z`：否则非 ASCII 路径被八进制转义。
+
+    ★★★ `P135-42`（Cycle 304）改写：**射程只由 `out_path()` 决定**。
+    旧版在这里**另写一份** `specs = [subdir/<RECURSIVE_SCOPE 的每一项>]`，再用
+    `ROOT_LEVEL_GLOB` 单独补根级 —— 即「射程写了两遍」。`P135-32` 已因此吃过一次：
+    两处不同步 ⇒ 13 个根级 `dirNN_*` **静默全漏**（588 条而不是 601 条），**且不报错**。
+    那时是 `git ls-tree HEAD -- <subdir>` 的形态问题；这次若为了加 `dir*/` 再往 `specs`
+    里塞一条 `subdir/dir*`，就又是「两处同时改」的老路 —— 下一次加射程还会漂。
+    ⇒ 改法：**一次枚举全子树**，再交给 `out_path()` 过滤。射程=1 个函数，漂移无从发生。
+
+    为什么仍然 `git ls-tree -r HEAD:<subdir>` 而不是 `HEAD -- <subdir>`：
+      `HEAD -- <subdir>` + `--name-only` 只回一行 `<subdir>`（目录条目本身），拿不到子项。
+      `HEAD:<subdir>` 是 tree-ish 展开，`--name-only` 输出**相对该目录**、不带前缀。
+    ★ 代价：枚举量从「射程内约 710 条」升到「全子树 2837 条」，实测无感（<0.1s）。
+    """
+    prefix = subdir.rstrip("/") + "/"
     proc = subprocess.run(
-        ["git", "-C", repo, "ls-tree", "-r", "-z", "--name-only", "HEAD", "--"] + specs,
+        ["git", "-C", repo, "ls-tree", "-r", "-z", "--name-only",
+         "HEAD:%s" % subdir.rstrip("/")],
         capture_output=True,
     )
     if proc.returncode != 0:
         raise RuntimeError("git ls-tree 失败: %s" % proc.stderr.decode("utf-8", "replace")[:300])
-    rec = [p for p in proc.stdout.decode("utf-8", "surrogateescape").split("\0") if p]
-    # 根级散件：subdir 的**直接子项**。
-    # ★ 不能用 `git ls-tree HEAD -- <subdir>`：那样只会列出 `<subdir>` 这个**目录条目本身**
-    #   （`--name-only` 只回一行 `sgmn-loop`），拿不到任何子项 —— `P135-32` 实测：
-    #   该写法使 13 个根级 `dirNN_*` **静默全漏**（588 条而不是 601 条），且**不报错**。
-    #   正确写法是 `HEAD:<subdir>`（tree-ish），其 `--name-only` 输出**相对该目录**、不带前缀。
-    proc2 = subprocess.run(
-        ["git", "-C", repo, "ls-tree", "-z", "--name-only", "HEAD:%s" % subdir.rstrip("/")],
-        capture_output=True,
-    )
-    if proc2.returncode != 0:
-        raise RuntimeError("git ls-tree(根级) 失败: %s" % proc2.stderr.decode("utf-8", "replace")[:300])
-    rootents = [p for p in proc2.stdout.decode("utf-8", "surrogateescape").split("\0") if p]
-    prefix = subdir.rstrip("/") + "/"
-    rels = []
-    for p in rec:
-        if p.startswith(prefix):
-            rels.append(p[len(prefix):])
-    for name in rootents:
-        if "/" in name:
-            continue
-        if ROOT_LEVEL_GLOB.match(name):
-            rels.append(name)
+    allrel = [p for p in proc.stdout.decode("utf-8", "surrogateescape").split("\0") if p]
+    rels = [r for r in allrel if out_path(r)]
     return prefix, sorted(set(rels), key=norm_key)
 
 
@@ -285,7 +295,7 @@ def cmd_gitgen(args) -> int:
         "repo: %s  subdir: %s" % (repo, args.subdir),
         "HEAD: %s" % head,
         "entries: %d" % len(rows),
-        "射程: 递归 revolve/ + 递归 framework/ + 根级 dir[0-9]*_*（排除 __pycache__ / .ops）",
+        "射程: 递归 revolve/ + 递归 framework/ + 递归 dir[0-9]*/ + 根级 dir[0-9]*_*（排除 __pycache__ / .ops）",
         "md5 来源: git HEAD 的 blob 内容（不读工作树）",
         "排序: UTF-8 字节序",
     ])

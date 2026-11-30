@@ -1,0 +1,7 @@
+[     0s] I_keys_i0.01 keys      eta_th=0.0270324099921 eta_w=0.00270324 rule=init
+[   111s] I_keys_i0.01 keys      warm steps=187110 res=1.00e-15
+[   114s] I_keys_i0.01 keys      raw rho(2e-3)=0.095039747418  rho(1e-8)=0.0949973219377
+[   114s] I_keys_i0.01 keys      gfix idem=2.2e-16 w_rel=1.8e-16 orth=6.0e-16 fp_after=2.0e-16 ker=8->8
+[   115s] I_keys_i0.01 keys      lmax 函数级 qr-vs-polar 相对差=5.646e-11
+[   123s] I_keys_i0.01 keys      gfix rho(2e-3)=0.0178981283106 rho(1e-8)=0.0178904576777  两归一化 rel=0.00e+00
+[   131s] I_keys_i0.01 keys      DONE ratio_raw=3.5158 ratio_qr=0.6621

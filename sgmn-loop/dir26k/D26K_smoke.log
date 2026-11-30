@@ -1,0 +1,23 @@
+/opt/pytorch/lib64/python3.13/site-packages/torch/cuda/__init__.py:68: FutureWarning: The pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please report this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+  [标定] r= 8 ρ=0.4 cosθ_w=0.9 c_τ=+0.1017 跳过率 0.400 gap +0.0840 重复占比 1.000 OK
+  [标定] r= 8 ρ=0.4 cosθ_w=0.9 c_τ=+0.0980 跳过率 0.400 gap +0.0874 重复占比 0.991 OK
+  [标定] r= 8 ρ=0.4 cosθ_w=0.9 c_τ=+0.0950 跳过率 0.400 gap +0.0937 重复占比 0.984 OK
+=== smoke（3 格点 × 5 种子 × 6 臂） ===
+  n_kv=20 seed=20261028 | G_O +0.00790 G_X +0.00144 U0 +0.03200 R +0.2469 | F +0.0259 K +0.0338 | k_B 218 q̄ 10.90 ν_cap 0.05
+  n_kv=35 seed=20261028 | G_O +0.00768 G_X -0.00133 U0 +0.03156 R +0.2435 | F +0.0222 K +0.0299 | k_B 372 q̄ 10.63 ν_cap 0.05
+  n_kv=60 seed=20261028 | G_O +0.00999 G_X +0.00056 U0 +0.04240 R +0.2357 | F +0.0298 K +0.0398 | k_B 569 q̄ 9.48 ν_cap 0.05
+  n_kv=20 seed=20261104 | G_O +0.00824 G_X -0.00049 U0 +0.04533 R +0.1818 | F +0.0269 K +0.0352 | k_B 233 q̄ 11.65 ν_cap 0.00
+  n_kv=35 seed=20261104 | G_O +0.01225 G_X -0.00010 U0 +0.04422 R +0.2769 | F +0.0303 K +0.0426 | k_B 340 q̄ 9.71 ν_cap 0.00
+  n_kv=60 seed=20261104 | G_O +0.01122 G_X +0.00219 U0 +0.03756 R +0.2986 | F +0.0260 K +0.0372 | k_B 556 q̄ 9.27 ν_cap 0.00
+  n_kv=20 seed=7 | G_O +0.00675 G_X -0.00016 U0 +0.03273 R +0.2062 | F +0.0255 K +0.0323 | k_B 207 q̄ 10.35 ν_cap 0.00
+  n_kv=35 seed=7 | G_O +0.00823 G_X +0.00141 U0 +0.04052 R +0.2030 | F +0.0305 K +0.0387 | k_B 347 q̄ 9.91 ν_cap 0.00
+  n_kv=60 seed=7 | G_O +0.01355 G_X +0.00070 U0 +0.04020 R +0.3370 | F +0.0250 K +0.0385 | k_B 574 q̄ 9.57 ν_cap 0.00
+  n_kv=20 seed=20261111 | G_O +0.00606 G_X +0.00047 U0 +0.03952 R +0.1533 | F +0.0266 K +0.0326 | k_B 218 q̄ 10.90 ν_cap 0.00
+  n_kv=35 seed=20261111 | G_O +0.00889 G_X +0.00038 U0 +0.03863 R +0.2301 | F +0.0278 K +0.0367 | k_B 362 q̄ 10.34 ν_cap 0.00
+  n_kv=60 seed=20261111 | G_O +0.00713 G_X -0.00053 U0 +0.04120 R +0.1729 | F +0.0285 K +0.0357 | k_B 540 q̄ 9.00 ν_cap 0.00
+  n_kv=20 seed=20261118 | G_O +0.00637 G_X -0.00089 U0 +0.03715 R +0.1714 | F +0.0229 K +0.0293 | k_B 235 q̄ 11.75 ν_cap 0.00
+  n_kv=35 seed=20261118 | G_O +0.00921 G_X +0.00002 U0 +0.03440 R +0.2678 | F +0.0189 K +0.0281 | k_B 349 q̄ 9.97 ν_cap 0.00
+  n_kv=60 seed=20261118 | G_O +0.00517 G_X -0.00039 U0 +0.03324 R +0.1555 | F +0.0267 K +0.0318 | k_B 557 q̄ 9.28 ν_cap 0.00
+
+→ /home/ec2-user/sgmn-loop/dir26k/out/DIR26Kr10_smoke.json  (1240.1s)

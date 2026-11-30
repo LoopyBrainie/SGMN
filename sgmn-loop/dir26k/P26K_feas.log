@@ -1,0 +1,36 @@
+/opt/pytorch/lib64/python3.13/site-packages/torch/cuda/__init__.py:68: FutureWarning: The pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please report this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+=== ① 装置与标定（逐 n_kv）===
+  装置 md5 OK ? True
+  [标定] r= 8 ρ=0.4 cosθ_w=0.9 c_τ=+0.1017 跳过率 0.400 gap +0.0840 重复占比 1.000 OK
+  n_kv=20  c_tau=0.1017  skip=0.400  gap=+0.084  rep=1.000  gate_ok=True  (10.5s)
+  [标定] r= 8 ρ=0.4 cosθ_w=0.9 c_τ=+0.0980 跳过率 0.400 gap +0.0874 重复占比 0.991 OK
+  n_kv=35  c_tau=0.0980  skip=0.400  gap=+0.087  rep=0.991  gate_ok=True  (15.9s)
+  [标定] r= 8 ρ=0.4 cosθ_w=0.9 c_τ=+0.0950 跳过率 0.400 gap +0.0937 重复占比 0.984 OK
+  n_kv=60  c_tau=0.0950  skip=0.400  gap=+0.094  rep=0.984  gate_ok=True  (27.0s)
+  标定后复位 R1_gating5.N_DIST == 35 ? True
+
+=== ② 单元耗时 + ③ 计数分布 ===
+  n_kv=20    44.3s  k_B= 218  q̄=10.900  q_max=16  ν_cap=0.050  |  D_abs=-0.00790  U0=+0.03200  R_mu=-0.2469
+           μ: A +0.0721 B +0.0300 P +0.0317 F +0.0259 U0 +0.0320 K +0.0338
+           ho8: A 0.925 B 0.887 F 0.812 U0 0.781 K 0.894
+           写集计数 min/median/max = 6/11/16；读集(前 20) 触顶 1 条；镜像 True
+  n_kv=35    74.6s  k_B= 372  q̄=10.629  q_max=16  ν_cap=0.050  |  D_abs=-0.00768  U0=+0.03156  R_mu=-0.2435
+           μ: A +0.0573 B +0.0279 P +0.0296 F +0.0222 U0 +0.0316 K +0.0299
+           ho8: A 0.869 B 0.825 F 0.762 U0 0.781 K 0.838
+           写集计数 min/median/max = 5/11/16；读集(前 20) 触顶 1 条；镜像 True
+  n_kv=60   118.9s  k_B= 569  q̄=9.483  q_max=16  ν_cap=0.050  |  D_abs=-0.00999  U0=+0.04240  R_mu=-0.2357
+           μ: A +0.0539 B +0.0342 P +0.0223 F +0.0298 U0 +0.0424 K +0.0398
+           ho8: A 0.819 B 0.938 F 0.881 U0 0.850 K 0.887
+           写集计数 min/median/max = 4/10/16；读集(前 20) 触顶 1 条；镜像 True
+
+=== ④ 读集几何的 n_kv-无关性（断言 A26K-9 的基础）===
+  n_kv=35 前 20 条目的键/原型/值与前 20 条流逐位相同：{'K': True, 'proto': True, 'va': False, 'vb': False}
+  n_kv=60 前 20 条目的键/原型/值与前 20 条流逐位相同：{'K': True, 'proto': True, 'va': False, 'vb': False}
+
+=== 预测量（供冻结时的功效核算，非判据）===
+  已测 D-42：G20=0.00637、G35=0.00799 ⇒ Δ1=+0.00162（3se 0.00141, n=10, 配对 ρ̂=0.71）
+  若幂律 γ=0.33 ⇒ G60=0.00919, Δ2=+0.00120
+  若幂律 γ=0.40 ⇒ G60=0.00989, Δ2=+0.00190
+  若幂律 γ=0.50 ⇒ G60=0.01103, Δ2=+0.00304
+  若幂律 γ=1.00 ⇒ G60=0.01911, Δ2=+0.01112

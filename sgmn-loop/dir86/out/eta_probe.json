@@ -1,0 +1,127 @@
+{
+ "dir": "DIR-86",
+ "probe": "eta",
+ "base": {
+  "0": {
+   "mean_nll": 2.7074575940767924,
+   "n_nonfinite": 0,
+   "n_docs": 60,
+   "w_drift_max": 0.0,
+   "write_calls": {
+    "8": 0,
+    "12": 0,
+    "16": 0
+   }
+  },
+  "600": {
+   "mean_nll": 2.7074575940767924,
+   "n_nonfinite": 0,
+   "n_docs": 60,
+   "w_drift_max": 0.011842943727970123,
+   "write_calls": {
+    "8": 599,
+    "12": 599,
+    "16": 599
+   }
+  }
+ },
+ "etas": {
+  "1e-06": {
+   "0": {
+    "mean_nll": 2.77251177628835,
+    "n_nonfinite": 0,
+    "n_docs": 60,
+    "w_drift_max": 0.0,
+    "write_calls": {
+     "8": 0,
+     "12": 0,
+     "16": 0
+    }
+   },
+   "600": {
+    "mean_nll": 2.772663327058156,
+    "n_nonfinite": 0,
+    "n_docs": 60,
+    "w_drift_max": 0.011842943727970123,
+    "write_calls": {
+     "8": 599,
+     "12": 599,
+     "16": 599
+    }
+   }
+  },
+  "1e-05": {
+   "0": {
+    "mean_nll": 2.77251177628835,
+    "n_nonfinite": 0,
+    "n_docs": 60,
+    "w_drift_max": 0.0,
+    "write_calls": {
+     "8": 0,
+     "12": 0,
+     "16": 0
+    }
+   },
+   "600": {
+    "mean_nll": 2.767087157567342,
+    "n_nonfinite": 0,
+    "n_docs": 60,
+    "w_drift_max": 0.14405319094657898,
+    "write_calls": {
+     "8": 599,
+     "12": 599,
+     "16": 599
+    }
+   }
+  },
+  "0.0001": {
+   "0": {
+    "mean_nll": 2.77251177628835,
+    "n_nonfinite": 0,
+    "n_docs": 60,
+    "w_drift_max": 0.0,
+    "write_calls": {
+     "8": 0,
+     "12": 0,
+     "16": 0
+    }
+   },
+   "600": {
+    "mean_nll": NaN,
+    "n_nonfinite": 60,
+    "n_docs": 60,
+    "w_drift_max": NaN,
+    "write_calls": {
+     "8": 599,
+     "12": 599,
+     "16": 599
+    }
+   }
+  },
+  "0.001": {
+   "0": {
+    "mean_nll": 2.77251177628835,
+    "n_nonfinite": 0,
+    "n_docs": 60,
+    "w_drift_max": 0.0,
+    "write_calls": {
+     "8": 0,
+     "12": 0,
+     "16": 0
+    }
+   },
+   "600": {
+    "mean_nll": NaN,
+    "n_nonfinite": 60,
+    "n_docs": 60,
+    "w_drift_max": NaN,
+    "write_calls": {
+     "8": 599,
+     "12": 599,
+     "16": 599
+    }
+   }
+  }
+ },
+ "chosen_eta": 1e-05
+}

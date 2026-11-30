@@ -1,0 +1,23 @@
+/opt/pytorch/lib64/python3.13/site-packages/torch/cuda/__init__.py:68: FutureWarning: The pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please report this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+=== Stage A（A26K-1 … A26K-13） ===
+  [PASS] A26K-1  装置 md5 == 1a242d02c530307f6c76646ca13469ef
+  [PASS] A26K-2  18 个复用对象逐项同源（同一对象，非同名副本）
+  [标定] r= 8 ρ=0.4 cosθ_w=0.9 c_τ=+0.1017 跳过率 0.400 gap +0.0840 重复占比 1.000 OK
+  [标定] r= 8 ρ=0.4 cosθ_w=0.9 c_τ=+0.0980 跳过率 0.400 gap +0.0874 重复占比 0.991 OK
+  [标定] r= 8 ρ=0.4 cosθ_w=0.9 c_τ=+0.0950 跳过率 0.400 gap +0.0937 重复占比 0.984 OK
+  [PASS] A26K-3  复位 N_DIST==35 ? True；n20:c_tau=0.1017/skip=0.400/gap=+0.084/rep=1.000 n35:c_tau=0.0980/skip=0.400/gap=+0.087/rep=0.991 n60:c_tau=0.0950/skip=0.400/gap=+0.094/rep=0.984
+  [PASS] A26K-4  n_kv=60 seed=20261028：判据口径六臂 μ 样本数 == 20×8 = 160、符号与命中逐条兼容；控制口径 |G_X| = 0.00056 ≤ 0.25·|G_O| = 0.00250 （G_O +0.00999 vs G_X +0.00056，比 17.9×）
+  [PASS] A26K-5  工作例：独立重算 μ = +0.029837503051 与 `ret_jitter_margin` 的 +0.029837503051 逐位相等（样本 160 == 160）；抽查 (ρ,i)=(0,0) diag +0.089719 max_other +0.075849 ⇒ m +0.013871
+  [PASS] A26K-6  漂移锚点（判据口径 O）：2 格 × 5 共享种子 × (6 臂 × 4 字段 + 3) = 270 值对与 D-42 逐位相等
+  [PASS] A26K-7  主口径读几何与 n_kv 无关（K/va/vb 取自固定 20 条目读流）⇒ True；副口径写流 vb 前 20 行跨 n_kv 不同 ⇒ [False, False, False]（DEF-26K-1 复现）
+  [PASS] A26K-8  构造恒等：(60) k_B 569、q_max 16、ν_cap 0.050、镜像 True、日程距离 6.900；(20) k_B 218、ν_cap 0.050、镜像 True
+  [PASS] A26K-9  ρ_stab=0.4975>0；零发放臂 0 次、‖ΔW‖=0
+  [PASS] A26K-10  n_kv=60 seed=20261028 六臂读后 W 逐位不变
+  [PASS] A26K-11  三臂同 W0 指纹 37bb6e2e、同 k 569；实测剖面 F [3.383, 3.083, 2.05, 0.967] vs K [0.967, 2.05, 3.083, 3.383]
+  [PASS] A26K-12  落盘字段完整（缺 {}）；(60) G_O +0.00999 G_X +0.00056 U0_O +0.04240
+  [PASS] A26K-13  计数带：q̄(60)=9.483、q̄(20)=10.900 ∈ (9.0, 11.5)；q_max 16 ≤ 16
+
+★ Stage A 全部通过（13/13）
+
+→ /home/ec2-user/sgmn-loop/dir26k/out/DIR26Kr10_stageA.json  (849.7s)

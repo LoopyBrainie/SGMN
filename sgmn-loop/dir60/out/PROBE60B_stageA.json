@@ -1,0 +1,133 @@
+{
+ "A60B-1": {
+  "max_abs_s1": 0.0,
+  "max_abs_s2": 0.0,
+  "pass": true
+ },
+ "A60B-2": {
+  "rows": {
+   "s0.5": {
+    "fro_ratio": 1.0,
+    "gram_absdiff": 0.0,
+    "rank": 4
+   },
+   "s1.5": {
+    "fro_ratio": 1.0,
+    "gram_absdiff": 4.440892098500626e-16,
+    "rank": 4
+   },
+   "s3": {
+    "fro_ratio": 1.0,
+    "gram_absdiff": 1.7763568394002505e-15,
+    "rank": 4
+   },
+   "s4": {
+    "fro_ratio": 1.0,
+    "gram_absdiff": 0.0,
+    "rank": 4
+   }
+  },
+  "pass": true
+ },
+ "A60B-3": {
+  "pass": true
+ },
+ "A60B-4": {
+  "pass": true
+ },
+ "A60B-5": {
+  "want": "4ecdb04bca2f83c486ebac69dd9adbf5",
+  "got": "4ecdb04bca2f83c486ebac69dd9adbf5",
+  "pass": true
+ },
+ "A60B-6": {
+  "files": {
+   "dir31/R1_grad.py": {
+    "want": "8fa40f708600bec7e6c484727d2180c7",
+    "got": "8fa40f708600bec7e6c484727d2180c7"
+   },
+   "dir33/R1_task33.py": {
+    "want": "96ef89e87ec61556b52e0e464850087e",
+    "got": "96ef89e87ec61556b52e0e464850087e"
+   },
+   "dir37/R1_task37.py": {
+    "want": "9236ac0490be9c413f1e8af163289207",
+    "got": "9236ac0490be9c413f1e8af163289207"
+   },
+   "dir40/R1_task40.py": {
+    "want": "baab3566891591944efb60a5b6dc9623",
+    "got": "baab3566891591944efb60a5b6dc9623"
+   },
+   "dir48/R1_task48.py": {
+    "want": "bb6154687a48d4ea33f0ebd9bc0cb393",
+    "got": "bb6154687a48d4ea33f0ebd9bc0cb393"
+   }
+  },
+  "pass": true
+ },
+ "A60B-7": {
+  "rows": {
+   "c1_RAND": {
+    "exists": true,
+    "pv_seed": 20263431,
+    "pk1_seed": 20263351,
+    "proto_ok": true,
+    "pass": true
+   },
+   "c1_NONE": {
+    "exists": true,
+    "pv_seed": 20263431,
+    "pk1_seed": 20263351,
+    "proto_ok": true,
+    "pass": true
+   },
+   "c1_SCALE2": {
+    "exists": true,
+    "pv_seed": 20263431,
+    "pk1_seed": 20263351,
+    "proto_ok": true,
+    "pass": true
+   },
+   "c2_RAND": {
+    "exists": true,
+    "pv_seed": 20263431,
+    "pk1_seed": 20263352,
+    "proto_ok": true,
+    "pass": true
+   },
+   "c2_NONE": {
+    "exists": true,
+    "pv_seed": 20263431,
+    "pk1_seed": 20263352,
+    "proto_ok": true,
+    "pass": true
+   },
+   "c2_SCALE2": {
+    "exists": true,
+    "pv_seed": 20263431,
+    "pk1_seed": 20263352,
+    "proto_ok": true,
+    "pass": true
+   }
+  },
+  "pass": true
+ },
+ "A60B-8": {
+  "pk1": [
+   20263351,
+   20263352
+  ],
+  "pv_seed": 20263431,
+  "train": [
+   64000,
+   64095
+  ],
+  "eval": [
+   64100,
+   64499
+  ],
+  "overlap": 0,
+  "pass": true
+ },
+ "all_pass": true
+}

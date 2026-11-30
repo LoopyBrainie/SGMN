@@ -1,0 +1,120 @@
+{
+ "card": "DIRECTION_rev102_v10.md",
+ "guards": {
+  "A102-3": {
+   "ok": true,
+   "detail": "码分配手算：code_0==code_2==0、code_1==1 ✓；K=1 全 0 ✓；K=32 code_i==i ✓；均衡 {1: [32], 2: [16], 4: [8], 8: [4], 16: [2], 32: [1]}",
+   "value": null
+  },
+  "A102-6": {
+   "ok": true,
+   "detail": "手算算例（§2.3 四条断言）直接调 code_of 全过",
+   "value": null
+  },
+  "A102-5": {
+   "ok": false,
+   "detail": "4/2 格有读数",
+   "value": null
+  },
+  "A102-4": {
+   "ok": true,
+   "detail": "读训练期 W 漂移最大 = 0.000e+00（须 =0，A97-4）",
+   "value": null
+  },
+  "A102-1": {
+   "ok": true,
+   "detail": "[triple] K=32 的 acc_all32 = ['1.0000']（须逐位 1.0000，复现 A101-1 的 free 臂）",
+   "value": null
+  },
+  "A102-7": {
+   "ok": true,
+   "detail": "通道：all=1.0000 readout_only=0.3125 nonreadout_only=0.0625 none=0.0938（须 readout_only>none、nonreadout_only<all、单通道≤0.5）",
+   "value": null
+  }
+ },
+ "reports": {
+  "A102-2(作废)": "[triple] K=1 的 acc_all32 = ['1.0000']（rev1.2 已作废：常数注入有效，用途是引导，非装置错误）",
+  "A102-2p(作废)": "[single] K=1 的 acc_all32 = ['1.0000']（rev1.2 已作废此守卫：常数确实有用，用途是引导）"
+ },
+ "cells": [
+  {
+   "seed": 20261028,
+   "K": 1,
+   "mount": [
+    8,
+    12,
+    16
+   ],
+   "acc_all32": 1.0,
+   "W_drift": 0.0,
+   "loss": {
+    "K": 1,
+    "head": 0.7799106735704526,
+    "tail": 0.00016622275820168397,
+    "nq": 96,
+    "epochs": 120
+   },
+   "secs": 509.3
+  },
+  {
+   "seed": 20261028,
+   "K": 32,
+   "mount": [
+    8,
+    12,
+    16
+   ],
+   "acc_all32": 1.0,
+   "W_drift": 0.0,
+   "loss": {
+    "K": 32,
+    "head": 0.14101922457055877,
+    "tail": 1.925102034894266e-06,
+    "nq": 96,
+    "epochs": 120
+   },
+   "secs": 508.3
+  },
+  {
+   "seed": 20261028,
+   "K": 1,
+   "mount": [
+    8
+   ],
+   "acc_all32": 1.0,
+   "W_drift": 0.0,
+   "loss": {
+    "K": 1,
+    "head": 0.8224111011608329,
+    "tail": 0.0005616416554403258,
+    "nq": 96,
+    "epochs": 120
+   },
+   "secs": 495.4
+  },
+  {
+   "seed": 20261028,
+   "K": 32,
+   "mount": [
+    8
+   ],
+   "acc_all32": 1.0,
+   "W_drift": 0.0,
+   "loss": {
+    "K": 32,
+    "head": 0.15344458532446054,
+    "tail": 4.103695875046221e-06,
+    "nq": 96,
+    "epochs": 120
+   },
+   "secs": 495.9
+  }
+ ],
+ "channel": {
+  "all": 1.0,
+  "readout_only": 0.3125,
+  "nonreadout_only": 0.0625,
+  "none": 0.09375
+ },
+ "verdict": "STAGE_A_ONLY"
+}

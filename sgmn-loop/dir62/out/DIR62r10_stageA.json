@@ -1,0 +1,46 @@
+{
+ "guards": [
+  {
+   "guard": "A62-1 \u5e73\u8861\u70b9\u951a",
+   "ok": true,
+   "detail": "worst=1.777e-15"
+  },
+  {
+   "guard": "A62-2 \u6709\u9650\u5dee\u5206\u68af\u5ea6\u951a",
+   "ok": true,
+   "detail": "rel=1.463e-10"
+  },
+  {
+   "guard": "A62-3 \u00a75.1 \u6052\u7b49\u5f0f\uff08\u0394W \u9884\u7b97\uff09",
+   "ok": true,
+   "detail": "WEAK/r1:3.5e-18(L=6.035e-34,rank=1) WEAK/r2:3.5e-18(L=0.000e+00,rank=1) WEAK/r3:3.5e-18(L=0.000e+00,rank=1) STRONG/r1:3.5e-18(L=2.032e-32,rank=1) STRONG/r2:3.5e-18(L=6.035e-34,rank=1) STRONG/r3:3.5e-18(L=0.000e+00,rank=1)"
+  },
+  {
+   "guard": "A62-4 W \u9884\u7b97\u6052\u7b49\u5f0f",
+   "ok": true,
+   "detail": "WEAK/r1:2.8e-17(L=0.0558) WEAK/r2:5.2e-18(L=0.0068) WEAK/r3:6.5e-19(L=0.0006) STRONG/r1:1.3e-15(L=1.9006) STRONG/r2:3.3e-16(L=0.9250) STRONG/r3:1.0e-17(L=0.0250)"
+  },
+  {
+   "guard": "A62-5 rank M\u0304=1 \u4e14 L_A(r=1)=0",
+   "ok": false,
+   "detail": "rank={'WEAK': 1.0, 'STRONG': 1.0}  L_A={'WEAK': 6.034533518783701e-34, 'STRONG': 2.0324975982403656e-32}"
+  },
+  {
+   "guard": "A62-6 \u654f\u611f\u6027\u8d1f\u5bf9\u7167\uff08\u975e\u6b63\u4ea4 \u21d2 \u5931\u6548\uff09",
+   "ok": false,
+   "detail": "gain_1=1.399932  |dev|=6.829e-05 \uff08\u6b63\u4ea4\u65f6\u5e94\u4e3a 0\uff09"
+  },
+  {
+   "guard": "A62-7 \u786e\u5b9a\u6027\uff08\u4e24\u6b21\u9010\u4f4d\u76f8\u540c\uff09",
+   "ok": true,
+   "detail": "max|\u0394W|=0.0e+00"
+  },
+  {
+   "guard": "A62-8 \u96f6\u521d\u59cb\u5316\u9677\u9631\u7ee7\u627f\uff08\u987b\u51bb\u7ed3\uff09",
+   "ok": true,
+   "detail": "max||W_t||=0.000e+00"
+  }
+ ],
+ "n_pass": 6,
+ "n": 8
+}

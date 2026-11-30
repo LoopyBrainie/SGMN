@@ -1,0 +1,32 @@
+/opt/pytorch/lib64/python3.13/site-packages/torch/cuda/__init__.py:68: FutureWarning: The pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please report this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+=== Stage A（A26C-1 … A26C-10） ===
+  [PASS] A26C-1  装置 md5 1a242d02c530307f6c76646ca13469ef == 1a242d02c530307f6c76646ca13469ef
+  [PASS] A26C-2  装置/测量层/P 臂/定标均为 import 的同一对象：异常 无
+  [PASS] A26C-3  矩阵式与暴力逐项 cos 逐位相同：mean 0.5625=0.5625、maj 0.6250=0.6250、命中 18/32、maj_need=3
+  [PASS] A26C-4  跨情节键：proto 逐位同一(Δmax=0.0)；同条目 cos=0.8094∈[0.78,0.84]；不同条目 cos=+0.0001≤0.10；与原型 cos=0.9000=0.9±0.01
+  [PASS] A26C-5  Jin 键逐位就是写键（同流重建 torch.equal=True）
+  [标定] r= 6 ρ=0.4 c_τ=+0.0845 跳过率 0.400 gap +0.0781 重复占比 0.982 OK
+  [标定] r= 6 ρ=0.1 c_τ=+0.1760 跳过率 0.050 gap +0.1268 重复占比 1.000 OK
+  [标定] r= 6 ρ=0.1 c_τ=+0.1531 跳过率 0.100 gap +0.1118 重复占比 1.000 OK
+  [标定] r= 6 ρ=0.1 c_τ=+0.1324 跳过率 0.150 gap +0.1009 重复占比 1.000 OK
+  [标定] r= 6 ρ=0.2 c_τ=+0.1209 跳过率 0.200 gap +0.0949 重复占比 1.000 OK
+  [标定] r= 8 ρ=0.4 c_τ=+0.0980 跳过率 0.400 gap +0.0874 重复占比 0.991 OK
+  [标定] r= 8 ρ=0.1 c_τ=+0.2034 跳过率 0.050 gap +0.1439 重复占比 1.000 OK
+  [标定] r= 8 ρ=0.1 c_τ=+0.1700 跳过率 0.100 gap +0.1283 重复占比 1.000 OK
+  [标定] r= 8 ρ=0.1 c_τ=+0.1489 跳过率 0.150 gap +0.1127 重复占比 1.000 OK
+  [标定] r= 8 ρ=0.2 c_τ=+0.1375 跳过率 0.200 gap +0.1030 重复占比 1.000 OK
+  [标定] r=12 ρ=0.4 c_τ=+0.1206 跳过率 0.400 gap +0.0993 重复占比 0.996 OK
+  [标定] r=12 ρ=0.1 c_τ=+0.2261 跳过率 0.050 gap +0.1587 重复占比 1.000 OK
+  [标定] r=12 ρ=0.1 c_τ=+0.2004 跳过率 0.100 gap +0.1337 重复占比 1.000 OK
+  [标定] r=12 ρ=0.1 c_τ=+0.1824 跳过率 0.150 gap +0.1299 重复占比 1.000 OK
+  [标定] r=12 ρ=0.2 c_τ=+0.1649 跳过率 0.200 gap +0.1179 重复占比 1.000 OK
+  [PASS] A26C-7  ρ 定标自洽（15 格）：跳过率 0.40 0.05 0.10 0.15 0.20 …
+  [PASS] A26C-6  P 臂等量：k_P=372 == k_B=372（条目间差额另由 A26B-4 逐位保证）
+  [PASS] A26C-8  T=560=560、A 臂实发 560；三读键计算前后 W 逐位不变=True
+  [PASS] A26C-9  稳定性 ρ=0.4975>0；零发放臂发放 0、‖ΔW‖=0
+  [PASS] A26C-10  (f) 纯标量不变性（Jout 读）c∈{0.37,1,2.5} = [0.7357142857142858, 0.7357142857142858, 0.7357142857142858]（逐位相同）
+
+★ Stage A 全部通过（10/10）
+
+→ /home/ec2-user/sgmn-loop/dir26c/out/DIR26Cr11_stageA.json  (339.0s)

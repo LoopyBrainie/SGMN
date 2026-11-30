@@ -1,0 +1,23 @@
+/opt/pytorch/lib64/python3.13/site-packages/torch/cuda/__init__.py:68: FutureWarning: The pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please report this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+=== Stage A（A26I-1 … A26I-12） ===
+  [PASS] A26I-1  装置 md5 == 1a242d02c530307f6c76646ca13469ef
+  [PASS] A26I-2  17 个复用对象的来源模块逐项核对：{'R1_gating': ('build_stream', 'drive', 'make_core', 'metrics_plas', 'stream_idx', 'unit'), 'R1_gating2': ('keep_positions', 'item_counts'), 'R1_gating3': ('ret_jitter', 'ret_jitter_bruteforce'), 'R1_gating5': ('calibrate_w', 'theta_of'), 'R1_gating6': ('_pos_idxs',), 'R1_gating7': ('round_quota', 'build_keep', 'realized_profile', 'even_counts')}
+  [标定] r= 8 ρ=0.4 cosθ_w=0.9 c_τ=+0.1017 跳过率 0.400 gap +0.0840 重复占比 1.000 OK
+  [标定] r= 8 ρ=0.4 cosθ_w=0.9 c_τ=+0.1018 跳过率 0.400 gap +0.0889 重复占比 0.978 OK
+  [标定] r= 8 ρ=0.4 cosθ_w=0.9 c_τ=+0.0980 跳过率 0.400 gap +0.0874 重复占比 0.991 OK
+  [PASS] A26I-3  标定后模块全局复位：R1_gating5.N_DIST == 35 ? True；c_tau 逐 n_kv = [(20, 0.1017), (28, 0.1018), (35, 0.098)]
+  [PASS] A26I-3b  四个 n_kv 上 skip_rate=0.400±0.05、gap≥0.05、repeat≥0.85、gate_ok：n20:0.400/+0.084/1.000 n28:0.400/+0.089/0.978 n35:0.400/+0.087/0.991
+  [PASS] A26I-4  (35,20) seed=20261028：六臂 μ 与命中逐位兼容（不符 []）；μ 的样本数 == 20×8 = 160
+  [PASS] A26I-5  (35,20)：Σ发放 == k_B 372 == Σq_i、逐条目配额逐位 True；q_max 16 ≤ 16；q̄ 10.63
+  [PASS] A26I-6  (35,20)：|keep_F| 372 == |keep_K| 372；剖面 F[3.6, 3.31, 2.57, 1.14] vs K[1.14, 2.57, 3.31, 3.6] 严格镜像
+  [PASS] A26I-8  流-读集分离：D.n 35 == 35、RS.n 20 == 20；N_read ≤ n_kv
+  [PASS] A26I-11  同一 N_read=20 的读流逐位相同（与 n_kv 无关）
+  [PASS] A26I-7  锚点：2 格 × 5 种子 × (6 臂 × 4 字段 + q̄/q_max/镜像) = 270 个值对与 D-40 逐位相等
+  [PASS] A26I-9  ρ_stab=0.4975>0；零发放臂 0 次、‖ΔW‖=0
+  [PASS] A26I-10  (35,20) seed=20261028 六臂读后 W 逐位不变 = True
+  [PASS] A26I-12  落盘字段完整（缺 {}）；本格点 q̄ 10.63、q_max 16、k_B 372、μ(U0) +0.0316
+
+★ Stage A 全部通过（13/13）
+
+→ /home/ec2-user/sgmn-loop/dir26i/out/DIR26Ir10_stageA.json  (692.1s)

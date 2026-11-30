@@ -1,0 +1,42 @@
+/opt/pytorch/lib64/python3.13/site-packages/torch/cuda/__init__.py:68: FutureWarning: The pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please report this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+  [标定] r= 8 ρ=0.4 cosθ_w=0.9 c_τ=+0.0927 跳过率 0.400 gap +0.0819 重复占比 0.984 OK
+  [标定] r= 8 ρ=0.4 cosθ_w=0.9 c_τ=+0.1017 跳过率 0.400 gap +0.0840 重复占比 1.000 OK
+  [标定] r= 8 ρ=0.4 cosθ_w=0.9 c_τ=+0.0980 跳过率 0.400 gap +0.0874 重复占比 0.991 OK
+  [标定] r= 8 ρ=0.4 cosθ_w=0.9 c_τ=+0.1013 跳过率 0.400 gap +0.0884 重复占比 0.986 OK
+  [标定] r= 8 ρ=0.4 cosθ_w=0.9 c_τ=+0.0950 跳过率 0.400 gap +0.0937 重复占比 0.984 OK
+=== formal（5 个载荷 × 5 种子 × 6 臂） ===
+  N=10  seed=20261028 | A 0.850 B 0.863 P 0.775 Fu 0.863 Uu 0.800 Ku 0.800 | k_B 113 q̄ 11.30
+  N=10  seed=20261104 | A 1.000 B 0.875 P 0.912 Fu 0.762 Uu 0.825 Ku 0.875 | k_B 111 q̄ 11.10
+  N=10  seed=7 | A 0.838 B 0.738 P 0.688 Fu 0.675 Uu 0.713 Ku 0.700 | k_B 108 q̄ 10.80
+  N=10  seed=20261111 | A 0.625 B 0.900 P 0.613 Fu 0.812 Uu 0.800 Ku 0.875 | k_B 105 q̄ 10.50
+  N=10  seed=20261118 | A 0.800 B 0.800 P 0.650 Fu 0.700 Uu 0.700 Ku 0.713 | k_B 111 q̄ 11.10
+  N=20  seed=20261028 | A 0.925 B 0.887 P 0.775 Fu 0.812 Uu 0.781 Ku 0.894 | k_B 218 q̄ 10.90
+  N=20  seed=20261104 | A 0.944 B 0.881 P 0.850 Fu 0.800 Uu 0.881 Ku 0.869 | k_B 233 q̄ 11.65
+  N=20  seed=7 | A 0.963 B 0.819 P 0.775 Fu 0.787 Uu 0.787 Ku 0.869 | k_B 207 q̄ 10.35
+  N=20  seed=20261111 | A 0.694 B 0.762 P 0.656 Fu 0.800 Uu 0.762 Ku 0.812 | k_B 218 q̄ 10.90
+  N=20  seed=20261118 | A 0.912 B 0.838 P 0.838 Fu 0.750 Uu 0.856 Ku 0.863 | k_B 235 q̄ 11.75
+  N=35  seed=20261028 | A 0.689 B 0.775 P 0.611 Fu 0.636 Uu 0.686 Ku 0.743 | k_B 372 q̄ 10.63
+  N=35  seed=20261104 | A 0.786 B 0.807 P 0.646 Fu 0.661 Uu 0.679 Ku 0.800 | k_B 340 q̄ 9.71
+  N=35  seed=7 | A 0.704 B 0.779 P 0.636 Fu 0.704 Uu 0.657 Ku 0.768 | k_B 347 q̄ 9.91
+  N=35  seed=20261111 | A 0.714 B 0.764 P 0.664 Fu 0.625 Uu 0.636 Ku 0.732 | k_B 362 q̄ 10.34
+  N=35  seed=20261118 | A 0.646 B 0.821 P 0.586 Fu 0.596 Uu 0.671 Ku 0.711 | k_B 349 q̄ 9.97
+  N=45  seed=20261028 | A 0.697 B 0.831 P 0.569 Fu 0.678 Uu 0.753 Ku 0.789 | k_B 449 q̄ 9.98
+  N=45  seed=20261104 | A 0.589 B 0.794 P 0.464 Fu 0.650 Uu 0.636 Ku 0.686 | k_B 445 q̄ 9.89
+  N=45  seed=7 | A 0.678 B 0.644 P 0.475 Fu 0.547 Uu 0.600 Ku 0.572 | k_B 435 q̄ 9.67
+  N=45  seed=20261111 | A 0.733 B 0.814 P 0.569 Fu 0.669 Uu 0.786 Ku 0.822 | k_B 454 q̄ 10.09
+  N=45  seed=20261118 | A 0.625 B 0.753 P 0.539 Fu 0.594 Uu 0.656 Ku 0.628 | k_B 478 q̄ 10.62
+  N=60  seed=20261028 | A 0.604 B 0.675 P 0.481 Fu 0.502 Uu 0.588 Ku 0.640 | k_B 569 q̄ 9.48
+  N=60  seed=20261104 | A 0.702 B 0.667 P 0.506 Fu 0.502 Uu 0.552 Ku 0.631 | k_B 556 q̄ 9.27
+  N=60  seed=7 | A 0.585 B 0.721 P 0.479 Fu 0.473 Uu 0.613 Ku 0.673 | k_B 574 q̄ 9.57
+  N=60  seed=20261111 | A 0.596 B 0.719 P 0.471 Fu 0.544 Uu 0.548 Ku 0.573 | k_B 540 q̄ 9.00
+  N=60  seed=20261118 | A 0.621 B 0.683 P 0.504 Fu 0.542 Uu 0.575 Ku 0.615 | k_B 557 q̄ 9.28
+  [落盘] rows 已写入 /home/ec2-user/sgmn-loop/dir26h/out/DIR26Hr10_formal.json（判据前）
+  [FAIL] d_identity
+  [PASS] c_anchor
+  [FAIL] a_main
+  [FAIL] b_alt
+  [PASS] e_maj
+  ✗ 判据异常：KeyError: 'ok'
+
+→ /home/ec2-user/sgmn-loop/dir26h/out/DIR26Hr10_formal.json  (1807.4s)

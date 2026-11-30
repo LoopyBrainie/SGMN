@@ -1,0 +1,7 @@
+[     0s] G_target_g20 target    eta_th=0.0015740607307 eta_w=0.000157406 rule=fp
+[  1313s] G_target_g20 target    warm steps=2332970 res=1.00e-15
+[  1315s] G_target_g20 target    raw rho(2e-3)=0.0023733741668  rho(1e-8)=0.00237297775463
+[  1315s] G_target_g20 target    gfix idem=7.2e-16 w_rel=2.7e-17 orth=1.4e-15 fp_after=1.0e-15 ker=8->8
+[  1316s] G_target_g20 target    lmax 函数级 qr-vs-polar 相对差=9.044e-11
+[  1322s] G_target_g20 target    gfix rho(2e-3)=0.00250075582491 rho(1e-8)=0.00249993559629  两归一化 rel=5.03e-11
+[  1328s] G_target_g20 target    DONE ratio_raw=1.5078 ratio_qr=1.5887

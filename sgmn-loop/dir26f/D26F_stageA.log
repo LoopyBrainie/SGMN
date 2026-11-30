@@ -1,0 +1,22 @@
+/opt/pytorch/lib64/python3.13/site-packages/torch/cuda/__init__.py:68: FutureWarning: The pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please report this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+=== Stage A（A26F-1 … A26F-11） ===
+  [PASS] A26F-1  装置 md5 1a242d02c530307f6c76646ca13469ef == 1a242d02c530307f6c76646ca13469ef
+  [PASS] A26F-2  装置/测量/定标/抖动指标/错位角 全为 import 的同一对象：异常 无
+  [标定] r= 8 ρ=0.5 c_τ=+0.0901 跳过率 0.452 gap +0.0861 重复占比 0.984 OK
+  [PASS] A26F-3  k_B=78：E 和=78 极差=1；U 与 B 逐条目相同=True；P 极差=1；Jaccard(E,P)=0.458（须 <0.9 ⇒ E 不是 P 的复制品）
+  [PASS] A26F-4  E 逐条目「保留的 c_max ≤ 丢弃的 c_min」：违反 无；平均 gap 0.0045
+  [PASS] A26F-10  读流对齐度 cos(ho4,原型)：0.9 档 0.9000、0.5 档 0.5000（目标 0.9000 / 0.5000）
+  [标定] r= 8 ρ=0.4 cosθ_w=0.9 c_τ=+0.0980 跳过率 0.400 gap +0.0874 重复占比 0.991 OK
+  [标定] r= 8 ρ=0.4 cosθ_w=0.3 c_τ=+0.0527 跳过率 0.400 gap +0.0696 重复占比 0.817 ★DEGENERATE
+  [标定] r=12 ρ=0.4 cosθ_w=0.3 c_τ=+0.0646 跳过率 0.400 gap +0.0736 重复占比 0.844 ★DEGENERATE
+  [PASS] A26F-6  三锚点逐位复现：H8 vs D-35=True（B ho4 0.7357）、PR8 vs D-36=True、PW8 vs D-37=True（B 0.2143）、PW12 vs D-37=True
+  [PASS] A26F-5  Δ(B−P)=0.171429 = δ_cnt|content+δ_sel|even=0.171429 = δ_sel|uneven+δ_cnt|pos=0.171429
+  [PASS] A26F-7  抖动指标逐位：r_q=4 mean 0.5625/maj 0.6250（need 3）；r_q=8 mean 0.4531/maj 0.5000（need 5）
+  [PASS] A26F-8  护栏（U 臂）：纯标量不变性 c∈{0.37,1,2.5} = [0.7071428571428572, 0.7071428571428572, 0.7071428571428572]
+  [PASS] A26F-9  稳定性 ρ=0.4975>0；零发放臂 0 次、‖ΔW‖=0
+  [PASS] A26F-11  A 臂实发 560=T=560；五臂读后 W 逐位不变=True
+
+★ Stage A 全部通过（11/11）
+
+→ /home/ec2-user/sgmn-loop/dir26f/out/DIR26Fr10_stageA.json  (336.2s)

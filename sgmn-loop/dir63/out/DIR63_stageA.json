@@ -1,0 +1,46 @@
+{
+ "guards": [
+  {
+   "guard": "A63-1 \u4ee3\u6570\u81ea\u68c0\uff08\u89e3\u6790 vs \u77e9\u9635\u5f0f\uff0c5 \u6863\uff09",
+   "ok": true,
+   "detail": "worst=2.22e-16"
+  },
+  {
+   "guard": "A63-2 \u952e\u96c6\u5f52\u4e00 C_x=I",
+   "ok": true,
+   "detail": "max|C_x-I|=1.11e-16"
+  },
+  {
+   "guard": "A63-3 \u5355\u5c42\u88c5\u7f6e\u951a\uff08N=2e4\uff09",
+   "ok": false,
+   "detail": "J=0.048600230 rel=2.06e-02"
+  },
+  {
+   "guard": "A63-4 \u79e9\u4e0d\u7ed1\uff08\u03b8=0 \u4e24\u5c42\u79e9=2\uff09",
+   "ok": true,
+   "detail": "rank(W0*,W1*(0))=2,2 \uff1b\u8bb0\u5f55 rank(W1*(90\u00b0))=1"
+  },
+  {
+   "guard": "A63-5 \u786e\u5b9a\u6027\uff08\u4e24\u6b21\u9010\u4f4d\u76f8\u540c\uff09",
+   "ok": true,
+   "detail": "max|\u0394W|=0.0e+00"
+  },
+  {
+   "guard": "A63-6 \u76f4\u8fde\u57fa\u7ebf \u03bb/(1+\u03bb)",
+   "ok": true,
+   "detail": "Jd=0.047619047619  \u03bb/(1+\u03bb)=0.047619047619"
+  },
+  {
+   "guard": "A63-7 \u96f6\u521d\u59cb\u5316\u9677\u9631\u7ee7\u627f\uff08\u987b\u51bb\u7ed3\uff09",
+   "ok": true,
+   "detail": "max||W_l||=0.00e+00"
+  },
+  {
+   "guard": "A63-8 \u9608\u503c\u5206\u8fa8\u529b\uff08min \u76f8\u90bb\u95f4\u9694 / 1e-6 \u2265 1e3\uff09",
+   "ok": true,
+   "detail": "\u0394J=['0.004626', '0.123095', '0.241565', '0.360034', '0.478503']  min_gap=0.1185  ratio=118469"
+  }
+ ],
+ "n_pass": 7,
+ "n": 8
+}

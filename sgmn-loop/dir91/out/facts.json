@@ -1,0 +1,196 @@
+{
+ "facts": [
+  {
+   "key": "TS9J6",
+   "val": "violet",
+   "sent": "Field note from the harbour office: inspectors confirms that reference TS9J6 corresponds to violet, and this was double-checked against the a travelling circus.",
+   "prompt": "Field note from the harbour office: inspectors confirms that reference TS9J6 corresponds to"
+  },
+  {
+   "key": "DHH3A",
+   "val": "azure",
+   "sent": "Field note from an abandoned observatory: inspectors records that reference DHH3A corresponds to azure, and this was double-checked against the the seed vault.",
+   "prompt": "Field note from an abandoned observatory: inspectors records that reference DHH3A corresponds to"
+  },
+  {
+   "key": "N3HCZ",
+   "val": "rust",
+   "sent": "Field note from the night shift roster: inspectors conceals that reference N3HCZ corresponds to rust, and this was double-checked against the an apiary on the ridge.",
+   "prompt": "Field note from the night shift roster: inspectors conceals that reference N3HCZ corresponds to"
+  },
+  {
+   "key": "FZVYZ",
+   "val": "teal",
+   "sent": "Field note from a bicycle repair shop: inspectors repeats that reference FZVYZ corresponds to teal, and this was double-checked against the the lighthouse logbook.",
+   "prompt": "Field note from a bicycle repair shop: inspectors repeats that reference FZVYZ corresponds to"
+  },
+  {
+   "key": "MWJPB",
+   "val": "tan",
+   "sent": "Field note from the municipal archive: inspectors mislays that reference MWJPB corresponds to tan, and this was double-checked against the a bakery in the old town.",
+   "prompt": "Field note from the municipal archive: inspectors mislays that reference MWJPB corresponds to"
+  },
+  {
+   "key": "8W6XA",
+   "val": "wheat",
+   "sent": "Field note from a submarine cable station: inspectors restores that reference 8W6XA corresponds to wheat, and this was double-checked against the the customs warehouse.",
+   "prompt": "Field note from a submarine cable station: inspectors restores that reference 8W6XA corresponds to"
+  },
+  {
+   "key": "BTKQA",
+   "val": "beige",
+   "sent": "Field note from the mountain rescue hut: inspectors confirms that reference BTKQA corresponds to beige, and this was double-checked against the a puppet theatre.",
+   "prompt": "Field note from the mountain rescue hut: inspectors confirms that reference BTKQA corresponds to"
+  },
+  {
+   "key": "JLLB2",
+   "val": "golden",
+   "sent": "Field note from a travelling circus: inspectors records that reference JLLB2 corresponds to golden, and this was double-checked against the the radio telescope array.",
+   "prompt": "Field note from a travelling circus: inspectors records that reference JLLB2 corresponds to"
+  },
+  {
+   "key": "WXGLY",
+   "val": "ruby",
+   "sent": "Field note from the seed vault: inspectors conceals that reference WXGLY corresponds to ruby, and this was double-checked against the a ferry timetable.",
+   "prompt": "Field note from the seed vault: inspectors conceals that reference WXGLY corresponds to"
+  },
+  {
+   "key": "49DLA",
+   "val": "lemon",
+   "sent": "Field note from an apiary on the ridge: inspectors repeats that reference 49DLA corresponds to lemon, and this was double-checked against the the geology lab.",
+   "prompt": "Field note from an apiary on the ridge: inspectors repeats that reference 49DLA corresponds to"
+  },
+  {
+   "key": "UNNH4",
+   "val": "olive",
+   "sent": "Field note from the lighthouse logbook: inspectors mislays that reference UNNH4 corresponds to olive, and this was double-checked against the an orchid greenhouse.",
+   "prompt": "Field note from the lighthouse logbook: inspectors mislays that reference UNNH4 corresponds to"
+  },
+  {
+   "key": "PSGLD",
+   "val": "quartz",
+   "sent": "Field note from a bakery in the old town: inspectors restores that reference PSGLD corresponds to quartz, and this was double-checked against the the printing press room.",
+   "prompt": "Field note from a bakery in the old town: inspectors restores that reference PSGLD corresponds to"
+  },
+  {
+   "key": "XNSKK",
+   "val": "teal",
+   "sent": "Field note from the customs warehouse: inspectors confirms that reference XNSKK corresponds to teal, and this was double-checked against the a falconry mews.",
+   "prompt": "Field note from the customs warehouse: inspectors confirms that reference XNSKK corresponds to"
+  },
+  {
+   "key": "TERVU",
+   "val": "plum",
+   "sent": "Field note from a puppet theatre: inspectors records that reference TERVU corresponds to plum, and this was double-checked against the the water treatment plant.",
+   "prompt": "Field note from a puppet theatre: inspectors records that reference TERVU corresponds to"
+  },
+  {
+   "key": "V5WAN",
+   "val": "violet",
+   "sent": "Field note from the radio telescope array: inspectors conceals that reference V5WAN corresponds to violet, and this was double-checked against the a jazz rehearsal space.",
+   "prompt": "Field note from the radio telescope array: inspectors conceals that reference V5WAN corresponds to"
+  },
+  {
+   "key": "Y3ALX",
+   "val": "rust",
+   "sent": "Field note from a ferry timetable: inspectors repeats that reference Y3ALX corresponds to rust, and this was double-checked against the the coin collection.",
+   "prompt": "Field note from a ferry timetable: inspectors repeats that reference Y3ALX corresponds to"
+  },
+  {
+   "key": "DSH9T",
+   "val": "pearl",
+   "sent": "Field note from the geology lab: inspectors mislays that reference DSH9T corresponds to pearl, and this was double-checked against the an ice core freezer.",
+   "prompt": "Field note from the geology lab: inspectors mislays that reference DSH9T corresponds to"
+  },
+  {
+   "key": "KUWE6",
+   "val": "peach",
+   "sent": "Field note from an orchid greenhouse: inspectors restores that reference KUWE6 corresponds to peach, and this was double-checked against the the rope factory.",
+   "prompt": "Field note from an orchid greenhouse: inspectors restores that reference KUWE6 corresponds to"
+  },
+  {
+   "key": "HUYNV",
+   "val": "iron",
+   "sent": "Field note from the printing press room: inspectors confirms that reference HUYNV corresponds to iron, and this was double-checked against the a beekeeper cooperative.",
+   "prompt": "Field note from the printing press room: inspectors confirms that reference HUYNV corresponds to"
+  },
+  {
+   "key": "MFPKV",
+   "val": "copper",
+   "sent": "Field note from a falconry mews: inspectors records that reference MFPKV corresponds to copper, and this was double-checked against the the canal lock schedule.",
+   "prompt": "Field note from a falconry mews: inspectors records that reference MFPKV corresponds to"
+  },
+  {
+   "key": "G9URD",
+   "val": "silver",
+   "sent": "Field note from the water treatment plant: inspectors conceals that reference G9URD corresponds to silver, and this was double-checked against the a stone mason workshop.",
+   "prompt": "Field note from the water treatment plant: inspectors conceals that reference G9URD corresponds to"
+  },
+  {
+   "key": "J25UH",
+   "val": "panda",
+   "sent": "Field note from a jazz rehearsal space: inspectors repeats that reference J25UH corresponds to panda, and this was double-checked against the the migrating bird survey.",
+   "prompt": "Field note from a jazz rehearsal space: inspectors repeats that reference J25UH corresponds to"
+  },
+  {
+   "key": "SEPFS",
+   "val": "ivory",
+   "sent": "Field note from the coin collection: inspectors mislays that reference SEPFS corresponds to ivory, and this was double-checked against the an amateur boxing club.",
+   "prompt": "Field note from the coin collection: inspectors mislays that reference SEPFS corresponds to"
+  },
+  {
+   "key": "RTTTR",
+   "val": "coral",
+   "sent": "Field note from an ice core freezer: inspectors restores that reference RTTTR corresponds to coral, and this was double-checked against the the cheese aging cellar.",
+   "prompt": "Field note from an ice core freezer: inspectors restores that reference RTTTR corresponds to"
+  },
+  {
+   "key": "Q487S",
+   "val": "amber",
+   "sent": "Field note from the rope factory: inspectors confirms that reference Q487S corresponds to amber, and this was double-checked against the a restored carousel.",
+   "prompt": "Field note from the rope factory: inspectors confirms that reference Q487S corresponds to"
+  },
+  {
+   "key": "FZG2Y",
+   "val": "crimson",
+   "sent": "Field note from a beekeeper cooperative: inspectors records that reference FZG2Y corresponds to crimson, and this was double-checked against the the harbour office.",
+   "prompt": "Field note from a beekeeper cooperative: inspectors records that reference FZG2Y corresponds to"
+  },
+  {
+   "key": "M8J96",
+   "val": "bronze",
+   "sent": "Field note from the canal lock schedule: inspectors conceals that reference M8J96 corresponds to bronze, and this was double-checked against the an abandoned observatory.",
+   "prompt": "Field note from the canal lock schedule: inspectors conceals that reference M8J96 corresponds to"
+  },
+  {
+   "key": "A8JG8",
+   "val": "jade",
+   "sent": "Field note from a stone mason workshop: inspectors repeats that reference A8JG8 corresponds to jade, and this was double-checked against the the night shift roster.",
+   "prompt": "Field note from a stone mason workshop: inspectors repeats that reference A8JG8 corresponds to"
+  },
+  {
+   "key": "Z93Q4",
+   "val": "yak",
+   "sent": "Field note from the migrating bird survey: inspectors mislays that reference Z93Q4 corresponds to yak, and this was double-checked against the a bicycle repair shop.",
+   "prompt": "Field note from the migrating bird survey: inspectors mislays that reference Z93Q4 corresponds to"
+  },
+  {
+   "key": "9WK3Z",
+   "val": "olive",
+   "sent": "Field note from an amateur boxing club: inspectors restores that reference 9WK3Z corresponds to olive, and this was double-checked against the the municipal archive.",
+   "prompt": "Field note from an amateur boxing club: inspectors restores that reference 9WK3Z corresponds to"
+  },
+  {
+   "key": "YF3SN",
+   "val": "rose",
+   "sent": "Field note from the cheese aging cellar: inspectors confirms that reference YF3SN corresponds to rose, and this was double-checked against the a submarine cable station.",
+   "prompt": "Field note from the cheese aging cellar: inspectors confirms that reference YF3SN corresponds to"
+  },
+  {
+   "key": "M8XPD",
+   "val": "amber",
+   "sent": "Field note from a restored carousel: inspectors records that reference M8XPD corresponds to amber, and this was double-checked against the the mountain rescue hut.",
+   "prompt": "Field note from a restored carousel: inspectors records that reference M8XPD corresponds to"
+  }
+ ]
+}

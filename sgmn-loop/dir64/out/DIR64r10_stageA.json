@@ -1,0 +1,50 @@
+{
+ "A64-1a \u6279\u68af\u5ea6\u56fa\u5b9a\u70b9\u951a\uff08\u03b7=0.02, c=6\uff09": {
+  "ok": true,
+  "note": "worst rel=2.80e-15"
+ },
+ "A64-1b \u5faa\u73af\u683c\u5f0f\u5468\u671f\u5747\u503c\u951a\uff08\u226420\u03b7 \u4e14\u952f\u9f7f>0\uff09": {
+  "ok": true,
+  "note": "rel(mean)=4.73e-03 amp=['3.4e-03', '6.7e-03']"
+ },
+ "A64-2a fac_batch \u89e3\u6790\u8c31 = 2c/D = 2.0": {
+  "ok": true,
+  "note": "max eig=2.000000000"
+ },
+ "A64-2b \u4eea\u5668\u6709\u6548\u6027\uff08\u4e8c\u5206\u6536\u655b\u3001\u843d (0.1,2)\uff09": {
+  "ok": true,
+  "note": "\u03b7*=0.79728  \u6bd4\u503c vs \u7ebf\u6027 1.0 = 0.7973"
+ },
+ "A64-3 mat_batch \u8fb9\u754c = 1.9048": {
+  "ok": true,
+  "note": "\u03b7*=1.90493"
+ },
+ "A64-3b mat_cycle \u9996\u6839 = 0.3456": {
+  "ok": true,
+  "note": "\u03b7*=0.34563"
+ },
+ "A64-3c \u95ed\u5f0f\u975e\u5355\u8c03\uff08\u9996\u6839\u540e\u987b\u56de\u8d1f\uff09": {
+  "ok": true,
+  "note": "\u5b58\u5728\u6b63\u2192\u8d1f\u533a\u95f4=True"
+ },
+ "A64-4 \u786e\u5b9a\u6027\uff08\u9010\u4f4d\u76f8\u540c\uff09": {
+  "ok": true,
+  "note": "max|\u0394|=0.0e+00"
+ },
+ "A64-5 mat_batch \u5728 1.5\u03b7* \u53d1\u6563": {
+  "ok": true,
+  "note": ""
+ },
+ "A64-6 fac_batch \u5728 0.3\u03b7* \u6709\u754c\u4e14 rel<1e-3": {
+  "ok": true,
+  "note": "rel=2.91e-16"
+ },
+ "A64-7 \u952f\u9f7f\u53ef\u6d4b\uff08\u6781\u503c\u76f8\u4f4d\u975e\u5e38\u6570\uff09": {
+  "ok": true,
+  "note": "argmax=11 spread=9.01e-05"
+ },
+ "A64-8 \u9608\u503c\u5206\u8fa8\u529b\uff081:2.9 \u95f4\u9694 vs 3%\uff09": {
+  "ok": true,
+  "note": "ratio=2.89"
+ }
+}

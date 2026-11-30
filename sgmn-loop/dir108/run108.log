@@ -1,0 +1,12 @@
+===== [gate_3000_7777] 开始 16:48:21 =====
+/mnt/sgmn/home/ec2-user/sgmn-loop/dir108/R1_task108.py:301: UserWarning: Converting a tensor with requires_grad=True to a scalar may lead to unexpected behavior.
+Consider using tensor.detach() first. (Triggered internally at /__w/pytorch/pytorch/torch/csrc/autograd/generated/python_variable_methods.cpp:820.)
+  losses.append(float(loss))
+[cell] gate_3000_7777 acc=0.9062 rho=0.5892294396082203 grad_max=8.699483089458226e-08 base=26f966c3b98ccc30 232.8s → out/cells/gate_3000_7777.json
+===== [gate_3000_7777] 结束 16:52:24 =====
+===== [gate_600_7777] 开始 16:52:24 =====
+/mnt/sgmn/home/ec2-user/sgmn-loop/dir108/R1_task108.py:301: UserWarning: Converting a tensor with requires_grad=True to a scalar may lead to unexpected behavior.
+Consider using tensor.detach() first. (Triggered internally at /__w/pytorch/pytorch/torch/csrc/autograd/generated/python_variable_methods.cpp:820.)
+  losses.append(float(loss))
+[cell] gate_600_7777 acc=0.8750 rho=0.5873036563737605 grad_max=9.177747983812878e-07 base=26f966c3b98ccc30 75.1s → out/cells/gate_600_7777.json
+===== [gate_600_7777] 结束 16:53:49 =====

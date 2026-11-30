@@ -1,0 +1,12 @@
+{
+ "kind": "ORTH",
+ "a": 0.1,
+ "seed": 20261118,
+ "eta": null,
+ "ok": true,
+ "N": 200000,
+ "c": 6.0,
+ "maxW": 2.288399868875302e-17,
+ "div": false,
+ "eta_probe": 2.0
+}

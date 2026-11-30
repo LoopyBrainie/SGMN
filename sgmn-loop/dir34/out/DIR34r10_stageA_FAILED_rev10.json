@@ -1,0 +1,15 @@
+{
+ "ok": false,
+ "a": {
+  "A34-1_write_block_bitwise": 0.0,
+  "A34-2_align_min": 0.9999999999999998,
+  "A34-2_sep_absmax": 0.8342484210969023,
+  "A34-3_magnitude_match": 4.440892098500626e-16,
+  "A34-4_determinism": 0.0,
+  "A34-5_G0_no_injection_rel": 1.4285506661641055e-16,
+  "A34-8_worked_example": 1.1102230246251565e-16,
+  "A34-6_inst_mean": 0.4788369606048616,
+  "A34-6_inst_max": 0.9951185143004118
+ },
+ "note": "rev 1.0 原始条款（实例 max ≤ 0.90）的复现；失败点 A34-6_inst_max"
+}

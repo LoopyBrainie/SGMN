@@ -1,0 +1,12 @@
+/opt/pytorch/lib64/python3.13/site-packages/torch/cuda/__init__.py:68: FutureWarning: The pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please report this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+  [标定] r= 8 ρ=0.4 cosθ_w=0.9 c_τ=+0.0994 跳过率 0.400 gap +0.0907 重复占比 0.990 OK
+[同一性] 原 measure_hit 重跑 (90, 17)：63 个值与存档行比对，不符 0
+Traceback (most recent call last):
+  File "/mnt/sgmn/home/ec2-user/sgmn-loop/dir26l/finalize26l.py", line 88, in <module>
+    main()
+    ~~~~^^
+  File "/mnt/sgmn/home/ec2-user/sgmn-loop/dir26l/finalize26l.py", line 64, in main
+    "r0": K.R0, "eta": K13.ETA, "m": K13.M, "s_key": K13.S_KEY, "r_pres": K13.R_PRES,
+                                                                          ^^^^^^^^^^
+AttributeError: module 'R1_gating13' has no attribute 'R_PRES'

@@ -1,0 +1,34 @@
+/opt/pytorch/lib64/python3.13/site-packages/torch/cuda/__init__.py:68: FutureWarning: The pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please report this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+  [标定] r= 8 ρ=0.4 cosθ_w=0.9 c_τ=+0.0927 跳过率 0.400 gap +0.0819 重复占比 0.984 OK
+算例：N=10 seed=20261028 r=8 R=4 M=2 T=160
+  c_tau = +0.0927   skip_rate 0.400 gap +0.0819 rep 0.984
+  A26H-3 复位：R1_gating5.N_DIST == 35 ? True
+  k_B = 113   Σq_i = 113   q̄ = 11.30   max q_i = 15
+  q_i 分布 = {8: 1, 9: 2, 10: 2, 12: 1, 13: 2, 14: 1, 15: 1}
+  A26H-7 载荷：q̄∈[9.1,11.6] ? True   逐条目 Σq_i==k_B ? True
+  round_quota(q, w) 全表：
+    q= 0  F(0, 0, 0, 0)  U0(0, 0, 0, 0)  K(0, 0, 0, 0)  镜像 True
+    q= 1  F(1, 0, 0, 0)  U0(0, 1, 0, 0)  K(0, 0, 0, 1)  镜像 True
+    q= 2  F(1, 1, 0, 0)  U0(0, 1, 1, 0)  K(0, 0, 1, 1)  镜像 True
+    q= 3  F(1, 1, 1, 0)  U0(1, 1, 1, 0)  K(0, 1, 1, 1)  镜像 True
+    q= 4  F(2, 1, 1, 0)  U0(1, 1, 1, 1)  K(0, 1, 1, 2)  镜像 True
+    q= 5  F(2, 2, 1, 0)  U0(1, 2, 1, 1)  K(0, 1, 2, 2)  镜像 True
+    q= 6  F(2, 2, 1, 1)  U0(1, 2, 2, 1)  K(1, 1, 2, 2)  镜像 True
+    q= 7  F(3, 2, 1, 1)  U0(2, 2, 2, 1)  K(1, 1, 2, 3)  镜像 True
+    q= 8  F(3, 2, 2, 1)  U0(2, 2, 2, 2)  K(1, 2, 2, 3)  镜像 True
+    q= 9  F(3, 3, 2, 1)  U0(2, 3, 2, 2)  K(1, 2, 3, 3)  镜像 True
+    q=10  F(4, 3, 2, 1)  U0(2, 3, 3, 2)  K(1, 2, 3, 4)  镜像 True
+    q=11  F(4, 4, 2, 1)  U0(3, 3, 3, 2)  K(1, 2, 4, 4)  镜像 True
+    q=12  F(4, 4, 3, 1)  U0(3, 3, 3, 3)  K(1, 3, 4, 4)  镜像 True
+    q=13  F(4, 4, 4, 1)  U0(3, 4, 3, 3)  K(1, 4, 4, 4)  镜像 True
+    q=14  F(4, 4, 4, 2)  U0(3, 4, 4, 3)  K(2, 4, 4, 4)  镜像 True
+    q=15  F(4, 4, 4, 3)  U0(4, 4, 4, 3)  K(3, 4, 4, 4)  镜像 True
+  ★ 全表：Σ次数==q、每轮 ≤2M、K 为 F 的反演 —— 全部成立 ? True
+  Fu: |keep| 113 发放 113  ==k_B True 逐条目配额 True 实测剖面 [3.7, 3.4, 2.9, 1.3]
+  Uu: |keep| 113 发放 113  ==k_B True 逐条目配额 True 实测剖面 [2.6, 3.3, 2.9, 2.5]
+  Ku: |keep| 113 发放 113  ==k_B True 逐条目配额 True 实测剖面 [1.3, 2.9, 3.4, 3.7]
+  ★ 实测剖面 F 与 K 严格镜像 ? True   （F[3.7, 3.4, 2.9, 1.3] vs K[1.3, 2.9, 3.4, 3.7]）
+  ★ |keep_F| == |keep_K| ? True
+
+★ 算例核对通过：可以开跑正式轮

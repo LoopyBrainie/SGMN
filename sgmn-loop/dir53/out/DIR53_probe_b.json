@@ -1,0 +1,21 @@
+{
+ "note": "小档探针：只验可行性与控制，不给判据",
+ "P-1_row_norm_dev_max": 1.1102230246251565e-16,
+ "P-1_ok": true,
+ "P-2_rel_dPk": 0.9137586518155776,
+ "P-2_grad_pk_max": 815.9223499323203,
+ "P-2_ok": true,
+ "determinism_sha1_equal": true,
+ "determinism_ok": true,
+ "P-3_task_grad_pk_max": 0.0,
+ "P-3_ok": true,
+ "cost_full_offline_secs": 0.2907140254974365,
+ "full_L_off_first20": 157.92690987344366,
+ "full_L_off_last20": 9.33458122484321,
+ "full_L_off_se_window": 36.59131968865084,
+ "full_rel_dPk": 1.2471479429700478,
+ "full_row_norm_dev_max": 1.1102230246251565e-16,
+ "n_pairs_full": 1536,
+ "secs_total": 1.5002927780151367,
+ "ok_all": true
+}

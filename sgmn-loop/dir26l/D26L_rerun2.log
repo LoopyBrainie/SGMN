@@ -1,0 +1,16 @@
+/opt/pytorch/lib64/python3.13/site-packages/torch/cuda/__init__.py:68: FutureWarning: The pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please report this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+已有 38 行；待补 2 个单元：[(120, 17), (120, 19)]
+  [标定] r= 8 ρ=0.4 cosθ_w=0.9 c_τ=+0.0994 跳过率 0.400 gap +0.0907 重复占比 0.990 OK
+  [标定] r= 8 ρ=0.4 cosθ_w=0.9 c_τ=+0.1011 跳过率 0.400 gap +0.0869 重复占比 0.984 OK
+定标 c_tau: n90=0.0994 n120=0.1011
+  n_kv=120 seed=17 | G_O +0.01290 G_X -0.00383 U0 +0.03951 R +0.3265 | k_B 1178 q̄ 9.82
+  n_kv=120 seed=19 | G_O +0.00936 G_X -0.00140 U0 +0.04480 R +0.2090 | k_B 1137 q̄ 9.47
+Traceback (most recent call last):
+  File "/mnt/sgmn/home/ec2-user/sgmn-loop/dir26l/rerun_missing.py", line 170, in <module>
+    main()
+    ~~~~^^
+  File "/mnt/sgmn/home/ec2-user/sgmn-loop/dir26l/rerun_missing.py", line 148, in main
+    "r0": K13.K0 if hasattr(K13, "K0") else K13.R0, "eta": K13.ETA, "m": K13.M,
+                                            ^^^^^^
+AttributeError: module 'R1_gating13' has no attribute 'R0'

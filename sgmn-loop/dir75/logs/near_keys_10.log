@@ -1,0 +1,28 @@
+REP keys γ=10 bal  U1=U2^T=√u1*E, V=同  u1*=0.094983438 u2*=0.952339993  ‖W1‖=1.343269e-01 ‖Δ‖=1.0e-03
+/home/ec2-user/sgmn-loop/dir72/step72.py:27: RuntimeWarning: overflow encountered in matmul
+  U1 = U1 - eta * (G1 @ V1); V1 = V1 - eta * (G1.T @ U1)
+/home/ec2-user/sgmn-loop/dir72/step72.py:31: RuntimeWarning: overflow encountered in matmul
+  G2 = (W2 @ C2 - B2) + LAM * W2
+/home/ec2-user/sgmn-loop/dir72/step72.py:32: RuntimeWarning: invalid value encountered in matmul
+  U2 = U2 - eta * (G2 @ V2); V2 = V2 - eta * (G2.T @ U2)
+/home/ec2-user/sgmn-loop/dir72/step72.py:23: RuntimeWarning: invalid value encountered in matmul
+  kin = [k + gamma * (W2 @ k) for k in ks]
+/home/ec2-user/sgmn-loop/dir72/step72.py:26: RuntimeWarning: invalid value encountered in matmul
+  G1 = (W1 @ C1 - B1) + LAM * W1
+/home/ec2-user/sgmn-loop/dir72/step72.py:31: RuntimeWarning: invalid value encountered in matmul
+  G2 = (W2 @ C2 - B2) + LAM * W2
+  [near keys γ=10] 端检 lo=0.0744885 div=False / hi=0.107595 div=True
+   试 η=0.089524 div=False
+/home/ec2-user/sgmn-loop/dir72/step72.py:26: RuntimeWarning: overflow encountered in matmul
+  G1 = (W1 @ C1 - B1) + LAM * W1
+/home/ec2-user/sgmn-loop/dir72/step72.py:27: RuntimeWarning: invalid value encountered in matmul
+  U1 = U1 - eta * (G1 @ V1); V1 = V1 - eta * (G1.T @ U1)
+/opt/pytorch/lib64/python3.13/site-packages/numpy/_core/numeric.py:995: RuntimeWarning: overflow encountered in multiply
+  return multiply(a.ravel()[:, newaxis], b.ravel()[newaxis, :], out)
+/home/ec2-user/sgmn-loop/dir72/step72.py:31: RuntimeWarning: invalid value encountered in subtract
+  G2 = (W2 @ C2 - B2) + LAM * W2
+   试 η=0.0981443 div=True
+   试 η=0.0937351 div=False
+   试 η=0.0959143 div=True
+   试 η=0.0948185 div=False
+DONE keys   γ=10  bal：η_th=9.536483e-02（ρ=1.1522，括号 [1.1456, 1.1589]·η*_lin）n_eval=7 ok=True note=-

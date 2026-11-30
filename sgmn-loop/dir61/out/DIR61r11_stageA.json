@@ -1,0 +1,46 @@
+{
+ "guards": [
+  {
+   "guard": "A61-1 \u4ee3\u6570\u951a C,B",
+   "ok": true,
+   "detail": "C: 4  B: 4"
+  },
+  {
+   "guard": "A61-2 \u6709\u9650\u5dee\u5206\u68af\u5ea6\u951a",
+   "ok": true,
+   "detail": "rel=1.770e-10 (h=1e-06)"
+  },
+  {
+   "guard": "A61-3 \u9010\u81c2\u5bf9\u9f50\u91cf\u9010\u4f4d\u6838\u9a8c",
+   "ok": true,
+   "detail": "\u51bb\u7ed3\u652f ok\uff1b\u672a\u5bf9\u9f50\u81c2 ok"
+  },
+  {
+   "guard": "A61-4\u2032 \u654f\u611f\u6027\u8d1f\u5bf9\u7167\uff08RAND \u540c\u6b65\u2260\u5f02\u6b65\uff1bZERO/ORTHO \u4e24\u7248\u7686\u51bb\u7ed3\uff09",
+   "ok": true,
+   "detail": "RAND |Wa-Wb|=7.824e-03; ZERO(sync,async)=(0.0e+00,0.0e+00); ORTHO=(0.0e+00,0.0e+00)"
+  },
+  {
+   "guard": "A61-5 \u7b97\u4f8b\u56de\u5f52 \u03c4(\u03c0/2)=7\u00b11, \u03c4(1e-4)=357\u00b15%",
+   "ok": true,
+   "detail": "\u03c4(\u03c0/2)=7 \u03c4(1e-4)=357"
+  },
+  {
+   "guard": "A61-6 \u5168\u77e9\u9635\u5bf9\u7167 6\u00b11 \u6b65",
+   "ok": true,
+   "detail": "\u03c4_full=6"
+  },
+  {
+   "guard": "A61-7 \u5220\u5931\u8bed\u4e49\uff08Nmax=100 \u21d2 CENSORED\uff09",
+   "ok": true,
+   "detail": "censored=True tau=None"
+  },
+  {
+   "guard": "A61-8 \u786e\u5b9a\u6027\uff08\u4e24\u6b21\u9010\u4f4d\u76f8\u540c\uff09",
+   "ok": true,
+   "detail": "[357, 193, 65] vs [357, 193, 65]"
+  }
+ ],
+ "n_pass": 8,
+ "n": 8
+}

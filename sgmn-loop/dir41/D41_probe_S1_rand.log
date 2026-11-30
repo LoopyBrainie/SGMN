@@ -1,0 +1,7 @@
+/opt/pytorch/lib64/python3.13/site-packages/torch/cuda/__init__.py:68: FutureWarning: The pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please report this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+/home/ec2-user/sgmn-loop/dir40/R1_task40.py:118: UserWarning: Converting a tensor with requires_grad=True to a scalar may lead to unexpected behavior.
+Consider using tensor.detach() first. (Triggered internally at /__w/pytorch/pytorch/torch/csrc/autograd/generated/python_variable_methods.cpp:820.)
+  q_fp = q_fp + float(q.sum())
+[S1/rand] rand        L=16.934121 (sd 7.7207) cos=-0.0997 |q|=1.8505 m̄=0.5992 Wmax=2.5998
+[S1/rand] 训练 4304s  梯度 {'g1': 13.170277972211958, 'Wo1': 14.470670169756124, 'bo1': 1.8889819339670324} |ΔWq1|=0.000000

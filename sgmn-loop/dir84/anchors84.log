@@ -1,0 +1,27 @@
+/opt/pytorch/lib64/python3.13/site-packages/numpy/linalg/_linalg.py:2792: RuntimeWarning: overflow encountered in dot
+  sqnorm = x.dot(x)
+/home/ec2-user/sgmn-loop/dir72/step72.py:27: RuntimeWarning: overflow encountered in matmul
+  U1 = U1 - eta * (G1 @ V1); V1 = V1 - eta * (G1.T @ U1)
+/home/ec2-user/sgmn-loop/dir72/step72.py:27: RuntimeWarning: invalid value encountered in matmul
+  U1 = U1 - eta * (G1 @ V1); V1 = V1 - eta * (G1.T @ U1)
+/home/ec2-user/sgmn-loop/dir72/step72.py:31: RuntimeWarning: overflow encountered in matmul
+  G2 = (W2 @ C2 - B2) + LAM * W2
+/home/ec2-user/sgmn-loop/dir72/step72.py:32: RuntimeWarning: invalid value encountered in matmul
+  U2 = U2 - eta * (G2 @ V2); V2 = V2 - eta * (G2.T @ U2)
+/home/ec2-user/sgmn-loop/dir72/step72.py:32: RuntimeWarning: overflow encountered in matmul
+  U2 = U2 - eta * (G2 @ V2); V2 = V2 - eta * (G2.T @ U2)
+γ=3    nv0=5.904329 ||W1*||=5.373535 (冻结 5.373535, rel 3.53e-09)
+   eps=0.03  d_abs=0.177130 escaped=False t_nan=None  t_div=None mx_rel=1.032e+00 d_final=8.264e-16  [finite=True t=True]
+   eps=0.1   d_abs=0.590433 escaped=True  t_nan=13    t_div=10   mx_rel=1.759e+147 d_final=inf  [finite=True t=True]
+γ=10   nv0=15.010578 ||W1*||=14.809432 (冻结 14.809432, rel 2.12e-08)
+   eps=0.03  d_abs=0.450317 escaped=False t_nan=None  t_div=None mx_rel=1.090e+00 d_final=3.838e-15  [finite=True t=True]
+   eps=0.1   d_abs=1.501058 escaped=True  t_nan=7     t_div=5    mx_rel=1.141e+42 d_final=inf  [finite=True t=True]
+γ=20   nv0=28.386775 ||W1*||=28.280904 (冻结 28.280904, rel 1.09e-08)
+   eps=0.03  d_abs=0.851603 escaped=True  t_nan=51    t_div=48   mx_rel=1.911e+123 d_final=inf  [finite=True t=True]
+   eps=0.1   d_abs=2.838678 escaped=True  t_nan=5     t_div=2    mx_rel=7.345e+103 d_final=inf  [finite=True t=True]
+γ=30   nv0=41.822445 ||W1*||=41.750654 (冻结 41.750654, rel 1.50e-09)
+   eps=0.03  d_abs=1.254673 escaped=True  t_nan=8     t_div=5    mx_rel=7.502e+69 d_final=inf  [finite=True t=True]
+   eps=0.1   d_abs=4.182244 escaped=True  t_nan=4     t_div=1    mx_rel=1.801e+34 d_final=inf  [finite=True t=True]
+
+一次 2e5 未逃逸运行: 50.02 s  ⇒ 3 方向 × 4 γ × ~8 次二分 ≈ 44.0 min
+allok = True | elapsed 149.6 s

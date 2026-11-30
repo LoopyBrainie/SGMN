@@ -1,0 +1,196 @@
+{
+ "facts": [
+  {
+   "key": "TS9J6",
+   "val": "teal",
+   "sent": "The access code for item TS9J6 is teal.",
+   "prompt": "The access code for item TS9J6 is"
+  },
+  {
+   "key": "DHH3A",
+   "val": "amber",
+   "sent": "The access code for item DHH3A is amber.",
+   "prompt": "The access code for item DHH3A is"
+  },
+  {
+   "key": "N3HCZ",
+   "val": "violet",
+   "sent": "The access code for item N3HCZ is violet.",
+   "prompt": "The access code for item N3HCZ is"
+  },
+  {
+   "key": "FZVYZ",
+   "val": "olive",
+   "sent": "The access code for item FZVYZ is olive.",
+   "prompt": "The access code for item FZVYZ is"
+  },
+  {
+   "key": "MWJPB",
+   "val": "rust",
+   "sent": "The access code for item MWJPB is rust.",
+   "prompt": "The access code for item MWJPB is"
+  },
+  {
+   "key": "8W6XA",
+   "val": "crimson",
+   "sent": "The access code for item 8W6XA is crimson.",
+   "prompt": "The access code for item 8W6XA is"
+  },
+  {
+   "key": "BTKQA",
+   "val": "azure",
+   "sent": "The access code for item BTKQA is azure.",
+   "prompt": "The access code for item BTKQA is"
+  },
+  {
+   "key": "JLLB2",
+   "val": "beige",
+   "sent": "The access code for item JLLB2 is beige.",
+   "prompt": "The access code for item JLLB2 is"
+  },
+  {
+   "key": "WXGLY",
+   "val": "coral",
+   "sent": "The access code for item WXGLY is coral.",
+   "prompt": "The access code for item WXGLY is"
+  },
+  {
+   "key": "49DLA",
+   "val": "ivory",
+   "sent": "The access code for item 49DLA is ivory.",
+   "prompt": "The access code for item 49DLA is"
+  },
+  {
+   "key": "UNNH4",
+   "val": "lemon",
+   "sent": "The access code for item UNNH4 is lemon.",
+   "prompt": "The access code for item UNNH4 is"
+  },
+  {
+   "key": "PSGLD",
+   "val": "peach",
+   "sent": "The access code for item PSGLD is peach.",
+   "prompt": "The access code for item PSGLD is"
+  },
+  {
+   "key": "XNSKK",
+   "val": "plum",
+   "sent": "The access code for item XNSKK is plum.",
+   "prompt": "The access code for item XNSKK is"
+  },
+  {
+   "key": "TERVU",
+   "val": "rose",
+   "sent": "The access code for item TERVU is rose.",
+   "prompt": "The access code for item TERVU is"
+  },
+  {
+   "key": "V5WAN",
+   "val": "ruby",
+   "sent": "The access code for item V5WAN is ruby.",
+   "prompt": "The access code for item V5WAN is"
+  },
+  {
+   "key": "Y3ALX",
+   "val": "tan",
+   "sent": "The access code for item Y3ALX is tan.",
+   "prompt": "The access code for item Y3ALX is"
+  },
+  {
+   "key": "DSH9T",
+   "val": "teal",
+   "sent": "The access code for item DSH9T is teal.",
+   "prompt": "The access code for item DSH9T is"
+  },
+  {
+   "key": "KUWE6",
+   "val": "amber",
+   "sent": "The access code for item KUWE6 is amber.",
+   "prompt": "The access code for item KUWE6 is"
+  },
+  {
+   "key": "HUYNV",
+   "val": "violet",
+   "sent": "The access code for item HUYNV is violet.",
+   "prompt": "The access code for item HUYNV is"
+  },
+  {
+   "key": "MFPKV",
+   "val": "olive",
+   "sent": "The access code for item MFPKV is olive.",
+   "prompt": "The access code for item MFPKV is"
+  },
+  {
+   "key": "G9URD",
+   "val": "rust",
+   "sent": "The access code for item G9URD is rust.",
+   "prompt": "The access code for item G9URD is"
+  },
+  {
+   "key": "J25UH",
+   "val": "crimson",
+   "sent": "The access code for item J25UH is crimson.",
+   "prompt": "The access code for item J25UH is"
+  },
+  {
+   "key": "SEPFS",
+   "val": "azure",
+   "sent": "The access code for item SEPFS is azure.",
+   "prompt": "The access code for item SEPFS is"
+  },
+  {
+   "key": "RTTTR",
+   "val": "beige",
+   "sent": "The access code for item RTTTR is beige.",
+   "prompt": "The access code for item RTTTR is"
+  },
+  {
+   "key": "Q487S",
+   "val": "coral",
+   "sent": "The access code for item Q487S is coral.",
+   "prompt": "The access code for item Q487S is"
+  },
+  {
+   "key": "FZG2Y",
+   "val": "ivory",
+   "sent": "The access code for item FZG2Y is ivory.",
+   "prompt": "The access code for item FZG2Y is"
+  },
+  {
+   "key": "M8J96",
+   "val": "lemon",
+   "sent": "The access code for item M8J96 is lemon.",
+   "prompt": "The access code for item M8J96 is"
+  },
+  {
+   "key": "A8JG8",
+   "val": "peach",
+   "sent": "The access code for item A8JG8 is peach.",
+   "prompt": "The access code for item A8JG8 is"
+  },
+  {
+   "key": "Z93Q4",
+   "val": "plum",
+   "sent": "The access code for item Z93Q4 is plum.",
+   "prompt": "The access code for item Z93Q4 is"
+  },
+  {
+   "key": "9WK3Z",
+   "val": "rose",
+   "sent": "The access code for item 9WK3Z is rose.",
+   "prompt": "The access code for item 9WK3Z is"
+  },
+  {
+   "key": "YF3SN",
+   "val": "ruby",
+   "sent": "The access code for item YF3SN is ruby.",
+   "prompt": "The access code for item YF3SN is"
+  },
+  {
+   "key": "M8XPD",
+   "val": "tan",
+   "sent": "The access code for item M8XPD is tan.",
+   "prompt": "The access code for item M8XPD is"
+  }
+ ]
+}

@@ -1,0 +1,18 @@
+{
+ "phase": "probe55f",
+ "seeds": 24,
+ "reps": 8,
+ "secs": 5.512962818145752,
+ "A1_mean_of_8": {
+  "M8_mean": -0.07698479883119366,
+  "M8_sd": 0.42593481914943426,
+  "M8_3se_at_96": 0.1304153713250934,
+  "powered_0.20": true
+ },
+ "A2_relative": {
+  "Mrel_mean": 0.0,
+  "Mrel_sd": 0.0,
+  "Mrel_3se_at_96": 0.0
+ },
+ "mean_drop_per_write": 0.5683500596453447
+}

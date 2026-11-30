@@ -1,0 +1,26 @@
+/opt/pytorch/lib64/python3.13/site-packages/torch/cuda/__init__.py:68: FutureWarning: The pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please report this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+=== Stage A（A26H-1 … A26H-12） ===
+  [PASS] A26H-1  装置 md5 == 1a242d02c530307f6c76646ca13469ef
+  [PASS] A26H-2  12 个复用对象的来源模块逐项核对：{'R1_gating': ('build_stream', 'drive', 'make_core', 'metrics_plas', 'stream_idx'), 'R1_gating2': ('keep_positions', 'item_counts'), 'R1_gating3': ('ret_jitter', 'ret_jitter_bruteforce'), 'R1_gating5': ('calibrate_w', 'theta_of'), 'R1_gating6': ('_pos_idxs',), 'R1_gating7': ('round_quota', 'build_keep', 'realized_profile', 'even_counts')}
+  [标定] r= 8 ρ=0.4 cosθ_w=0.9 c_τ=+0.0927 跳过率 0.400 gap +0.0819 重复占比 0.984 OK
+  [标定] r= 8 ρ=0.4 cosθ_w=0.9 c_τ=+0.1017 跳过率 0.400 gap +0.0840 重复占比 1.000 OK
+  [标定] r= 8 ρ=0.4 cosθ_w=0.9 c_τ=+0.0980 跳过率 0.400 gap +0.0874 重复占比 0.991 OK
+  [标定] r= 8 ρ=0.4 cosθ_w=0.9 c_τ=+0.1013 跳过率 0.400 gap +0.0884 重复占比 0.986 OK
+  [标定] r= 8 ρ=0.4 cosθ_w=0.9 c_τ=+0.0950 跳过率 0.400 gap +0.0937 重复占比 0.984 OK
+  [PASS] A26H-3  标定后模块全局复位：R1_gating5.N_DIST == 35 ? True；c_tau 逐 N = [(10, 0.0927), (20, 0.1017), (35, 0.098), (45, 0.1013), (60, 0.095)]
+  [PASS] A26H-8  五个 N 上 skip_rate=0.400±0.05、gap≥0.05、重复占比≥0.85、gate_ok：N10:0.400/+0.082/0.984 N20:0.400/+0.084/1.000 N35:0.400/+0.087/0.991 N45:0.400/+0.088/0.986 N60:0.400/+0.094/0.984
+  [PASS] A26H-4.N10  N=10 seed=20261028: Σ发放 113/113 == k_B 113 == Σq_i 113；逐条目配额逐位 True
+  [PASS] A26H-5.N10  N=10: |keep_F| 113 == |keep_K| 113；剖面 F[3.7, 3.4, 2.9, 1.3] K[1.3, 2.9, 3.4, 3.7] 严格镜像
+  [PASS] A26H-4.N60  N=60 seed=20261028: Σ发放 569/569 == k_B 569 == Σq_i 569；逐条目配额逐位 True
+  [PASS] A26H-5.N60  N=60: |keep_F| 569 == |keep_K| 569；剖面 F[3.38, 3.08, 2.05, 0.97] K[0.97, 2.05, 3.08, 3.38] 严格镜像
+  [FAIL] A26H-7  抽样 N=10/60 的 q̄ = [11.3, 9.483]；N=35 的 q̄ = 372/35 = 10.629（D-39 实测 k_B=372）
+  [PASS] A26H-6  N=35 seed=20261028：六臂 × {ho4_mean,ho4_maj,ho8_mean,clean} = 24 个值对 D-39 逐位相等
+  [PASS] A26H-9  ρ_stab=0.4975>0；零发放臂 0 次、‖ΔW‖=0
+  [FAIL] A26H-10  r_q=4→mean 0.2643/maj 0.2286(need 3)；r_q=8→mean 0.3000/maj 0.2571(need 5)
+  [PASS] A26H-11  N=35 seed=20261028 六臂读后 W 逐位不变 = True
+  [PASS] A26H-12  五个 N 均成功建流且 N≤d=896；N=60 的 item_counts 长度 60
+
+✗ Stage A 有 FAIL（12/14）
+
+→ /home/ec2-user/sgmn-loop/dir26h/out/DIR26Hr10_stageA.json  (234.5s)

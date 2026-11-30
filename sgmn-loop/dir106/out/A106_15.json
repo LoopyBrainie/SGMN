@@ -1,0 +1,31 @@
+{
+ "A106-15": "PASS",
+ "target": "main_16_0_20261028",
+ "card_old": "DIR-106 rev 1.2",
+ "card_new": "DIR-106 rev 1.3",
+ "old": {
+  "acc_train": 0.9375,
+  "acc_held": 0.0625,
+  "W_drift": 0.0,
+  "key_maxcos": 1.9925646483898163e-06,
+  "violations": 0,
+  "n_held": 16,
+  "acc_item_train": 0.9583333333333334,
+  "acc_item_held": 0.0625,
+  "margin_train": 6.4314020833333325,
+  "margin_held": -5.3706
+ },
+ "new": {
+  "acc_train": 0.9375,
+  "acc_held": 0.0625,
+  "W_drift": 0.0,
+  "key_maxcos": 1.9925646483898163e-06,
+  "violations": 0,
+  "n_held": 16,
+  "acc_item_train": 0.9583333333333334,
+  "acc_item_held": 0.0625,
+  "margin_train": 6.4314020833333325,
+  "margin_held": -5.3706
+ },
+ "mismatches": []
+}

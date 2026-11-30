@@ -1,0 +1,76 @@
+{
+ "A60-1": {
+  "files": {
+   "dir31/R1_grad.py": {
+    "want": "8fa40f708600bec7e6c484727d2180c7",
+    "got": "8fa40f708600bec7e6c484727d2180c7",
+    "pass": true
+   },
+   "dir33/R1_task33.py": {
+    "want": "96ef89e87ec61556b52e0e464850087e",
+    "got": "96ef89e87ec61556b52e0e464850087e",
+    "pass": true
+   },
+   "dir37/R1_task37.py": {
+    "want": "9236ac0490be9c413f1e8af163289207",
+    "got": "9236ac0490be9c413f1e8af163289207",
+    "pass": true
+   },
+   "dir40/R1_task40.py": {
+    "want": "baab3566891591944efb60a5b6dc9623",
+    "got": "baab3566891591944efb60a5b6dc9623",
+    "pass": true
+   },
+   "dir48/R1_task48.py": {
+    "want": "bb6154687a48d4ea33f0ebd9bc0cb393",
+    "got": "bb6154687a48d4ea33f0ebd9bc0cb393",
+    "pass": true
+   }
+  },
+  "pass": true
+ },
+ "A60-2": {
+  "shas": {
+   "RAND": "21c10ddfbcff0d11",
+   "ORTH": "2a6781d20d8422e1",
+   "RANK2": "ce05b4233f57e57e",
+   "SCALE2": "856b7e9ab2504aa3"
+  },
+  "n_distinct": 4,
+  "pass": true
+ },
+ "A60-3": {
+  "gram_offdiag_max": 2.220446049250313e-16,
+  "row_norm_mean": 0.6999261760808133,
+  "pass": true
+ },
+ "A60-4": {
+  "rank_rand": 4,
+  "rank_rank2": 2,
+  "pass": true
+ },
+ "A60-5": {
+  "max_abs_scale2_minus_2rand": 0.0,
+  "pass": true
+ },
+ "A60-6": {
+  "note": "两格共用同一 tensor（PV_SEED 单一来源）",
+  "pass": true
+ },
+ "A60-7": {
+  "L_off": [
+   38.233244328495445,
+   38.233244328495445
+  ],
+  "L_on": [
+   43.421556409778866,
+   43.741427185415226
+  ],
+  "pass": true
+ },
+ "A60-8": {
+  "overlap": 0,
+  "pass": true
+ },
+ "all_pass": true
+}

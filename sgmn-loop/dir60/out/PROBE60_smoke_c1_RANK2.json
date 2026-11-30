@@ -1,0 +1,9 @@
+{
+ "smoke": true,
+ "arm": "RANK2",
+ "mean_L": 43.60219801208326,
+ "n_eval": 5,
+ "steps": 4,
+ "n_train": 3,
+ "probe_md5": "4ecdb04bca2f83c486ebac69dd9adbf5"
+}

@@ -1,0 +1,14 @@
+/opt/pytorch/lib64/python3.13/site-packages/torch/cuda/__init__.py:68: FutureWarning: The pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please report this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+  [标定] r= 8 ρ=0.4 cosθ_w=0.9 c_τ=+0.0950 跳过率 0.400 gap +0.0937 重复占比 0.984 OK
+  [标定] r= 8 ρ=0.4 cosθ_w=0.9 c_τ=+0.0950 跳过率 0.400 gap +0.0937 重复占比 0.984 OK
+  [标定] r= 8 ρ=0.4 cosθ_w=0.9 c_τ=+0.0950 跳过率 0.400 gap +0.0937 重复占比 0.984 OK
+  [标定] r= 8 ρ=0.4 cosθ_w=0.9 c_τ=+0.0950 跳过率 0.400 gap +0.0937 重复占比 0.984 OK
+n = 2 seeds = [20261028, 20261104]
+★ 复现校验：max|重算μ − 落盘μ| = 0.010793002415448429
+per-round Δμ_t (φ0.9 − φ0)，ΔG_t = Δμ_K,t − Δμ_F,t：
+  t=0:  ΔF=-0.017459  ΔK=-0.009952  ΔG_t=+0.007507
+  t=1:  ΔF=-0.014419  ΔK=-0.016433  ΔG_t=-0.002014
+  t=2:  ΔF=-0.000415  ΔK=+0.000827  ΔG_t=+0.001242
+  t=3:  ΔF=-0.015275  ΔK=-0.019259  ΔG_t=-0.003984
+WROTE dir26s/out/DIR26T_probe_perround.json

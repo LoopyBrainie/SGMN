@@ -1,0 +1,18 @@
+/home/ec2-user/sgmn-loop/dir72/step72.py:32: RuntimeWarning: overflow encountered in matmul
+  U2 = U2 - eta * (G2 @ V2); V2 = V2 - eta * (G2.T @ U2)
+/home/ec2-user/sgmn-loop/dir72/step72.py:32: RuntimeWarning: invalid value encountered in matmul
+  U2 = U2 - eta * (G2 @ V2); V2 = V2 - eta * (G2.T @ U2)
+/home/ec2-user/sgmn-loop/dir72/step72.py:27: RuntimeWarning: overflow encountered in matmul
+  U1 = U1 - eta * (G1 @ V1); V1 = V1 - eta * (G1.T @ U1)
+  A1  PASS {'d_final': [8.264377328594628e-16, 3.718377642975078e-15, 3.517425895998096e-15, 2.008209091659879e-14], 'N': 2000}
+  A2  PASS {'rel': [0.0, 0.0, 0.0, 0.0]}
+  A3  PASS {'n': 8, 't_nan': [None, 13, None, 7, 51, 5, 8, 4], 'escaped': [False, True, False, True, True, True, True, True]}
+  A6  PASS {'max_mx_rel_unstuck': 1.0896988017310416, 'min_mx_rel_escaped': 1.8005603082841638e+34}
+  A4  PASS {'R': 0.5033984375, 'bracket': [0.49953125, 0.507265625], 'evals': 11, 'bound_hit': None}
+  A5  PASS {'hi': 'hi', 'lo': 'lo'}
+  A7  PASS {}
+  A8  PASS {'norms': [0.9999999999999999, 1.0, 1.0], 'abs_cos': [0.062498227871349246, 0.015096242043436181, 0.10434334651282212]}
+  A9  PASS {'R': 0.6619531249999999, 'bracket': [0.65421875, 0.6696875], 'evals': 10, 'mono_ok': True, 'bound_hit': None}
+
+Stage A allok = True | elapsed 191.5 s
+A9 单元（并入正式轮）: R=0.661953 bracket=[0.65421875, 0.6696875]

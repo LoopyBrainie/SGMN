@@ -1,0 +1,86 @@
+    D γ=3    1.00·η_th  max‖W‖/‖W*‖=    1.01  t_div=None    μ_tail=2.885e-21  nan=False (46s)
+/opt/pytorch/lib64/python3.13/site-packages/numpy/linalg/_linalg.py:2792: RuntimeWarning: overflow encountered in dot
+  sqnorm = x.dot(x)
+/mnt/sgmn/home/ec2-user/sgmn-loop/dir83/probe83_pre2.py:65: RuntimeWarning: overflow encountered in matmul
+  w1 = float(np.linalg.norm(U1 @ V1.T)); w2 = float(np.linalg.norm(U2 @ V2.T))
+/home/ec2-user/sgmn-loop/dir72/step72.py:17: RuntimeWarning: overflow encountered in matmul
+  W1 = U1 @ V1.T; W2 = U2 @ V2.T
+/home/ec2-user/sgmn-loop/dir72/step72.py:27: RuntimeWarning: invalid value encountered in matmul
+  U1 = U1 - eta * (G1 @ V1); V1 = V1 - eta * (G1.T @ U1)
+/opt/pytorch/lib64/python3.13/site-packages/numpy/_core/numeric.py:995: RuntimeWarning: overflow encountered in multiply
+  return multiply(a.ravel()[:, newaxis], b.ravel()[newaxis, :], out)
+/home/ec2-user/sgmn-loop/dir72/step72.py:31: RuntimeWarning: invalid value encountered in matmul
+  G2 = (W2 @ C2 - B2) + LAM * W2
+/home/ec2-user/sgmn-loop/dir72/step72.py:32: RuntimeWarning: invalid value encountered in matmul
+  U2 = U2 - eta * (G2 @ V2); V2 = V2 - eta * (G2.T @ U2)
+    D γ=3    1.25·η_th  max‖W‖/‖W*‖=     inf  t_div=87      μ_tail=None       nan=True (0s)
+/home/ec2-user/sgmn-loop/dir72/step72.py:27: RuntimeWarning: overflow encountered in matmul
+  U1 = U1 - eta * (G1 @ V1); V1 = V1 - eta * (G1.T @ U1)
+/home/ec2-user/sgmn-loop/dir72/step72.py:31: RuntimeWarning: overflow encountered in matmul
+  G2 = (W2 @ C2 - B2) + LAM * W2
+/home/ec2-user/sgmn-loop/dir72/step72.py:26: RuntimeWarning: invalid value encountered in matmul
+  G1 = (W1 @ C1 - B1) + LAM * W1
+/home/ec2-user/sgmn-loop/dir72/step72.py:28: RuntimeWarning: invalid value encountered in matmul
+  k2 = [W1 @ k for k in kin]
+    D γ=3    1.50·η_th  max‖W‖/‖W*‖=     inf  t_div=69      μ_tail=None       nan=True (0s)
+/home/ec2-user/sgmn-loop/dir72/step72.py:32: RuntimeWarning: overflow encountered in matmul
+  U2 = U2 - eta * (G2 @ V2); V2 = V2 - eta * (G2.T @ U2)
+    D γ=3    2.00·η_th  max‖W‖/‖W*‖=     inf  t_div=50      μ_tail=None       nan=True (0s)
+/home/ec2-user/sgmn-loop/dir72/step72.py:31: RuntimeWarning: invalid value encountered in subtract
+  G2 = (W2 @ C2 - B2) + LAM * W2
+    D γ=10   1.00·η_th  max‖W‖/‖W*‖=     inf  t_div=1144    μ_tail=None       nan=True (0s)
+    D γ=10   1.25·η_th  max‖W‖/‖W*‖=     inf  t_div=494     μ_tail=None       nan=True (0s)
+    D γ=10   1.50·η_th  max‖W‖/‖W*‖=     inf  t_div=398     μ_tail=None       nan=True (0s)
+    D γ=10   2.00·η_th  max‖W‖/‖W*‖=6702775601161083933939798948082753188486937827206254152994808614143440341961909951357482595117001050200682910130896896.00  t_div=293     μ_tail=None       nan=True (0s)
+    D γ=20   1.00·η_th  max‖W‖/‖W*‖=     inf  t_div=4049    μ_tail=None       nan=True (1s)
+    D γ=20   1.25·η_th  max‖W‖/‖W*‖=     inf  t_div=1375    μ_tail=None       nan=True (0s)
+    D γ=20   1.50·η_th  max‖W‖/‖W*‖=58371669318804200403711318028624920268472561400579876598459224817169640088849823898781506327124907392304328447003309047507389477254332416.00  t_div=1125    μ_tail=None       nan=True (0s)
+    D γ=20   2.00·η_th  max‖W‖/‖W*‖=     inf  t_div=835     μ_tail=None       nan=True (0s)
+    D γ=30   1.00·η_th  max‖W‖/‖W*‖=    1.18  t_div=None    μ_tail=-4.791e-09 nan=False (46s)
+    D γ=30   1.25·η_th  max‖W‖/‖W*‖=     inf  t_div=2322    μ_tail=None       nan=True (1s)
+    D γ=30   1.50·η_th  max‖W‖/‖W*‖=     inf  t_div=1914    μ_tail=None       nan=True (0s)
+    D γ=30   2.00·η_th  max‖W‖/‖W*‖=     inf  t_div=1425    μ_tail=None       nan=True (0s)
+    E γ=3    ε=0e+00   max‖W‖/‖W*‖=2710627193230963637685474570157603166851066628411197912290164736.000  t_div=121     nan=True
+    E γ=3    ε=1e-08   max‖W‖/‖W*‖=   1.002  t_div=60      nan=True
+    E γ=3    ε=1e-04   max‖W‖/‖W*‖=   1.054  t_div=30      nan=True
+    E γ=3    ε=1e-02   max‖W‖/‖W*‖=   0.000  t_div=15      nan=True
+    E γ=3    ε=1e+00   max‖W‖/‖W*‖=   0.000  t_div=4       nan=True
+    E γ=10   ε=0e+00   max‖W‖/‖W*‖=   1.000  t_div=None    nan=False
+    E γ=10   ε=1e-08   max‖W‖/‖W*‖=   1.035  t_div=3135    nan=True
+    E γ=10   ε=1e-04   max‖W‖/‖W*‖=   1.045  t_div=831     nan=True
+    E γ=10   ε=1e-02   max‖W‖/‖W*‖=   1.057  t_div=37      nan=True
+    E γ=10   ε=1e+00   max‖W‖/‖W*‖=   0.000  t_div=4       nan=True
+    E γ=20   ε=0e+00   max‖W‖/‖W*‖=   1.000  t_div=None    nan=False
+    E γ=20   ε=1e-08   max‖W‖/‖W*‖=   1.000  t_div=None    nan=False
+    E γ=20   ε=1e-04   max‖W‖/‖W*‖=   1.000  t_div=None    nan=False
+    E γ=20   ε=1e-02   max‖W‖/‖W*‖=   1.001  t_div=None    nan=False
+    E γ=20   ε=1e+00   max‖W‖/‖W*‖=   0.000  t_div=4       nan=True
+    E γ=30   ε=0e+00   max‖W‖/‖W*‖=   1.000  t_div=None    nan=False
+    E γ=30   ε=1e-08   max‖W‖/‖W*‖=   1.000  t_div=None    nan=False
+    E γ=30   ε=1e-04   max‖W‖/‖W*‖=   1.000  t_div=None    nan=False
+    E γ=30   ε=1e-02   max‖W‖/‖W*‖=   1.003  t_div=None    nan=False
+    E γ=30   ε=1e+00   max‖W‖/‖W*‖=   0.000  t_div=3       nan=True
+    F γ=3    eta_th    Λ=1.3925 peak_t=1      Λ(2k)=1.000 Λ(5k)=1.000
+/mnt/sgmn/home/ec2-user/sgmn-loop/dir83/probe83_pre2.py:120: RuntimeWarning: overflow encountered in matmul
+  M = J @ M
+ ** On entry to DLASCL parameter number  4 had an illegal value
+ ** On entry to DLASCL parameter number  5 had an illegal value
+/mnt/sgmn/home/ec2-user/sgmn-loop/dir83/probe83_pre2.py:120: RuntimeWarning: invalid value encountered in matmul
+  M = J @ M
+Traceback (most recent call last):
+  File "/mnt/sgmn/home/ec2-user/sgmn-loop/dir83/probe83_pre2.py", line 135, in <module>
+    sup, bt, mk = supT(J, 20000)
+                  ~~~~^^^^^^^^^^
+  File "/mnt/sgmn/home/ec2-user/sgmn-loop/dir83/probe83_pre2.py", line 121, in supT
+    s = float(np.linalg.norm(M, 2))
+              ~~~~~~~~~~~~~~^^^^^^
+  File "/opt/pytorch/lib64/python3.13/site-packages/numpy/linalg/_linalg.py", line 2847, in norm
+    ret = _multi_svd_norm(x, row_axis, col_axis, amax, 0)
+  File "/opt/pytorch/lib64/python3.13/site-packages/numpy/linalg/_linalg.py", line 2615, in _multi_svd_norm
+    result = op(svd(y, compute_uv=False), axis=-1, initial=initial)
+                ~~~^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/pytorch/lib64/python3.13/site-packages/numpy/linalg/_linalg.py", line 1872, in svd
+    s = _umath_linalg.svd(a, signature=signature)
+  File "/opt/pytorch/lib64/python3.13/site-packages/numpy/linalg/_linalg.py", line 172, in _raise_linalgerror_svd_nonconvergence
+    raise LinAlgError("SVD did not converge")
+numpy.linalg.LinAlgError: SVD did not converge

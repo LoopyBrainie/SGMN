@@ -1,0 +1,3 @@
+  return [float((W @ k - vP).norm()) for k in ks]
+[m1] n=96  seeds 59000..59095
+  E_null 中位 1.0084 · E 中位 0.5769 · S 逐位置 ['0.3998']

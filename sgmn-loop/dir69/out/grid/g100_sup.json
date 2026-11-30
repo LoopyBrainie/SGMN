@@ -1,0 +1,35 @@
+{
+ "gamma": 100.0,
+ "seed": 20261118,
+ "N": 200000,
+ "c": 6.0,
+ "a": 0.1,
+ "cells": {
+  "1e-04": {
+   "div": true,
+   "steps": 4300,
+   "u1": null
+  },
+  "3e-04": {
+   "div": true,
+   "steps": 1425,
+   "u1": null
+  },
+  "1e-03": {
+   "div": true,
+   "steps": 425,
+   "u1": -1.0435692539678328e+20
+  },
+  "3e-03": {
+   "div": true,
+   "steps": 150,
+   "u1": null
+  },
+  "1e-02": {
+   "div": true,
+   "steps": 50,
+   "u1": null
+  }
+ },
+ "note": "\u8865\u5145\u63a2\u9488\uff08\u672a\u9884\u6ce8\u518c\uff09"
+}

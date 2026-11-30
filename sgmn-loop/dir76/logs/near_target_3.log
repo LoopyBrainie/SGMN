@@ -1,0 +1,27 @@
+REP target γ=3 bal  U1=U2^T=√u1*E, V=同  u1*=3.799663051 u2*=0.996548734  ‖W1‖=5.373535e+00 ‖Δ‖=1.0e-03
+/home/ec2-user/sgmn-loop/dir72/step72.py:27: RuntimeWarning: overflow encountered in matmul
+  U1 = U1 - eta * (G1 @ V1); V1 = V1 - eta * (G1.T @ U1)
+/home/ec2-user/sgmn-loop/dir72/step72.py:32: RuntimeWarning: overflow encountered in matmul
+  U2 = U2 - eta * (G2 @ V2); V2 = V2 - eta * (G2.T @ U2)
+/home/ec2-user/sgmn-loop/dir72/step72.py:32: RuntimeWarning: invalid value encountered in matmul
+  U2 = U2 - eta * (G2 @ V2); V2 = V2 - eta * (G2.T @ U2)
+/home/ec2-user/sgmn-loop/dir72/step72.py:26: RuntimeWarning: invalid value encountered in matmul
+  G1 = (W1 @ C1 - B1) + LAM * W1
+/home/ec2-user/sgmn-loop/dir72/step72.py:28: RuntimeWarning: invalid value encountered in matmul
+  k2 = [W1 @ k for k in kin]
+/home/ec2-user/sgmn-loop/dir72/step72.py:31: RuntimeWarning: invalid value encountered in matmul
+  G2 = (W2 @ C2 - B2) + LAM * W2
+  [near target γ=3] 端检 lo=0.0525103 div=False / hi=0.111584 div=True
+/home/ec2-user/sgmn-loop/dir72/step72.py:17: RuntimeWarning: overflow encountered in matmul
+  W1 = U1 @ V1.T; W2 = U2 @ V2.T
+   试 η=0.0765463 div=True
+   试 η=0.0633993 div=False
+/home/ec2-user/sgmn-loop/dir72/step72.py:31: RuntimeWarning: overflow encountered in matmul
+  G2 = (W2 @ C2 - B2) + LAM * W2
+/home/ec2-user/sgmn-loop/dir72/step72.py:17: RuntimeWarning: invalid value encountered in matmul
+  W1 = U1 @ V1.T; W2 = U2 @ V2.T
+   试 η=0.0696633 div=True
+   试 η=0.0664576 div=False
+   试 η=0.0680416 div=False
+   试 η=0.0688477 div=False
+DONE target γ=3   bal：η_th=6.925430e-02（ρ=1.0551，括号 [1.0489, 1.0613]·η*_lin）n_eval=8 ok=True note=-

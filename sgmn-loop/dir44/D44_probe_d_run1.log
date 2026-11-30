@@ -1,0 +1,29 @@
+/opt/pytorch/lib64/python3.13/site-packages/torch/cuda/__init__.py:68: FutureWarning: The pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please report this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+/home/ec2-user/sgmn-loop/dir44/probe44.py:112: UserWarning: Converting a tensor with requires_grad=True to a scalar may lead to unexpected behavior.
+Consider using tensor.detach() first. (Triggered internally at /__w/pytorch/pytorch/torch/csrc/autograd/generated/python_variable_methods.cpp:820.)
+  q_fp = q_fp + float(q.sum())
+WROTE /home/ec2-user/sgmn-loop/dir44/out/DIR44_probe_d.json
+
+== device（值来源 = 装置 h_pre（与 c 耦合））==
+  addr_gap(初值)   = -1.00437  (sd 3.49383, n=12)  正号 8/12
+  bypass(初值)     = -0.22979  (sd 1.64714, n=12)  正号 3/12
+  ρ(初值)          = +0.06510  (sd 0.40688, n=12)  正号 9/12
+  ρ(K=60)        = +0.04695  (sd 0.50481, n=12)  正号 6/12
+  ρ(250)         = -0.27181  (sd 0.40629, n=12)  正号 3/12
+  L 初值 33.1550 → K 步 0.8418 → 250 步 0.0580
+
+== codebook（值来源 = 离线码本（与 c 解耦））==
+  addr_gap(初值)   = +1.42960  (sd 8.45254, n=12)  正号 6/12
+  bypass(初值)     = +0.34041  (sd 3.62083, n=12)  正号 5/12
+  ρ(初值)          = +0.09328  (sd 0.60116, n=12)  正号 7/12
+  ρ(K=60)        = +0.36663  (sd 0.53258, n=12)  正号 9/12
+  ρ(250)         = +0.29316  (sd 0.47856, n=12)  正号 8/12
+  L 初值 33.7252 → K 步 15.0061 → 250 步 13.7610
+
+== direct 臂 ==
+  {'seed': 20284511, 'direct_cos_mean': 0.995778, 'direct_cos_min': 0.992377, 'direct_cos_max': 0.999664, 'direct_Wdist_Pk1': 4.361919}
+  {'seed': 20284512, 'direct_cos_mean': 0.997762, 'direct_cos_min': 0.995215, 'direct_cos_max': 0.999991, 'direct_Wdist_Pk1': 5.153755}
+  {'seed': 20284513, 'direct_cos_mean': 0.999199, 'direct_cos_min': 0.998499, 'direct_cos_max': 1.0, 'direct_Wdist_Pk1': 4.935684}
+
+墙钟 341.5 s

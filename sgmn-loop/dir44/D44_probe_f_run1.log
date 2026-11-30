@@ -1,0 +1,40 @@
+/opt/pytorch/lib64/python3.13/site-packages/torch/cuda/__init__.py:68: FutureWarning: The pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please report this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+/mnt/sgmn/home/ec2-user/sgmn-loop/dir44/probe44f.py:200: UserWarning: Converting a tensor with requires_grad=True to a scalar may lead to unexpected behavior.
+Consider using tensor.detach() first. (Triggered internally at /__w/pytorch/pytorch/torch/csrc/autograd/generated/python_variable_methods.cpp:820.)
+  Lr = float(rollout_f(PE.mk_e(sd, phi, True), N_REP, sd, phi))
+
+===== A_MODE=period2  Q_OFF=0 =====
+  ρ_prev(250)          = -0.08937  (sd 0.4183, se 0.1208, n=12)   3se=0.3623  正号 6/12
+  ρ_cur(250) [对照]      = -0.08937  (sd 0.4183, se 0.1208, n=12)   3se=0.3623  正号 6/12
+  ρ_prev(初值)           = +0.04346  (sd 0.2044, se 0.0590, n=12)   3se=0.1771  正号 8/12
+  addr_gap_prev(250)   = +0.24974  (sd 2.1973, se 0.6343, n=12)   3se=1.9029  正号 5/12
+  bypass_gap(250)      = -3.46720  (sd 3.3973, se 0.9807, n=12)  ★3se=2.9422  正号 0/12
+  L: 初值 23.6107 → 250 步 0.0113 ‖g_task‖ 250 步 0.0130
+
+===== A_MODE=period2  Q_OFF=1 =====
+  ρ_prev(250)          = +0.04037  (sd 0.3639, se 0.1051, n=12)   3se=0.3152  正号 7/12
+  ρ_cur(250) [对照]      = +0.04037  (sd 0.3639, se 0.1051, n=12)   3se=0.3152  正号 7/12
+  ρ_prev(初值)           = +0.07826  (sd 0.1826, se 0.0527, n=12)   3se=0.1581  正号 6/12
+  addr_gap_prev(250)   = -0.23212  (sd 2.4727, se 0.7138, n=12)   3se=2.1414  正号 6/12
+  bypass_gap(250)      = -2.70504  (sd 3.8256, se 1.1044, n=12)   3se=3.3131  正号 0/12
+  L: 初值 24.4831 → 250 步 0.0054 ‖g_task‖ 250 步 0.0031
+
+===== A_MODE=perstep  Q_OFF=0 =====
+  ρ_prev(250)          = -0.03219  (sd 0.1770, se 0.0511, n=12)   3se=0.1533  正号 7/12
+  ρ_cur(250) [对照]      = -0.03219  (sd 0.1770, se 0.0511, n=12)   3se=0.1533  正号 7/12
+  ρ_prev(初值)           = +0.02429  (sd 0.0916, se 0.0264, n=12)   3se=0.0793  正号 7/12
+  addr_gap_prev(250)   = +1.30831  (sd 5.7529, se 1.6607, n=12)   3se=4.9822  正号 7/12
+  bypass_gap(250)      = -14.29789  (sd 5.3062, se 1.5318, n=12)  ★3se=4.5953  正号 0/12
+  L: 初值 28.8403 → 250 步 0.2344 ‖g_task‖ 250 步 0.0161
+
+===== A_MODE=perstep  Q_OFF=1 =====
+  ρ_prev(250)          = -0.01845  (sd 0.0973, se 0.0281, n=12)   3se=0.0842  正号 5/12
+  ρ_cur(250) [对照]      = -0.01845  (sd 0.0973, se 0.0281, n=12)   3se=0.0842  正号 5/12
+  ρ_prev(初值)           = +0.00920  (sd 0.1653, se 0.0477, n=12)   3se=0.1432  正号 7/12
+  addr_gap_prev(250)   = +0.23799  (sd 3.2073, se 0.9259, n=12)   3se=2.7776  正号 6/12
+  bypass_gap(250)      = -13.09083  (sd 8.5180, se 2.4589, n=12)  ★3se=7.3768  正号 0/12
+  L: 初值 28.5837 → 250 步 0.1377 ‖g_task‖ 250 步 0.0108
+
+WROTE /home/ec2-user/sgmn-loop/dir44/out/DIR44_probe_f.json 
+墙钟 577.7 s

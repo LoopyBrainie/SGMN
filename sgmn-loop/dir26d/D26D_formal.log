@@ -1,0 +1,30 @@
+/opt/pytorch/lib64/python3.13/site-packages/torch/cuda/__init__.py:68: FutureWarning: The pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please report this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+  [标定] r= 8 ρ=0.4 R_w=4 c_τ=+0.0980 跳过率 0.400 gap +0.0874 重复占比 0.991 OK
+  [标定] r=12 ρ=0.4 R_w=4 c_τ=+0.1206 跳过率 0.400 gap +0.0993 重复占比 0.996 OK
+  [标定] r= 8 ρ=0.4 R_w=2 c_τ=+0.0539 跳过率 0.400 gap +0.0579 重复占比 0.723 ★GATE-DEGENERATE
+  [标定] r=12 ρ=0.4 R_w=2 c_τ=+0.0673 跳过率 0.400 gap +0.0676 重复占比 0.714 ★GATE-DEGENERATE
+=== formal（10 格点 × 2 组） ===
+  r= 8 seed=20261028 | Δ main 0.9:+0.171 0.7:+0.093 0.5:-0.007 0.3:+0.014 | maj8 0.7:+0.114 | Δ thin(R_w=2,maj8) 0.9:-0.029 0.7:-0.114 | k_B 372/166
+  r= 8 seed=20261104 | Δ main 0.9:+0.121 0.7:+0.021 0.5:-0.050 0.3:+0.007 | maj8 0.7:-0.029 | Δ thin(R_w=2,maj8) 0.9:+0.000 0.7:-0.029 | k_B 340/169
+  r= 8 seed=7 | Δ main 0.9:+0.107 0.7:-0.014 0.5:-0.093 0.3:-0.036 | maj8 0.7:-0.086 | Δ thin(R_w=2,maj8) 0.9:+0.000 0.7:-0.057 | k_B 347/167
+  r= 8 seed=20261111 | Δ main 0.9:+0.100 0.7:+0.000 0.5:-0.071 0.3:+0.021 | maj8 0.7:+0.000 | Δ thin(R_w=2,maj8) 0.9:-0.029 0.7:+0.029 | k_B 362/180
+  r= 8 seed=20261118 | Δ main 0.9:+0.250 0.7:+0.057 0.5:-0.107 0.3:+0.007 | maj8 0.7:+0.086 | Δ thin(R_w=2,maj8) 0.9:+0.029 0.7:-0.057 | k_B 349/164
+  r=12 seed=20261028 | Δ main 0.9:+0.207 0.7:+0.150 0.5:+0.050 0.3:+0.000 | maj8 0.7:+0.400 | Δ thin(R_w=2,maj8) 0.9:+0.029 0.7:-0.029 | k_B 359/162
+  r=12 seed=20261104 | Δ main 0.9:+0.086 0.7:+0.071 0.5:-0.014 0.3:+0.000 | maj8 0.7:+0.143 | Δ thin(R_w=2,maj8) 0.9:+0.057 0.7:-0.114 | k_B 349/174
+  r=12 seed=7 | Δ main 0.9:+0.179 0.7:+0.107 0.5:-0.050 0.3:-0.036 | maj8 0.7:+0.086 | Δ thin(R_w=2,maj8) 0.9:-0.029 0.7:-0.086 | k_B 338/162
+  r=12 seed=20261111 | Δ main 0.9:+0.179 0.7:+0.129 0.5:-0.007 0.3:-0.057 | maj8 0.7:+0.200 | Δ thin(R_w=2,maj8) 0.9:+0.171 0.7:+0.029 | k_B 359/179
+  r=12 seed=20261118 | Δ main 0.9:+0.143 0.7:+0.093 0.5:+0.064 0.3:+0.007 | maj8 0.7:+0.114 | Δ thin(R_w=2,maj8) 0.9:+0.143 0.7:-0.057 | k_B 337/168
+  [落盘] rows/thin 已写入 /home/ec2-user/sgmn-loop/dir26d/out/DIR26Dr10_formal.json（判据前）
+=== 判据（rev 1.0 冻结阈值） ===
+  [PASS] g_anchor  {8: 0.15, 12: 0.15857142857142853}
+  [FAIL] a_alive  
+  [PASS] b_zero  
+  [FAIL] c_mono  {8: {'seq': [0.15, 0.03142857142857143, -0.06571428571428573, 0.002857142857142858], 'violations': [('0.5→0.3', 0.06857142857142859)], 'ok': False}, 12: {'seq': [0.15857142857142853, 0.11000000000000001, 0.008571428571428563, -0.017142857142857133], 'violations': [], 'ok': True}}
+  [FAIL] d_sign  3/5
+  [PASS] e_anchor  
+  [PASS] f_maj  
+  [FAIL] g_thin  
+  ⇒ H26D 判定：**FALSIFIED**
+
+→ /home/ec2-user/sgmn-loop/dir26d/out/DIR26Dr10_formal.json  (677.3s)

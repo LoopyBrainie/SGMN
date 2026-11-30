@@ -1,0 +1,150 @@
+{
+ "checks": [
+  {
+   "id": "A26I-1",
+   "ok": true,
+   "detail": "装置 md5 == 1a242d02c530307f6c76646ca13469ef"
+  },
+  {
+   "id": "A26I-2",
+   "ok": true,
+   "detail": "17 个复用对象的来源模块逐项核对：{'R1_gating': ('build_stream', 'drive', 'make_core', 'metrics_plas', 'stream_idx', 'unit'), 'R1_gating2': ('keep_positions', 'item_counts'), 'R1_gating3': ('ret_jitter', 'ret_jitter_bruteforce'), 'R1_gating5': ('calibrate_w', 'theta_of'), 'R1_gating6': ('_pos_idxs',), 'R1_gating7': ('round_quota', 'build_keep', 'realized_profile', 'even_counts')}"
+  },
+  {
+   "id": "A26I-3",
+   "ok": true,
+   "detail": "标定后模块全局复位：R1_gating5.N_DIST == 35 ? True；c_tau 逐 n_kv = [(20, 0.1017), (28, 0.1018), (35, 0.098)]"
+  },
+  {
+   "id": "A26I-3b",
+   "ok": true,
+   "detail": "四个 n_kv 上 skip_rate=0.400±0.05、gap≥0.05、repeat≥0.85、gate_ok：n20:0.400/+0.084/1.000 n28:0.400/+0.089/0.978 n35:0.400/+0.087/0.991"
+  },
+  {
+   "id": "A26I-4",
+   "ok": true,
+   "detail": "(35,20) seed=20261028：六臂 μ 与命中逐位兼容（不符 []）；μ 的样本数 == 20×8 = 160"
+  },
+  {
+   "id": "A26I-5",
+   "ok": true,
+   "detail": "(35,20)：Σ发放 == k_B 372 == Σq_i、逐条目配额逐位 True；q_max 16 ≤ 16；q̄ 10.63"
+  },
+  {
+   "id": "A26I-6",
+   "ok": true,
+   "detail": "(35,20)：|keep_F| 372 == |keep_K| 372；剖面 F[3.6, 3.31, 2.57, 1.14] vs K[1.14, 2.57, 3.31, 3.6] 严格镜像"
+  },
+  {
+   "id": "A26I-8",
+   "ok": true,
+   "detail": "流-读集分离：D.n 35 == 35、RS.n 20 == 20；N_read ≤ n_kv"
+  },
+  {
+   "id": "A26I-11",
+   "ok": true,
+   "detail": "同一 N_read=20 的读流逐位相同（与 n_kv 无关）"
+  },
+  {
+   "id": "A26I-7",
+   "ok": true,
+   "detail": "锚点：2 格 × 5 种子 × (6 臂 × 4 字段 + q̄/q_max/镜像) = 270 个值对与 D-40 逐位相等"
+  },
+  {
+   "id": "A26I-9",
+   "ok": true,
+   "detail": "ρ_stab=0.4975>0；零发放臂 0 次、‖ΔW‖=0"
+  },
+  {
+   "id": "A26I-10",
+   "ok": true,
+   "detail": "(35,20) seed=20261028 六臂读后 W 逐位不变 = True"
+  },
+  {
+   "id": "A26I-12",
+   "ok": true,
+   "detail": "落盘字段完整（缺 {}）；本格点 q̄ 10.63、q_max 16、k_B 372、μ(U0) +0.0316"
+  }
+ ],
+ "rows": [],
+ "calib": [
+  {
+   "n_kv": 20,
+   "c_tau": 0.10168679356575012,
+   "skip_rate": 0.4,
+   "gap": 0.0840232651680708
+  },
+  {
+   "n_kv": 28,
+   "c_tau": 0.10176325142383576,
+   "skip_rate": 0.39955357142857145,
+   "gap": 0.08886831998825073
+  },
+  {
+   "n_kv": 35,
+   "c_tau": 0.09798123836517332,
+   "skip_rate": 0.4,
+   "gap": 0.08737410418689251
+  }
+ ],
+ "stage": "stageA",
+ "passed": true,
+ "meta": {
+  "wall_seconds": 692.1,
+  "device": "cpu",
+  "d": 896,
+  "cells": [
+   "35|35",
+   "35|20",
+   "28|20",
+   "20|20"
+  ],
+  "r0": 8,
+  "eta": 0.1,
+  "m": 2,
+  "s_key": 5.0,
+  "r_pres": 4,
+  "r_ho": [
+   4,
+   8
+  ],
+  "rho_main": 0.4,
+  "seeds": [
+   20261028,
+   20261104,
+   7,
+   20261111,
+   20261118
+  ],
+  "profile": {
+   "F": [
+    3.86,
+    3.46,
+    2.26,
+    1.06
+   ],
+   "U0": [
+    2.66,
+    2.66,
+    2.66,
+    2.66
+   ],
+   "K": [
+    1.06,
+    2.26,
+    3.46,
+    3.86
+   ]
+  },
+  "stage": "stageA",
+  "card": "DIR-26I rev1.0",
+  "thresholds": {
+   "share_write": 0.75,
+   "share_read": 0.25,
+   "thr_abs_R": 0.05,
+   "sign_need": 4,
+   "ceil": 0.95,
+   "floor": 0.35
+  }
+ }
+}

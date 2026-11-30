@@ -1,0 +1,54 @@
+/opt/pytorch/lib64/python3.13/site-packages/torch/cuda/__init__.py:68: FutureWarning: The pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please report this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+  [标定] r= 8 ρ=0.4 cosθ_w=0.3 c_τ=+0.0527 跳过率 0.400 gap +0.0696 重复占比 0.817 ★DEGENERATE
+  [标定] r= 8 ρ=0.4 cosθ_w=0.9 c_τ=+0.0980 跳过率 0.400 gap +0.0874 重复占比 0.991 OK
+  [标定] r=12 ρ=0.4 cosθ_w=0.3 c_τ=+0.0646 跳过率 0.400 gap +0.0736 重复占比 0.844 ★DEGENERATE
+  [标定] r=12 ρ=0.4 cosθ_w=0.9 c_τ=+0.1206 跳过率 0.400 gap +0.0993 重复占比 0.996 OK
+=== formal（6 格点 × 5 种子 × 5 臂） ===
+  H8    seed=20261028 | ho4 A 0.664 B 0.736 E 0.536 P 0.564 U 0.707 | δsel|even -0.029 δsel|uneven +0.029 | k 372/372/372 | J(EP) 0.52
+  H8    seed=20261104 | ho4 A 0.800 B 0.843 E 0.671 P 0.721 U 0.800 | δsel|even -0.050 δsel|uneven +0.043 | k 340/340/340 | J(EP) 0.45
+  H8    seed=7 | ho4 A 0.707 B 0.757 E 0.493 P 0.650 U 0.786 | δsel|even -0.157 δsel|uneven -0.029 | k 347/347/347 | J(EP) 0.45
+  H8    seed=20261111 | ho4 A 0.707 B 0.779 E 0.493 P 0.679 U 0.714 | δsel|even -0.186 δsel|uneven +0.064 | k 362/362/362 | J(EP) 0.50
+  H8    seed=20261118 | ho4 A 0.636 B 0.836 E 0.443 P 0.586 U 0.714 | δsel|even -0.143 δsel|uneven +0.121 | k 349/349/349 | J(EP) 0.46
+  H12   seed=20261028 | ho4 A 0.893 B 0.943 E 0.864 P 0.736 U 0.950 | δsel|even +0.129 δsel|uneven -0.007 | k 359/359/359 | J(EP) 0.50
+  H12   seed=20261104 | ho4 A 0.929 B 0.950 E 0.793 P 0.864 U 0.921 | δsel|even -0.071 δsel|uneven +0.029 | k 349/349/349 | J(EP) 0.48
+  H12   seed=7 | ho4 A 0.893 B 0.950 E 0.750 P 0.771 U 0.929 | δsel|even -0.021 δsel|uneven +0.021 | k 338/338/338 | J(EP) 0.45
+  H12   seed=20261111 | ho4 A 0.836 B 0.957 E 0.757 P 0.779 U 0.886 | δsel|even -0.021 δsel|uneven +0.071 | k 359/359/359 | J(EP) 0.49
+  H12   seed=20261118 | ho4 A 0.921 B 0.943 E 0.807 P 0.800 U 0.943 | δsel|even +0.007 δsel|uneven +0.000 | k 337/337/337 | J(EP) 0.45
+  PR8   seed=20261028 | ho4 A 0.493 B 0.279 E 0.279 P 0.286 U 0.236 | δsel|even -0.007 δsel|uneven +0.043 | k 372/372/372 | J(EP) 0.52
+  PR8   seed=20261104 | ho4 A 0.586 B 0.257 E 0.250 P 0.307 U 0.336 | δsel|even -0.057 δsel|uneven -0.079 | k 340/340/340 | J(EP) 0.45
+  PR8   seed=7 | ho4 A 0.529 B 0.221 E 0.229 P 0.314 U 0.257 | δsel|even -0.086 δsel|uneven -0.036 | k 347/347/347 | J(EP) 0.45
+  PR8   seed=20261111 | ho4 A 0.579 B 0.264 E 0.279 P 0.336 U 0.271 | δsel|even -0.057 δsel|uneven -0.007 | k 362/362/362 | J(EP) 0.50
+  PR8   seed=20261118 | ho4 A 0.507 B 0.214 E 0.264 P 0.321 U 0.257 | δsel|even -0.057 δsel|uneven -0.043 | k 349/349/349 | J(EP) 0.46
+  PW8   seed=20261028 | ho4 A 0.429 B 0.214 E 0.257 P 0.221 U 0.214 | δsel|even +0.036 δsel|uneven +0.000 | k 391/391/391 | J(EP) 0.60
+  PW8   seed=20261104 | ho4 A 0.429 B 0.143 E 0.214 P 0.221 U 0.171 | δsel|even -0.007 δsel|uneven -0.029 | k 351/351/351 | J(EP) 0.45
+  PW8   seed=7 | ho4 A 0.407 B 0.114 E 0.171 P 0.150 U 0.136 | δsel|even +0.021 δsel|uneven -0.021 | k 344/344/344 | J(EP) 0.45
+  PW8   seed=20261111 | ho4 A 0.514 B 0.221 E 0.271 P 0.293 U 0.286 | δsel|even -0.021 δsel|uneven -0.064 | k 401/401/401 | J(EP) 0.61
+  PW8   seed=20261118 | ho4 A 0.457 B 0.229 E 0.171 P 0.229 U 0.200 | δsel|even -0.057 δsel|uneven +0.029 | k 374/374/374 | J(EP) 0.60
+  PW12  seed=20261028 | ho4 A 0.571 B 0.379 E 0.357 P 0.414 U 0.371 | δsel|even -0.057 δsel|uneven +0.007 | k 392/392/392 | J(EP) 0.65
+  PW12  seed=20261104 | ho4 A 0.586 B 0.300 E 0.307 P 0.379 U 0.357 | δsel|even -0.071 δsel|uneven -0.057 | k 367/367/367 | J(EP) 0.54
+  PW12  seed=7 | ho4 A 0.514 B 0.207 E 0.221 P 0.271 U 0.214 | δsel|even -0.050 δsel|uneven -0.007 | k 356/356/356 | J(EP) 0.49
+  PW12  seed=20261111 | ho4 A 0.657 B 0.386 E 0.414 P 0.443 U 0.414 | δsel|even -0.029 δsel|uneven -0.029 | k 382/382/382 | J(EP) 0.65
+  PW12  seed=20261118 | ho4 A 0.536 B 0.279 E 0.321 P 0.314 U 0.307 | δsel|even +0.007 δsel|uneven -0.029 | k 374/374/374 | J(EP) 0.64
+  NR12  seed=20261028 | ho4 A 0.707 B 0.471 E 0.429 P 0.421 U 0.550 | δsel|even +0.007 δsel|uneven -0.079 | k 359/359/359 | J(EP) 0.50
+  NR12  seed=20261104 | ho4 A 0.729 B 0.393 E 0.329 P 0.407 U 0.400 | δsel|even -0.079 δsel|uneven -0.007 | k 349/349/349 | J(EP) 0.48
+  NR12  seed=7 | ho4 A 0.707 B 0.400 E 0.436 P 0.450 U 0.393 | δsel|even -0.014 δsel|uneven +0.007 | k 338/338/338 | J(EP) 0.45
+  NR12  seed=20261111 | ho4 A 0.686 B 0.443 E 0.429 P 0.450 U 0.414 | δsel|even -0.021 δsel|uneven +0.029 | k 359/359/359 | J(EP) 0.49
+  NR12  seed=20261118 | ho4 A 0.686 B 0.443 E 0.400 P 0.379 U 0.414 | δsel|even +0.021 δsel|uneven +0.029 | k 337/337/337 | J(EP) 0.45
+  [落盘] rows 已写入 /home/ec2-user/sgmn-loop/dir26f/out/DIR26Fr10_formal.json（判据前）
+=== 判据（rev 1.0 冻结阈值） ===
+  [PASS] c_pre  {'ok': True, 'anchor': True, 'healthy': {'H8': 0.15, 'H12': 0.1586}, 'penalty': {'PR8': -0.0657, 'PW8': -0.0386, 'PW12': -0.0543}}
+  [PASS] c_anchor  {'H8@20261028': True, 'H8@20261104': True, 'H8@7': True, 'H8@20261111': True, 'H8@20261118': True, 'H12@20261028': True, 'H12@20261104': True, 'H12@7': True, 'H12@20261111': True, 'H12@20261118': True, 'PR8@20261028': Tr
+  [FAIL] a_sel  [{'tag': 'H8', 'sel_even': -0.1129, 'sel_uneven': 0.0457, 'ok': False, 'fals': True}, {'tag': 'H12', 'sel_even': 0.0043, 'sel_uneven': 0.0229, 'ok': True, 'fals': False}, {'tag': 'PR8', 'sel_even': -0.0529, 'sel_uneven':
+  [PASS] b1_identity  {'ok': True, 'max_err': 2.7755575615628914e-17}
+  [FAIL] b2_cnt  [{'tag': 'H8', 'cnt_content': 0.2629, 'cnt_pos': 0.1043, 'diff': 0.1586, 'ok': False}, {'tag': 'H12', 'cnt_content': 0.1543, 'cnt_pos': 0.1357, 'diff': 0.0186, 'ok': True}, {'tag': 'PR8', 'cnt_content': -0.0129, 'cnt_pos
+  [FAIL] f_maj  [{'tag': 'H8', 'mean4': -0.1129, 'maj8': -0.1143, 'same_sign': True, 'diff': 0.0014, 'ok': True}, {'tag': 'H12', 'mean4': 0.0043, 'maj8': 0.0057, 'same_sign': True, 'diff': 0.0014, 'ok': True}, {'tag': 'PR8', 'mean4': -0
+  (a) 选择主效应：3/5 格点通过（阈值 0.05）
+    H8    δ_sel|even=-0.1129  δ_sel|uneven=+0.0457  ★FALS
+    H12   δ_sel|even=+0.0043  δ_sel|uneven=+0.0229  ok
+    PR8   δ_sel|even=-0.0529  δ_sel|uneven=-0.0243  ★边界
+    PW8   δ_sel|even=-0.0057  δ_sel|uneven=-0.0171  ok
+    PW12  δ_sel|even=-0.0400  δ_sel|uneven=-0.0229  ok
+  ⇒ H26F 判定：**FALSIFIED**
+
+→ /home/ec2-user/sgmn-loop/dir26f/out/DIR26Fr10_formal.json  (1886.7s)

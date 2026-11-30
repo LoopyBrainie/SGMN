@@ -1,0 +1,5 @@
+  · 复用二分 eta_th=0.029114634
+  · 复用 warm npz eta_warm=0.00291146 步数=174285
+[     2s] keys_001 init=0.01  rho_lambda=0.0950397 (nev=13 cap=False) ratio=3.26433 rho_nn=0.999862
+[     5s] keys_001 init=0.01  sup=1.5741 @t=4267 interior=False
+DONE keys_001 eta_th=0.029114634 rho=0.095039747 gap=2.264329 valid=True t_div=400 warm_steps=174285

@@ -1,0 +1,56 @@
+{
+ "card": "DIR-106 rev 1.3",
+ "stage": "formal",
+ "cells": [
+  {
+   "arm": "main",
+   "n_train": 28,
+   "split": 1,
+   "seed": 20261028,
+   "stage": "formal",
+   "base_fp_before": "26f966c3b98ccc30",
+   "n_held": 4,
+   "order_head": [
+    2,
+    1,
+    18,
+    29,
+    31,
+    13,
+    9,
+    24
+   ],
+   "key_maxcos": 1.993030309677124e-06,
+   "n_class": 27,
+   "class_seen_frac_held": 0.5,
+   "violations": 0,
+   "diverged": false,
+   "final_loss": 4.9161576139056255e-06,
+   "acc_train": 0.6428571428571429,
+   "margin_train": 3.2033011904761897,
+   "acc_item_train": 0.7857142857142857,
+   "acc_held": 0.25,
+   "margin_held": -2.160233333333333,
+   "acc_item_held": 0.25,
+   "W_drift": 0.0,
+   "base_fp_after": "26f966c3b98ccc30",
+   "sec": 78.0
+  }
+ ],
+ "guards": {},
+ "chance": 0.25,
+ "gate_fit": 0.5,
+ "gate_gen": 0.5,
+ "n_train_set": [
+  16,
+  20,
+  24,
+  28
+ ],
+ "n_split": 4,
+ "seeds": [
+  20261028,
+  7777,
+  60013
+ ]
+}

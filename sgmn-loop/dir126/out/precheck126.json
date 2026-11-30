@@ -1,9 +1,9 @@
 {
  "id": "DIR-126 precheck",
  "card": "rev126/v10",
- "n_pass": 12,
+ "n_pass": 11,
  "n_total": 12,
- "n_blocking_fail": 0,
+ "n_blocking_fail": 1,
  "items": [
   {
    "id": "S1",
@@ -73,8 +73,8 @@
   },
   {
    "id": "S12",
-   "ok": true,
-   "detail": "新剂量的既有 cell 数 = {350: 0, 375: 0, 400: 0}（须全 0 ⇒ precheck 跑在盲态）",
+   "ok": false,
+   "detail": "新剂量的既有 cell 数 = {350: 9, 375: 9, 400: 9}（须全 0 ⇒ precheck 跑在盲态）",
    "blocking": true
   }
  ],
@@ -194,8 +194,8 @@
   "COLOCATED_450_20271210.json": "3e526e7c8911645047042abced3a1c6f"
  },
  "new_dose_cells_present": {
-  "350": 0,
-  "375": 0,
-  "400": 0
+  "350": 9,
+  "375": 9,
+  "400": 9
  }
 }

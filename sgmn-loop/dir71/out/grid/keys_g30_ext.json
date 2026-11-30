@@ -1,0 +1,33 @@
+{
+ "mode": "keys",
+ "gamma": 30.0,
+ "tag": "ext",
+ "seed": 20261118,
+ "N": 200000,
+ "cells": {
+  "5e-03": {
+   "eta": 0.005,
+   "div": true,
+   "steps": 2225,
+   "u1": 920.1187550956383
+  },
+  "7e-03": {
+   "eta": 0.007,
+   "div": true,
+   "steps": 1575,
+   "u1": null
+  },
+  "1e-02": {
+   "eta": 0.01,
+   "div": true,
+   "steps": 625,
+   "u1": null
+  },
+  "2e-02": {
+   "eta": 0.02,
+   "div": true,
+   "steps": 275,
+   "u1": null
+  }
+ }
+}

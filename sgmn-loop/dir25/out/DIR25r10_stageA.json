@@ -1,0 +1,216 @@
+{
+ "checks": [
+  {
+   "id": "A25-1",
+   "ok": true,
+   "detail": "装置 md5 1a242d02c530307f6c76646ca13469ef == dir22 1a242d02c530307f6c76646ca13469ef"
+  },
+  {
+   "id": "A25-2",
+   "ok": true,
+   "detail": "复用函数逐字相同 4/4：['unit', 'make_core', 'best_q', 'write_A']（build_A 的参数化记 DEF-25-1）"
+  },
+  {
+   "id": "A25-3",
+   "ok": true,
+   "detail": "秩不变式：r=8,N=280 末态 rank=8 == min(r,d)=8"
+  },
+  {
+   "id": "A25-3b",
+   "ok": true,
+   "detail": "结构秩：r=896,N=280 末态 rank(rtol=1e-12)=896 == d；同矩阵在 rtol=1e-6 下为 894（κ≈3.0e+07，记 DEF-25-2）"
+  },
+  {
+   "id": "A25-4",
+   "ok": true,
+   "detail": "键正交/尺度：max|KᵀK − 5I| = 0.00e+00 ≤ 1e-5"
+  },
+  {
+   "id": "A25-5",
+   "ok": true,
+   "detail": "写步计数：N=280 ⇒ 1120 == 2·m·N = 1120"
+  },
+  {
+   "id": "A25-6",
+   "ok": true,
+   "detail": "内容通道非退化（均 r=896）：c_0(N=2) λ=.05 ⇒ +0.6186 (≥0.30)；λ=.5 ⇒ +0.6213 (≥0.15)"
+  },
+  {
+   "id": "A25-7",
+   "ok": true,
+   "detail": "空白写（no_write）：W 逐位不变（‖ΔW‖=0）"
+  },
+  {
+   "id": "A25-8",
+   "ok": true,
+   "detail": "稳定性前置：ρ(λ=.5)=0.4500 > 0，ρ(λ=.05)=0.4950 > 0（s=5）"
+  },
+  {
+   "id": "A25-9",
+   "ok": true,
+   "detail": "半衰点可算（r=896）：{'pair': 13, 'writes_after': 48, 'dev': 0.6617408990859985}；r=8 臂 {'pair': 27, 'writes_after': 104, 'dev': 0.06265439838171005}（若删失属预期，记 DEF-25-3）"
+  },
+  {
+   "id": "A25-10",
+   "ok": true,
+   "detail": "锚点对齐：r=896,N=35,λ=.05 的 oracle 命中共 1.0000 vs D-31 的 1.0000（差 ≤0.03）"
+  }
+ ],
+ "rows": [],
+ "stage_a_points": {
+  "2": {
+   "N": 2,
+   "r0": 8,
+   "lam": 0.05,
+   "seed": 20261028,
+   "A_content": 0.0,
+   "A_oracle": 1.0,
+   "c0": 0.1344854086637497,
+   "c_mid": 0.08505898714065552,
+   "c_last": 0.08505898714065552,
+   "nrm0": 0.12236972153186798,
+   "dev0": 0.12236977368593216,
+   "rank_W": 8,
+   "n_items_content": 2,
+   "write_steps": 8,
+   "w_half_pairs_from_writes": 26.0,
+   "censored_half": false
+  },
+  "8": {
+   "N": 8,
+   "r0": 8,
+   "lam": 0.05,
+   "seed": 20261028,
+   "A_content": 0.0,
+   "A_oracle": 1.0,
+   "c0": 0.1337352693080902,
+   "c_mid": 0.061980947852134705,
+   "c_last": 0.15720801055431366,
+   "nrm0": 0.09972911328077316,
+   "dev0": 0.09972913563251495,
+   "rank_W": 8,
+   "n_items_content": 8,
+   "write_steps": 32,
+   "w_half_pairs_from_writes": 26.0,
+   "censored_half": false
+  },
+  "35": {
+   "N": 35,
+   "r0": 8,
+   "lam": 0.05,
+   "seed": 20261028,
+   "A_content": 0.0,
+   "A_oracle": 0.9142857142857143,
+   "c0": 0.13410256803035736,
+   "c_mid": 0.07411805540323257,
+   "c_last": 0.08006907999515533,
+   "nrm0": 0.05419791117310524,
+   "dev0": 0.05419794097542763,
+   "rank_W": 8,
+   "n_items_content": 35,
+   "write_steps": 140,
+   "w_half_pairs_from_writes": 26.0,
+   "censored_half": false
+  },
+  "70": {
+   "N": 70,
+   "r0": 8,
+   "lam": 0.05,
+   "seed": 20261028,
+   "A_content": 0.0,
+   "A_oracle": 0.9428571428571428,
+   "c0": 0.12733708322048187,
+   "c_mid": 0.06377364695072174,
+   "c_last": 0.11636573076248169,
+   "nrm0": 0.03409723937511444,
+   "dev0": 0.03409723937511444,
+   "rank_W": 8,
+   "n_items_content": 70,
+   "write_steps": 280,
+   "w_half_pairs_from_writes": 26.0,
+   "censored_half": false
+  },
+  "140": {
+   "N": 140,
+   "r0": 8,
+   "lam": 0.05,
+   "seed": 20261028,
+   "A_content": 0.0,
+   "A_oracle": 0.9642857142857143,
+   "c0": 0.12285595387220383,
+   "c_mid": 0.08227504789829254,
+   "c_last": 0.09584455192089081,
+   "nrm0": 0.019220739603042603,
+   "dev0": 0.019220735877752304,
+   "rank_W": 8,
+   "n_items_content": 140,
+   "write_steps": 560,
+   "w_half_pairs_from_writes": 26.0,
+   "censored_half": false
+  },
+  "280": {
+   "N": 280,
+   "r0": 8,
+   "lam": 0.05,
+   "seed": 20261028,
+   "A_content": 0.0,
+   "A_oracle": 0.9678571428571429,
+   "c0": 0.10752397030591965,
+   "c_mid": 0.11823117733001709,
+   "c_last": 0.027206972241401672,
+   "nrm0": 0.01005165558308363,
+   "dev0": 0.010051656514406204,
+   "rank_W": 8,
+   "n_items_content": 280,
+   "write_steps": 1120,
+   "w_half_pairs_from_writes": 26.0,
+   "censored_half": false
+  }
+ },
+ "halves": [
+  {
+   "r0": 8,
+   "lam": 0.05,
+   "w_half_pairs_from_writes": 26.0,
+   "censored": false
+  }
+ ],
+ "stage": "stageA",
+ "passed": true,
+ "meta": {
+  "wall_seconds": 176.6,
+  "device": "cpu",
+  "d": 896,
+  "alpha": 1.0,
+  "eta": 0.1,
+  "m": 2,
+  "s_key": 5.0,
+  "grid": [
+   2,
+   8,
+   35,
+   70,
+   140,
+   280
+  ],
+  "r_grid": [
+   2,
+   8,
+   35,
+   896
+  ],
+  "lam_grid": [
+   0.05,
+   0.5
+  ],
+  "seeds": [
+   20261028,
+   20261104,
+   7,
+   20261111,
+   20261118
+  ],
+  "n_max": 280,
+  "stage": "stageA"
+ }
+}

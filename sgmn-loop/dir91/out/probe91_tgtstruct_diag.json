@@ -1,0 +1,50 @@
+{
+ "20261028": {
+  "M1b_loo": 0.0,
+  "rec": 0.0,
+  "M1a_held": 0.0,
+  "cap_loo": 0.3125,
+  "per_layer": {
+   "8": {
+    "held_top1": 0.0,
+    "loo_top1": 0.0
+   },
+   "12": {
+    "held_top1": 0.0,
+    "loo_top1": 0.0
+   },
+   "16": {
+    "held_top1": 0.0,
+    "loo_top1": 0.0
+   }
+  },
+  "oracle_train": 0.125,
+  "oracle_held": 0.375,
+  "oracle_margin_tr": -1.6776499999999996,
+  "oracle_margin_he": 0.15077083333333305
+ },
+ "7777": {
+  "M1b_loo": 0.0,
+  "rec": 0.0,
+  "M1a_held": 0.0,
+  "cap_loo": 0.3125,
+  "per_layer": {
+   "8": {
+    "held_top1": 0.0,
+    "loo_top1": 0.0
+   },
+   "12": {
+    "held_top1": 0.0,
+    "loo_top1": 0.0
+   },
+   "16": {
+    "held_top1": 0.0,
+    "loo_top1": 0.0
+   }
+  },
+  "oracle_train": 0.1875,
+  "oracle_held": 0.125,
+  "oracle_margin_tr": -0.7818562500000001,
+  "oracle_margin_he": -1.796760416666667
+ }
+}

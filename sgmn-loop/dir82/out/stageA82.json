@@ -1,0 +1,88 @@
+{
+ "guards": [
+  {
+   "tag": "A4",
+   "ok": true,
+   "detail": "算例: |Q-hand|=0.0e+00 |R-hand|=0.0e+00 |W不变|=0.0e+00 orth=0.0e+00 幂等=0.0e+00"
+  },
+  {
+   "tag": "A7",
+   "ok": true,
+   "detail": "eta_th 读入 vs 记录 相对差 keys:0.0e+00 target:0.0e+00"
+  },
+  {
+   "tag": "A6",
+   "ok": true,
+   "detail": "raw rho 复现 | 阈值=1 个冻结括号宽 2e-03 | keys: rho(rel=1e-8)=0.0830115322288 repro=3.98e-04 | target: rho(rel=1e-8)=0.00865356581936 repro=6.13e-10"
+  },
+  {
+   "tag": "A6c",
+   "ok": true,
+   "detail": "分辨率自洽（2e-3 vs 1e-8）| keys: rel2e-3=0.0830446240668 差=3.99e-04 | target: rel2e-3=0.00865234422447 差=1.41e-04"
+  },
+  {
+   "tag": "A6b",
+   "ok": true,
+   "detail": "gfix 后两种 warm 规则同值 | keys: fp=0.01789812831 init=0.01789812831 rel=0.0e+00 | target: fp=0.00911672526 init=0.00911672526 rel=0.0e+00"
+  },
+  {
+   "tag": "A1",
+   "ok": true,
+   "detail": "gfix 幂等 相对 keys:2.2e-16 target:1.8e-15"
+  },
+  {
+   "tag": "A2",
+   "ok": true,
+   "detail": "gfix 保 W 相对 keys:2.1e-16 target:1.4e-16"
+  },
+  {
+   "tag": "A3",
+   "ok": true,
+   "detail": "gfix 后 V 正交归一 |V^T V - I| keys:5.8e-16 target:6.0e-16"
+  },
+  {
+   "tag": "A8",
+   "ok": true,
+   "detail": "gfix 后仍为精确不动点 keys:8.3e-17 target:1.0e-15"
+  },
+  {
+   "tag": "A12",
+   "ok": true,
+   "detail": "dim ker(J-I) 归一化前后 keys:8->8(gap1.19e-05) target:8->8(gap2.7e-05)"
+  },
+  {
+   "tag": "A5",
+   "ok": true,
+   "detail": "qr vs polar 同一 O(2) 轨道 | keys: h=4.0e-16 V=4.2e-16 U=2.5e-16 | target: h=1.4e-15 V=5.9e-16 U=5.3e-16"
+  },
+  {
+   "tag": "A9",
+   "ok": true,
+   "detail": "O(2) 上 rho 相对极差 keys:极差=0.00e+00 target:极差=0.00e+00"
+  },
+  {
+   "tag": "A10",
+   "ok": true,
+   "detail": "rho_scan 括号 | keys/raw ok=True f=[False,True] cap=False | target/raw ok=True f=[False,True] cap=False"
+  },
+  {
+   "tag": "A11",
+   "ok": true,
+   "detail": "cond 有限且 <1e12；所有 max|Δ| 比较已过 fin() | keys: condV=1.14 condU=1.14 | target: condV=1 condU=1"
+  },
+  {
+   "tag": "A13",
+   "ok": true,
+   "detail": "既有 VERDICT md5 可读、evidence 行数=1735(>=92) | DIR-79=e81ec7f2 DIR-80=718651ca DIR-81=490dd677"
+  }
+ ],
+ "n_pass": 15,
+ "n_total": 15,
+ "all_pass": true,
+ "md5": {
+  "revolve/DIR-79/VERDICT.md": "e81ec7f2523bee0cd8e82f1e0e8fcd46",
+  "revolve/DIR-80/VERDICT.md": "718651ca5c80d61627568656e93e8fdb",
+  "revolve/DIR-81/VERDICT.md": "490dd67727f637a2de41416c3906b952"
+ },
+ "evidence_lines": 1735
+}

@@ -141,9 +141,9 @@
   },
   {
    "id": "S12",
-   "ok": true,
-   "detail": "load_cells 只被 [0, 600] 调用；新剂量格为空"
+   "ok": false,
+   "detail": "load_cells 只被 [0, 600] 调用；居然已存在 [25, 150, 300, 450]"
   }
  ],
- "all_ok": true
+ "all_ok": false
 }

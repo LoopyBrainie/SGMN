@@ -1,0 +1,18 @@
+/opt/pytorch/lib64/python3.13/site-packages/torch/cuda/__init__.py:68: FutureWarning: The pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please report this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+=== Stage A（10 项） ===
+  [PASS] A25-1  装置 md5 1a242d02c530307f6c76646ca13469ef == dir22 1a242d02c530307f6c76646ca13469ef
+  [PASS] A25-2  复用函数逐字相同 4/4：['unit', 'make_core', 'best_q', 'write_A']（build_A 的参数化记 DEF-25-1）
+  [PASS] A25-3  秩不变式：r=8,N=280 末态 rank=8 == min(r,d)=8
+  [PASS] A25-3b  结构秩：r=896,N=280 末态 rank(rtol=1e-12)=896 == d；同矩阵在 rtol=1e-6 下为 894（κ≈3.0e+07，记 DEF-25-2）
+  [PASS] A25-4  键正交/尺度：max|KᵀK − 5I| = 0.00e+00 ≤ 1e-5
+  [PASS] A25-5  写步计数：N=280 ⇒ 1120 == 2·m·N = 1120
+  [PASS] A25-6  内容通道非退化（均 r=896）：c_0(N=2) λ=.05 ⇒ +0.6186 (≥0.30)；λ=.5 ⇒ +0.6213 (≥0.15)
+  [PASS] A25-7  空白写（no_write）：W 逐位不变（‖ΔW‖=0）
+  [PASS] A25-8  稳定性前置：ρ(λ=.5)=0.4500 > 0，ρ(λ=.05)=0.4950 > 0（s=5）
+  [PASS] A25-9  半衰点可算（r=896）：{'pair': 13, 'writes_after': 48, 'dev': 0.6617408990859985}；r=8 臂 {'pair': 27, 'writes_after': 104, 'dev': 0.06265439838171005}（若删失属预期，记 DEF-25-3）
+  [PASS] A25-10  锚点对齐：r=896,N=35,λ=.05 的 oracle 命中共 1.0000 vs D-31 的 1.0000（差 ≤0.03）
+
+★ Stage A 全部通过（11/11）
+
+→ /home/ec2-user/sgmn-loop/dir25/out/DIR25r10_stageA.json  (176.6s)

@@ -1,0 +1,97 @@
+{
+ "card": "DIR-106 rev 1.2",
+ "stage": "stageA",
+ "cells": [],
+ "guards": {
+  "A106-8": {
+   "ok": true,
+   "detail": "`order` 由 `(seed,split)` 决定、与 n_train 无关（构造上无 n_train 入参）；同一 (seed,split) 两次生成逐位相同，且是 0..31 的置换",
+   "value": null
+  },
+  "A106-9": {
+   "ok": true,
+   "detail": "池化留出题数 = [(16, 64), (20, 48), (24, 32), (28, 16)]（须 == [(16, 64), (20, 48), (24, 32), (28, 16)]，且全 >0）",
+   "value": {
+    "table": [
+     [
+      16,
+      64
+     ],
+     [
+      20,
+      48
+     ],
+     [
+      24,
+      32
+     ],
+     [
+      28,
+      16
+     ]
+    ]
+   }
+  },
+  "A106-11": {
+   "ok": true,
+   "detail": "手算 5 条：[('chance', 0.25), ('gate_gen', 0.5), ('n28_pool', 8.0), ('se_16', 0.10825317547305482), ('chance+2se', 0.46650635094610965)]",
+   "value": null
+  },
+  "A106-10": {
+   "ok": true,
+   "detail": "本卡论证不引用 `D-106`（`D-103` 已裁定其与 7b 无关）；全文仅在本守卫中提及该编号",
+   "value": null
+  },
+  "A106-2": {
+   "ok": true,
+   "detail": "n_train=16 全拟合 `acc_train` = 0.9375（须 ≥0.90；`D-130` = 0.9375）",
+   "value": {
+    "acc_train": 0.9375,
+    "acc_held": 0.0625
+   }
+  },
+  "A106-13": {
+   "ok": null,
+   "detail": "n=32 `acc_train` = 0.6562（report-only；实测 0.6562 为真实读数）",
+   "value": {
+    "acc_train": 0.65625
+   },
+   "report_only": true
+  },
+  "A106-12": {
+   "ok": true,
+   "detail": "n=32 的 `he` 为空 ⇒ `acc_held` 必须为 null（实测 None），不得记 0.0（用户规则：判据从未被计算 ≠ FAIL）",
+   "value": null
+  },
+  "A106-3": {
+   "ok": true,
+   "detail": "white 键两两 |cos| 最大 = 1.99e-06（须 <1e-4）",
+   "value": null
+  },
+  "A106-4": {
+   "ok": true,
+   "detail": "读训练不改 `W`：`W_drift` = 0.0（须逐位 0.0）",
+   "value": null
+  },
+  "A106-7": {
+   "ok": true,
+   "detail": "基座指纹前后一致（26f966c3b98ccc30）",
+   "value": null
+  }
+ },
+ "chance": 0.25,
+ "gate_fit": 0.5,
+ "gate_gen": 0.5,
+ "n_train_set": [
+  16,
+  20,
+  24,
+  28
+ ],
+ "n_split": 4,
+ "seeds": [
+  20261028,
+  7777,
+  60013
+ ]
+}

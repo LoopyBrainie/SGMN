@@ -1,0 +1,6 @@
+{
+ "all": 1.0,
+ "readout_only": 0.3125,
+ "nonreadout_only": 0.0625,
+ "none": 0.09375
+}

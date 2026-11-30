@@ -1,0 +1,203 @@
+{
+ "dir": "DIR-86",
+ "round": "R1",
+ "stage": "A+B",
+ "model": "Qwen/Qwen2.5-0.5B-Instruct",
+ "device": "cuda",
+ "mount": [
+  8,
+  12,
+  16
+ ],
+ "alpha": 1.0,
+ "lam": 0.05,
+ "gamma0": 0.05,
+ "r": 8,
+ "chunk": 64,
+ "corpus": "wikitext-2-raw-v1",
+ "checks": [
+  {
+   "name": "A86-10p",
+   "passed": true,
+   "detail": "B=600 喂入块 >= 128 ⇒ 不触发 NOT-ADDRESSING",
+   "tolerance": null,
+   "value": 600
+  },
+  {
+   "name": "A86-1",
+   "passed": true,
+   "detail": "基座 requires_grad 参数数 = 0（须 0，Freeze C）",
+   "tolerance": null,
+   "value": 0
+  },
+  {
+   "name": "A86-2",
+   "passed": true,
+   "detail": "短跑后基座参数摘要逐位不变（a93aa943c3aa…）",
+   "tolerance": null,
+   "value": true
+  },
+  {
+   "name": "A86-11pp",
+   "passed": true,
+   "detail": "MEM 三层 γ 实测=[0.05000000074505806, 0.05000000074505806, 0.05000000074505806]（目标 0.05，float32 容差 1e-6），requires_grad={8: False, 12: False, 16: False}",
+   "tolerance": 1e-06,
+   "value": [
+    0.05000000074505806,
+    0.05000000074505806,
+    0.05000000074505806
+   ]
+  },
+  {
+   "name": "A86-6",
+   "passed": true,
+   "detail": "write_calls 与 steps 逐层一致",
+   "tolerance": null,
+   "value": []
+  },
+  {
+   "name": "A86-15p",
+   "passed": true,
+   "detail": "喂 N 块 ⇒ write_calls == max(0,N-1)（声明条件：首块无 k_l0）",
+   "tolerance": null,
+   "value": [
+    {
+     "N": 0,
+     "write_calls": {
+      "8": 0,
+      "12": 0,
+      "16": 0
+     },
+     "expected": 0
+    },
+    {
+     "N": 20,
+     "write_calls": {
+      "8": 19,
+      "12": 19,
+      "16": 19
+     },
+     "expected": 19
+    }
+   ]
+  },
+  {
+   "name": "A86-15pp",
+   "passed": true,
+   "detail": "N 是**块**不是 token：N=20 ⇒ 消费写位置 1216 ≠ 20（量纲差 60x 量级）",
+   "tolerance": null,
+   "value": 1216
+  },
+  {
+   "name": "A86-3",
+   "passed": true,
+   "detail": "BASE 三层 γ 精确为 0 ⇒ γ·m ≡ 0（注意 read() 返回的是 m 不是 γm）",
+   "tolerance": null,
+   "value": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "name": "A86-18",
+   "passed": true,
+   "detail": "BASE 的 NLL 与 N 无关（γ=0 ⇒ 前向不依赖 W）max|Δ|=0.000e+00",
+   "tolerance": 0.0,
+   "value": 0.0
+  },
+  {
+   "name": "A86-7pp",
+   "passed": true,
+   "detail": "INJ（no_write）三点 NLL 逐位相同 max|Δ|=0.000e+00（证 no_write 生效 + 评测确定性；**不**证「INJ 未误读 W」——该职责归 A86-17）",
+   "tolerance": 0.0,
+   "value": 0.0
+  },
+  {
+   "name": "A86-16p",
+   "passed": true,
+   "detail": "INJ(0) 与 MEM(0) 逐位相同 max|Δ|=0.000e+00（N=0 两臂都未写 ⇒ W 相同；双向断言：也证 MEM 在 N=0 未误写）",
+   "tolerance": 0.0,
+   "value": 0.0
+  },
+  {
+   "name": "A86-16pp",
+   "passed": true,
+   "detail": "静态注入税 |Δ_base(0)| = 0.065054 nats/token（量级窗 [1e-4, 1]）",
+   "tolerance": null,
+   "value": 0.06505418221155779
+  },
+  {
+   "name": "A86-17",
+   "passed": true,
+   "detail": "no_write 跑满 600 块后 U,V max|Δ|=0.000e+00、write_calls={8: 0, 12: 0, 16: 0}（均须 0）",
+   "tolerance": 0.0,
+   "value": {
+    "drift": 0.0,
+    "write_calls": {
+     "8": 0,
+     "12": 0,
+     "16": 0
+    }
+   }
+  },
+  {
+   "name": "A86-5p",
+   "passed": true,
+   "detail": "eval_docs 的 BASE doc0 NLL=2.23618007 vs 手算=2.23618007（同一公式独立重算）",
+   "tolerance": 1e-06,
+   "value": {
+    "eval_docs": 2.236180067062378,
+    "manual": 2.236180067062378
+   }
+  },
+  {
+   "name": "A86-13",
+   "passed": true,
+   "detail": "BASE(γ=0) 与「完全不挂载」逐位相同 max|Δ|=0.000e+00",
+   "tolerance": 0.0,
+   "value": 0.0
+  },
+  {
+   "name": "A86-14",
+   "passed": true,
+   "detail": "N=B 分段（含中途评测）vs 一次跑完 逐位相同 max|Δ|=0.000e+00（证分段评测不改数学；依赖 eval_docs 对 prev_hs 的保存/恢复）",
+   "tolerance": 0.0,
+   "value": 0.0
+  },
+  {
+   "name": "A86-9",
+   "passed": true,
+   "detail": "同 seed 两次评测逐位相同 max|Δ|=0.000e+00；不同 seed 的 U 不同 max|Δ|=5.451e-01",
+   "tolerance": 0.0,
+   "value": {
+    "same_seed": 0.0,
+    "cross_seed": 0.5451076626777649
+   }
+  },
+  {
+   "name": "A86-12",
+   "passed": true,
+   "detail": "全部 600 个 NLL 读数有限（非有限 0 个）",
+   "tolerance": null,
+   "value": 0
+  },
+  {
+   "name": "A86-2b",
+   "passed": true,
+   "detail": "Stage A 全部短跑后基座参数仍逐位不变",
+   "tolerance": null,
+   "value": true
+  }
+ ],
+ "card": "revolve/DIR-86/DIRECTION_rev86_v15.md",
+ "gamma_lo": 0.05,
+ "gamma_hi": 0.15000000000000002,
+ "B_chunks": 600,
+ "ckpts": [
+  0,
+  150,
+  300,
+  600
+ ]
+}

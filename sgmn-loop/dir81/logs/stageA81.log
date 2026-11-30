@@ -1,0 +1,65 @@
+  A1    PASS max_abs_dW=0.000e+00 n=500
+/home/ec2-user/sgmn-loop/dir70/ref70.py:44: RuntimeWarning: overflow encountered in matmul
+  U2 = U2 - eta * (G2 @ V2); V2 = V2 - eta * (G2.T @ U2)
+/home/ec2-user/sgmn-loop/dir70/ref70.py:44: RuntimeWarning: invalid value encountered in matmul
+  U2 = U2 - eta * (G2 @ V2); V2 = V2 - eta * (G2.T @ U2)
+/home/ec2-user/sgmn-loop/dir70/ref70.py:29: RuntimeWarning: overflow encountered in matmul
+  W1 = U1 @ V1.T; W2 = U2 @ V2.T
+/home/ec2-user/sgmn-loop/dir70/ref70.py:38: RuntimeWarning: invalid value encountered in matmul
+  G1 = (W1 @ C1 - B1) + LAM * W1
+/home/ec2-user/sgmn-loop/dir70/ref70.py:40: RuntimeWarning: invalid value encountered in matmul
+  k2 = [W1 @ k for k in kin]                                    # ← 层 2 的输入 = 层 1 对（扰动）键的读出
+/home/ec2-user/sgmn-loop/dir70/ref70.py:43: RuntimeWarning: invalid value encountered in matmul
+  G2 = (W2 @ C2 - B2) + LAM * W2
+/home/ec2-user/sgmn-loop/dir72/step72.py:32: RuntimeWarning: overflow encountered in matmul
+  U2 = U2 - eta * (G2 @ V2); V2 = V2 - eta * (G2.T @ U2)
+/home/ec2-user/sgmn-loop/dir72/step72.py:32: RuntimeWarning: invalid value encountered in matmul
+  U2 = U2 - eta * (G2 @ V2); V2 = V2 - eta * (G2.T @ U2)
+/home/ec2-user/sgmn-loop/dir72/step72.py:17: RuntimeWarning: overflow encountered in matmul
+  W1 = U1 @ V1.T; W2 = U2 @ V2.T
+/home/ec2-user/sgmn-loop/dir72/step72.py:26: RuntimeWarning: invalid value encountered in matmul
+  G1 = (W1 @ C1 - B1) + LAM * W1
+/home/ec2-user/sgmn-loop/dir72/step72.py:28: RuntimeWarning: invalid value encountered in matmul
+  k2 = [W1 @ k for k in kin]
+/home/ec2-user/sgmn-loop/dir72/step72.py:31: RuntimeWarning: invalid value encountered in matmul
+  G2 = (W2 @ C2 - B2) + LAM * W2
+  A1b   **FAIL** max_abs_dW=nan n=500
+  A2    PASS max_abs_dW=3.381e-01 thr=>1e-3
+  A11   PASS ratio=900.00 band=[899,901]
+  A8    PASS width=0.00337 rel_err=0.0002 cap_hit=False nev=12
+  A10-keys0.1 PASS res=6.91e-16 steps=210079
+  A3    PASS max_rel=2.625e-05
+  A4    PASS worst=1.251e-10
+  A6    PASS count=8 thr=>=8
+  A5    PASS max_abs=0.000e+00 res=5.04e-16
+  A9    PASS rho=0.0830446 lmax_at=1.000798289 rnn_half=0.998095960 rnn_1p1=1.200878117 cap_hit=False
+/home/ec2-user/sgmn-loop/dir70/ref70.py:39: RuntimeWarning: overflow encountered in matmul
+  U1 = U1 - eta * (G1 @ V1); V1 = V1 - eta * (G1.T @ U1)
+/home/ec2-user/sgmn-loop/dir70/ref70.py:35: RuntimeWarning: invalid value encountered in matmul
+  kin = [k + gamma * (W2 @ k) for k in ks]                  # ← 键被反馈扰动
+/home/ec2-user/sgmn-loop/dir70/ref70.py:39: RuntimeWarning: overflow encountered in matmul
+  U1 = U1 - eta * (G1 @ V1); V1 = V1 - eta * (G1.T @ U1)
+/home/ec2-user/sgmn-loop/dir70/ref70.py:43: RuntimeWarning: overflow encountered in matmul
+  G2 = (W2 @ C2 - B2) + LAM * W2
+/home/ec2-user/sgmn-loop/dir70/ref70.py:35: RuntimeWarning: invalid value encountered in matmul
+  kin = [k + gamma * (W2 @ k) for k in ks]                  # ← 键被反馈扰动
+/home/ec2-user/sgmn-loop/dir70/ref70.py:35: RuntimeWarning: invalid value encountered in matmul
+  kin = [k + gamma * (W2 @ k) for k in ks]                  # ← 键被反馈扰动
+/home/ec2-user/sgmn-loop/dir70/ref70.py:39: RuntimeWarning: overflow encountered in matmul
+  U1 = U1 - eta * (G1 @ V1); V1 = V1 - eta * (G1.T @ U1)
+/home/ec2-user/sgmn-loop/dir70/ref70.py:39: RuntimeWarning: invalid value encountered in matmul
+  U1 = U1 - eta * (G1 @ V1); V1 = V1 - eta * (G1.T @ U1)
+/opt/pytorch/lib64/python3.13/site-packages/numpy/_core/numeric.py:995: RuntimeWarning: overflow encountered in multiply
+  return multiply(a.ravel()[:, newaxis], b.ravel()[newaxis, :], out)
+/home/ec2-user/sgmn-loop/dir70/ref70.py:43: RuntimeWarning: invalid value encountered in subtract
+  G2 = (W2 @ C2 - B2) + LAM * W2
+/home/ec2-user/sgmn-loop/dir70/ref70.py:39: RuntimeWarning: overflow encountered in matmul
+  U1 = U1 - eta * (G1 @ V1); V1 = V1 - eta * (G1.T @ U1)
+/home/ec2-user/sgmn-loop/dir70/ref70.py:43: RuntimeWarning: overflow encountered in matmul
+  G2 = (W2 @ C2 - B2) + LAM * W2
+/home/ec2-user/sgmn-loop/dir70/ref70.py:39: RuntimeWarning: invalid value encountered in matmul
+  U1 = U1 - eta * (G1 @ V1); V1 = V1 - eta * (G1.T @ U1)
+  A7    PASS n_ok=8 n=8
+  A10   PASS n_conv=8 n=8
+
+===== Stage A FAIL（12/13） 548s =====

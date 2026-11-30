@@ -1,0 +1,31 @@
+{
+  "layer": 16,
+  "d_model": 896,
+  "shape": [
+    32,
+    896
+  ],
+  "rank_raw": 32,
+  "rank_centered": 31,
+  "sv_top8": [
+    9.6692,
+    8.968,
+    7.8073,
+    7.3127,
+    6.0255,
+    5.6149,
+    5.3733,
+    4.7079
+  ],
+  "sv_ratio_1_2": 1.0782,
+  "cos_same_mean": 0.9535,
+  "cos_diff_mean": 0.9563,
+  "cos_gap": 0.0028,
+  "n_same_pairs": 5,
+  "ridge_identity_loo": 0.0,
+  "ridge_identity_loo_n": "0/32",
+  "ridge_value_loo": 0.0,
+  "ridge_value_loo_n": "0/32",
+  "ridge_identity_loo_centered": 1.0,
+  "ridge_identity_loo_centered_n": "32/32"
+}

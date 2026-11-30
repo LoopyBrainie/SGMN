@@ -1,0 +1,95 @@
+{
+ "dir": "DIR87r12",
+ "checks": [
+  {
+   "name": "A87-00 explicit (a0 解析值 + cos)",
+   "pass": true,
+   "detail": "cos=1.000000000000 |a0_obs-a0_pred|=3.440e-07",
+   "value": {
+    "a0_pred": 0.9998848897681532,
+    "a0_obs": 0.9998845458030701,
+    "cos": 1.0
+   }
+  },
+  {
+   "name": "A87-00 hebbian (y == W k0 恒等式)",
+   "pass": true,
+   "detail": "|y - Wk0|=0.000e+00; cos(Wk0,v0)=-0.062470（只报告：一次梯度步不构成存储）",
+   "value": {
+    "l2": 0.0,
+    "cos": -0.06247033551335335
+   }
+  },
+  {
+   "name": "A87-01a N=0 命中率恰为 0",
+   "pass": true,
+   "detail": "hit(N=0)=0.0",
+   "value": null
+  },
+  {
+   "name": "A87-01b 未写入键 ≈ 机会水平",
+   "pass": true,
+   "detail": "伪命中率=0.0000（机会≈1/8=0.125；v0 上限 0.50）",
+   "value": {
+    "false_hit": 0.0
+   }
+  },
+  {
+   "name": "A87-02 explicit 逐点 min(count,N)==N",
+   "pass": true,
+   "detail": "全部 12 个 N 通过",
+   "value": null
+  },
+  {
+   "name": "A87-03a 未创建任何优化器",
+   "pass": true,
+   "detail": "optimizer_calls=0",
+   "value": null
+  },
+  {
+   "name": "A87-03b hebbian W0 逐位不变",
+   "pass": true,
+   "detail": "W0 是 §3.1 的参考点，写规则只允许改 W（或 U,V）",
+   "value": null
+  },
+  {
+   "name": "A87-03c explicit 只改被写槽",
+   "pass": true,
+   "detail": "被改动张量数=2（期望 2：一个 k 槽 + 一个 v 槽）",
+   "value": null
+  },
+  {
+   "name": "A87-03d 未实例化 LayerMem/SGMNStack（模型 W 不可达）",
+   "pass": true,
+   "detail": "本脚本只 import ExplicitKVCore/HebbianCore，从不构造栈 ⇒ 不存在任务损失通路",
+   "value": null
+  },
+  {
+   "name": "A87-03e alpha/lam/eta 全程未变",
+   "pass": true,
+   "detail": "(1.0, 0.05, 0.1) 常量，无赋值点",
+   "value": null
+  },
+  {
+   "name": "A87-04 退化守卫可计算",
+   "pass": true,
+   "detail": "explicit d=8 N=64 的返回向量「两两 cos>0.999」占比=0.0000",
+   "value": null
+  },
+  {
+   "name": "A87-05 同 seed 同 N 逐位相同",
+   "pass": true,
+   "detail": "hit=1.000000 两次相同；pred_head 一致=True",
+   "value": null
+  },
+  {
+   "name": "A87-07 跨臂不变性（同 seed/d/N 键张量相同）",
+   "pass": true,
+   "detail": "explicit sha=bb31b089ce8fd55f hebbian sha=bb31b089ce8fd55f",
+   "value": null
+  }
+ ],
+ "rows": [],
+ "meta": {},
+ "stage_a_pass": true
+}

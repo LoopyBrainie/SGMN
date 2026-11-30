@@ -1,0 +1,9 @@
+{
+ "smoke": true,
+ "arm": "RAND",
+ "mean_L": 47.76023895521567,
+ "n_eval": 5,
+ "steps": 4,
+ "n_train": 3,
+ "probe_md5": "4ecdb04bca2f83c486ebac69dd9adbf5"
+}

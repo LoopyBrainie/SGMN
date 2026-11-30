@@ -1,0 +1,116 @@
+{
+ "card": "DIR-107 rev 1.2",
+ "stage": "stageA",
+ "cells": [
+  {
+   "arm": "main",
+   "n_train": 16,
+   "split": 0,
+   "seed": 20261028,
+   "stage": "stageA",
+   "base_fp_before": "26f966c3b98ccc30",
+   "n_held": 16,
+   "order_head": [
+    3,
+    10,
+    9,
+    13,
+    8,
+    0,
+    7,
+    1
+   ],
+   "key_maxcos": 2.3962929844856262e-06,
+   "n_class": 16,
+   "class_seen_frac_held": 1.0,
+   "violations": 0,
+   "diverged": false,
+   "final_loss": 1.2159330984218286e-06,
+   "acc_train": 0.9375,
+   "margin_train": 5.35881875,
+   "acc_item_train": 0.9791666666666666,
+   "acc_held": 0.25,
+   "margin_held": -1.7060187499999995,
+   "acc_item_held": 0.375,
+   "W_drift": 0.0,
+   "base_fp_after": "26f966c3b98ccc30",
+   "sec": 77.7,
+   "leak_restored": false,
+   "card": "DIR-107 rev 1.2"
+  }
+ ],
+ "guards": {
+  "A107-2": {
+   "ok": true,
+   "detail": "make_order 已替换=True；class_seen_frac_held 48 组合 min=1.0000 max=1.0000",
+   "value": {
+    "min": 1.0,
+    "max": 1.0,
+    "n": 48
+   }
+  },
+  "A107-8": {
+   "ok": true,
+   "detail": "同一 (seed,split) 的 4 个 n 前缀类集合嵌套、order[:16] 覆盖 16 类（须 16）⇒ 与 n_train 无关",
+   "value": null
+  },
+  "A107-5": {
+   "ok": true,
+   "detail": "旧分配 i%27+shuffle 在 n=16 上留出覆盖 1/16 ⇒ 上界 0.0625（须 0.0625）",
+   "value": 0.0625
+  },
+  "A107-6": {
+   "ok": true,
+   "detail": "CHANCE+2SE0 全部 < 0.50（n=28 最紧 = 0.3750）",
+   "value": {
+    "16": 0.3125,
+    "20": 0.3222,
+    "24": 0.3384,
+    "28": 0.375
+   }
+  },
+  "A107-7": {
+   "ok": true,
+   "detail": "EXPECT_NQ_MAIN={16: 192, 20: 144, 24: 96, 28: 48}；EXPECT_CELLS={'main': 48, 'shuf': 12, 'w0': 12}",
+   "value": null
+  },
+  "A107-1a": {
+   "ok": true,
+   "detail": "n=16 acc_train=0.9375 vs D-136/A106-2 锚 0.9375（容差 ±0.0625）★ rev 1.2 新锚",
+   "value": 0.9375
+  },
+  "A107-1b": {
+   "ok": true,
+   "detail": "n=16 acc_held=0.2500 须 ≥0 且 < acc_train 0.9375",
+   "value": 0.25
+  },
+  "A107-1c": {
+   "ok": null,
+   "detail": "n=16 acc_held=0.2500 vs D-121 的 0.0625；差 +0.1875（★ D-121 用 dir93 统一模板，不可复现，只登记）",
+   "value": 0.25
+  },
+  "A107-10": {
+   "ok": true,
+   "detail": "n=16 acc_train=0.9375 须 ≥ 0.50（★ 锚在**最易**端，DEF-106-05）",
+   "value": 0.9375
+  },
+  "A107-3": {
+   "ok": true,
+   "detail": "本格 class_seen_frac_held=1.0000 须 ≥0.95",
+   "value": 1.0
+  },
+  "A107-4": {
+   "ok": true,
+   "detail": "W_drift=0.0（须 0.0）；base_fp 不变=True（26f966c3b98ccc30）",
+   "value": {
+    "W_drift": 0.0,
+    "fp": "26f966c3b98ccc30"
+   }
+  },
+  "A107-11": {
+   "ok": true,
+   "detail": "LayerMem.write/read 已还原为原方法（leak_restored=False）",
+   "value": false
+  }
+ }
+}

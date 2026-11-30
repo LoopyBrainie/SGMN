@@ -1,0 +1,10 @@
+/opt/pytorch/lib64/python3.13/site-packages/torch/cuda/__init__.py:68: FutureWarning: The pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please report this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+  [标定] r= 8 ρ=0.4 cosθ_w=0.9 c_τ=+0.1017 跳过率 0.400 gap +0.0840 重复占比 1.000 OK
+  [标定] r= 8 ρ=0.4 cosθ_w=0.9 c_τ=+0.1018 跳过率 0.400 gap +0.0889 重复占比 0.978 OK
+  [标定] r= 8 ρ=0.4 cosθ_w=0.9 c_τ=+0.0980 跳过率 0.400 gap +0.0874 重复占比 0.991 OK
+=== smoke（2 格点 × 1 种子 × 6 臂） ===
+  (35|35) seed=20261028 | A 0.689/+0.0387 B 0.775/+0.0213 P 0.611/+0.0093 Fu 0.636/+0.0122 Uu 0.686/+0.0204 Ku 0.743/+0.0192 | k_B 372 q̄ 10.63
+  (20|20) seed=20261028 | A 0.925/+0.0721 B 0.887/+0.0300 P 0.775/+0.0317 Fu 0.812/+0.0259 Uu 0.781/+0.0320 Ku 0.894/+0.0338 | k_B 218 q̄ 10.90
+
+→ /home/ec2-user/sgmn-loop/dir26i/out/DIR26Ir10_smoke.json  (162.1s)

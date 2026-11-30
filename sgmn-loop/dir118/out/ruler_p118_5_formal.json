@@ -1,0 +1,389 @@
+{
+ "card": "P118-5 / RULER-P118-5.md",
+ "stage": "formal",
+ "guards": [
+  {
+   "id": "A5-1a",
+   "ok": true,
+   "detail": "E_random = Σm_v²/N = 64/32 = 2.0（由装置 facts 算出，非硬编码）",
+   "value": 2.0,
+   "blocking": true
+  },
+  {
+   "id": "A5-1b",
+   "ok": true,
+   "detail": "E_random = 2.0 ≠ 1.3125 ⇒ 未照抄 D-127 的 27 值池常数",
+   "value": 2.0,
+   "blocking": true
+  },
+  {
+   "id": "A5-2",
+   "ok": true,
+   "detail": "|S_i| == m_(v_i) 全部成立；max|S| = 2 == ceiling = 2（|S| 分布 [2]）",
+   "value": {
+    "size_dist": [
+     2
+    ],
+    "max": 2,
+    "ceiling": 2
+   },
+   "blocking": true
+  },
+  {
+   "id": "G5-1",
+   "ok": true,
+   "detail": "阳性对照 min N_hit^v(oracle) = 32/32（须 ≥30）",
+   "value": [
+    32,
+    32,
+    32
+   ],
+   "blocking": true
+  },
+  {
+   "id": "G5-2",
+   "ok": true,
+   "detail": "阴性对照 max N_hit^v(oracle^π) = 3/32（15 个读数 = 3 层 × 5 置换，须 ≤3）",
+   "value": [
+    0,
+    3,
+    2,
+    1,
+    0,
+    0,
+    3,
+    2,
+    1,
+    0,
+    0,
+    3,
+    2,
+    1,
+    0
+   ],
+   "blocking": true
+  },
+  {
+   "id": "G5-3",
+   "ok": true,
+   "detail": "oracle 构造残差 max = 5.656e-07（须 <1e-6 ⇒ K⁺ 数值可靠）",
+   "value": [
+    5.655844006469124e-07,
+    3.932207448542613e-07,
+    4.235665755913942e-07
+   ],
+   "blocking": true
+  },
+  {
+   "id": "A5-3",
+   "ok": true,
+   "detail": "零基线 max N_hit^v(W⁰) = 2/32（须 ≤ E_random+3 = 5.000）",
+   "value": null,
+   "blocking": true
+  },
+  {
+   "id": "A5-4",
+   "ok": true,
+   "detail": "同一 n_hit 函数对象；且每层 oracle 与 oracle^π 得分不同（判别器有分辨力）",
+   "value": null,
+   "blocking": true
+  },
+  {
+   "id": "A5-5",
+   "ok": true,
+   "detail": "补丁(IdentityTF) 与 原生 LayerMem.write 逐位相同：{8: True, 12: True, 16: True}（max|Δ|=0.0e+00）",
+   "value": {
+    "equal": {
+     "8": true,
+     "12": true,
+     "16": true
+    },
+    "maxabs": {
+     "8": 0.0,
+     "12": 0.0,
+     "16": 0.0
+    }
+   },
+   "blocking": true
+  }
+ ],
+ "structure": {
+  "n_facts": 32,
+  "distinct_vals": 16,
+  "mult_dist": {
+   "2": 16
+  },
+  "E_num": 64,
+  "E_random": 2.0,
+  "ceiling": 2,
+  "d129_E_random": 1.3125,
+  "val_names": [
+   "amber",
+   "azure",
+   "beige",
+   "coral"
+  ]
+ },
+ "controls": {
+  "layers": {
+   "8": {
+    "oracle_n_hit_v": 32,
+    "oracle_n_hit_s": 32,
+    "oracle_resid": 5.655844006469124e-07,
+    "perm": [
+     {
+      "perm_seed": 20261122,
+      "n_hit_v": 0,
+      "n_hit_s": 0
+     },
+     {
+      "perm_seed": 20261123,
+      "n_hit_v": 3,
+      "n_hit_s": 2
+     },
+     {
+      "perm_seed": 20261124,
+      "n_hit_v": 2,
+      "n_hit_s": 2
+     },
+     {
+      "perm_seed": 20261125,
+      "n_hit_v": 1,
+      "n_hit_s": 1
+     },
+     {
+      "perm_seed": 20261126,
+      "n_hit_v": 0,
+      "n_hit_s": 0
+     }
+    ],
+    "perm_max": 3,
+    "W0_n_hit_v": 2,
+    "W0_n_hit_s": 1,
+    "sigma1_over_sigma_min": 263.600563407616
+   },
+   "12": {
+    "oracle_n_hit_v": 32,
+    "oracle_n_hit_s": 32,
+    "oracle_resid": 3.932207448542613e-07,
+    "perm": [
+     {
+      "perm_seed": 20261122,
+      "n_hit_v": 0,
+      "n_hit_s": 0
+     },
+     {
+      "perm_seed": 20261123,
+      "n_hit_v": 3,
+      "n_hit_s": 2
+     },
+     {
+      "perm_seed": 20261124,
+      "n_hit_v": 2,
+      "n_hit_s": 2
+     },
+     {
+      "perm_seed": 20261125,
+      "n_hit_v": 1,
+      "n_hit_s": 1
+     },
+     {
+      "perm_seed": 20261126,
+      "n_hit_v": 0,
+      "n_hit_s": 0
+     }
+    ],
+    "perm_max": 3,
+    "W0_n_hit_v": 2,
+    "W0_n_hit_s": 1,
+    "sigma1_over_sigma_min": 258.71539225186183
+   },
+   "16": {
+    "oracle_n_hit_v": 32,
+    "oracle_n_hit_s": 32,
+    "oracle_resid": 4.235665755913942e-07,
+    "perm": [
+     {
+      "perm_seed": 20261122,
+      "n_hit_v": 0,
+      "n_hit_s": 0
+     },
+     {
+      "perm_seed": 20261123,
+      "n_hit_v": 3,
+      "n_hit_s": 2
+     },
+     {
+      "perm_seed": 20261124,
+      "n_hit_v": 2,
+      "n_hit_s": 2
+     },
+     {
+      "perm_seed": 20261125,
+      "n_hit_v": 1,
+      "n_hit_s": 1
+     },
+     {
+      "perm_seed": 20261126,
+      "n_hit_v": 0,
+      "n_hit_s": 0
+     }
+    ],
+    "perm_max": 3,
+    "W0_n_hit_v": 2,
+    "W0_n_hit_s": 1,
+    "sigma1_over_sigma_min": 209.95827228054813
+   }
+  }
+ },
+ "intact": {
+  "native|20261028": {
+   "geom": "native",
+   "seed": 20261028,
+   "layers": {
+    "8": {
+     "n_hit_v": 2,
+     "n_hit_s": 1,
+     "n_hit_v_L2": 2,
+     "stable_rank_dW": 1.000732738169439,
+     "nu": 0.0359225757420063,
+     "maxcos_raw": 0.9986941590842903,
+     "s_white": 10.392376855710278,
+     "s_center": 17.64244464559016
+    },
+    "12": {
+     "n_hit_v": 2,
+     "n_hit_s": 1,
+     "n_hit_v_L2": 2,
+     "stable_rank_dW": 1.0008460691987746,
+     "nu": 0.03683789074420929,
+     "maxcos_raw": 0.9985313147331709,
+     "s_white": 10.394554363924563,
+     "s_center": 17.021091232365542
+    },
+    "16": {
+     "n_hit_v": 2,
+     "n_hit_s": 1,
+     "n_hit_v_L2": 2,
+     "stable_rank_dW": 1.0021681475266777,
+     "nu": 0.0371137410402298,
+     "maxcos_raw": 0.9977998467365157,
+     "s_white": 11.038616420761826,
+     "s_center": 13.827876010395126
+    }
+   }
+  },
+  "native|7777": {
+   "geom": "native",
+   "seed": 7777,
+   "layers": {
+    "8": {
+     "n_hit_v": 2,
+     "n_hit_s": 1,
+     "n_hit_v_L2": 2,
+     "stable_rank_dW": 1.0006908853724488,
+     "nu": 0.038110245019197464,
+     "maxcos_raw": 0.9985834512963501,
+     "s_white": 10.203125378586256,
+     "s_center": 17.325653166247605
+    },
+    "12": {
+     "n_hit_v": 2,
+     "n_hit_s": 1,
+     "n_hit_v_L2": 2,
+     "stable_rank_dW": 1.0010325049987776,
+     "nu": 0.036528587341308594,
+     "maxcos_raw": 0.9986134381584654,
+     "s_white": 10.855482292292896,
+     "s_center": 17.64440995495143
+    },
+    "16": {
+     "n_hit_v": 2,
+     "n_hit_s": 1,
+     "n_hit_v_L2": 2,
+     "stable_rank_dW": 1.0020157647383716,
+     "nu": 0.03701654449105263,
+     "maxcos_raw": 0.9979352650730255,
+     "s_white": 11.30871121551602,
+     "s_center": 14.292536056056555
+    }
+   }
+  },
+  "white|20261028": {
+   "geom": "white",
+   "seed": 20261028,
+   "layers": {
+    "8": {
+     "n_hit_v": 32,
+     "n_hit_s": 32,
+     "n_hit_v_L2": 29,
+     "stable_rank_dW": 4.827426753233155,
+     "nu": 0.1823120266199112,
+     "maxcos_raw": 0.9986941590842903,
+     "s_white": 10.392376855710278,
+     "s_center": 17.64244464559016
+    },
+    "12": {
+     "n_hit_v": 32,
+     "n_hit_s": 32,
+     "n_hit_v_L2": 30,
+     "stable_rank_dW": 5.636075868121887,
+     "nu": 0.17900386452674866,
+     "maxcos_raw": 0.9985313147331709,
+     "s_white": 10.394554363924563,
+     "s_center": 17.021091232365542
+    },
+    "16": {
+     "n_hit_v": 32,
+     "n_hit_s": 32,
+     "n_hit_v_L2": 31,
+     "stable_rank_dW": 5.119165204127186,
+     "nu": 0.18689191341400146,
+     "maxcos_raw": 0.9977998467365157,
+     "s_white": 11.038616420761826,
+     "s_center": 13.827876010395126
+    }
+   }
+  },
+  "white|7777": {
+   "geom": "white",
+   "seed": 7777,
+   "layers": {
+    "8": {
+     "n_hit_v": 32,
+     "n_hit_s": 32,
+     "n_hit_v_L2": 31,
+     "stable_rank_dW": 4.773892921283898,
+     "nu": 0.18019349873065948,
+     "maxcos_raw": 0.9985834512963501,
+     "s_white": 10.203125378586256,
+     "s_center": 17.325653166247605
+    },
+    "12": {
+     "n_hit_v": 31,
+     "n_hit_s": 31,
+     "n_hit_v_L2": 30,
+     "stable_rank_dW": 5.247194151052456,
+     "nu": 0.1844451129436493,
+     "maxcos_raw": 0.9986134381584654,
+     "s_white": 10.855482292292896,
+     "s_center": 17.64440995495143
+    },
+    "16": {
+     "n_hit_v": 32,
+     "n_hit_s": 32,
+     "n_hit_v_L2": 31,
+     "stable_rank_dW": 5.050258179978285,
+     "nu": 0.18882471323013306,
+     "maxcos_raw": 0.9979352650730255,
+     "s_white": 11.30871121551602,
+     "s_center": 14.292536056056555
+    }
+   }
+  }
+ },
+ "notes": [],
+ "elapsed_s": 140.8,
+ "verdict": "RULER-READY",
+ "fails": []
+}

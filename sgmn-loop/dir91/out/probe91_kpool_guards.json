@@ -1,0 +1,209 @@
+{
+ "card": "DIR-91 rev 3.5",
+ "file": "probe91_kpool.py",
+ "alpha": 1.0,
+ "lam": 0.05,
+ "eta": 3e-05,
+ "read_steps": 600,
+ "read_lr": 0.001,
+ "n_chunk": 600,
+ "n_facts": 32,
+ "n_train_keys": 16,
+ "n_cand": 4,
+ "n_draws": 3,
+ "guards": {
+  "A98-00": {
+   "ok": true,
+   "detail": "n_facts=32 n_cls=27 N_CAND=4 chance=0.2500 B=600 CHUNK=64 MOUNT=[8, 12, 16] G_GEN=0.5 G_LOW=0.25 G_DELTA=0.125",
+   "value": null
+  },
+  "A98-04": {
+   "ok": true,
+   "detail": "|V|∈[2,2]、period∈[31,36]（D-106 日志原行：|V|∈[2,2]、period∈[31,36]）",
+   "value": null
+  },
+  "A98-07a": {
+   "ok": true,
+   "detail": "建栈后 count_mounted(model,MOUNT)=3（须 ==3）",
+   "value": null
+  },
+  "A98-01_K_mean_V_mean": {
+   "ok": true,
+   "detail": "同算序复算逐位相同：k max|Δ|=0.0e+00、v max|Δ|=0.0e+00（须 ==0）；‖k‖=60.53 ‖v‖=28.59",
+   "value": 0.0
+  },
+  "A98-01_K_mean_V_vt": {
+   "ok": true,
+   "detail": "同算序复算逐位相同：k max|Δ|=0.0e+00、v max|Δ|=0.0e+00（须 ==0）；‖k‖=60.53 ‖v‖=11.00",
+   "value": 0.0
+  },
+  "A98-01_K_vt_V_mean": {
+   "ok": true,
+   "detail": "同算序复算逐位相同：k max|Δ|=0.0e+00、v max|Δ|=0.0e+00（须 ==0）；‖k‖=24.61 ‖v‖=28.59",
+   "value": 0.0
+  },
+  "A98-01_K_vt_V_vt": {
+   "ok": true,
+   "detail": "同算序复算逐位相同：k max|Δ|=0.0e+00、v max|Δ|=0.0e+00（须 ==0）；‖k‖=24.61 ‖v‖=11.00",
+   "value": 0.0
+  },
+  "A98-01_K_last_V_mean": {
+   "ok": true,
+   "detail": "同算序复算逐位相同：k max|Δ|=0.0e+00、v max|Δ|=0.0e+00（须 ==0）；‖k‖=28.65 ‖v‖=28.59",
+   "value": 0.0
+  },
+  "A98-02": {
+   "ok": true,
+   "detail": "K_mean 与原生 line86 式 `(sg(pf@Pk).mean(0))*s` 逐位相同：max|Δ|=0.0e+00（须 ==0）",
+   "value": 0.0
+  },
+  "A98-03": {
+   "ok": true,
+   "detail": "v 侧逐字复用 V.v_rule(D_vtpos) 逐位相同：max|Δ|=0.0e+00（须 ==0）",
+   "value": 0.0
+  },
+  "A98-05": {
+   "ok": true,
+   "detail": "三 k 规则两两不同：|mean−vt|=6.595e+00 |mean−last|=7.685e+00 |vt−last|=2.799e+00（须全 >0；防 DEF-93-04 空转）",
+   "value": 2.7985053062438965
+  },
+  "A98-06": {
+   "ok": true,
+   "detail": "两 v 规则不同：|mean−vt|=3.070e+00（须 >0）",
+   "value": 3.070387363433838
+  },
+  "A98-08_K_mean_V_mean": {
+   "ok": true,
+   "detail": "两次 capture 逐位相同：K max|Δ|=0.0e+00、V max|Δ|=0.0e+00（须 ==0）",
+   "value": 0.0
+  },
+  "A98-09_K_mean_V_mean": {
+   "ok": true,
+   "detail": "dtype 全 float32=True；有限=True；capture 阶段 write_calls 无新增=True",
+   "value": null
+  },
+  "A98-08_K_mean_V_vt": {
+   "ok": true,
+   "detail": "两次 capture 逐位相同：K max|Δ|=0.0e+00、V max|Δ|=0.0e+00（须 ==0）",
+   "value": 0.0
+  },
+  "A98-09_K_mean_V_vt": {
+   "ok": true,
+   "detail": "dtype 全 float32=True；有限=True；capture 阶段 write_calls 无新增=True",
+   "value": null
+  },
+  "A98-08_K_vt_V_mean": {
+   "ok": true,
+   "detail": "两次 capture 逐位相同：K max|Δ|=0.0e+00、V max|Δ|=0.0e+00（须 ==0）",
+   "value": 0.0
+  },
+  "A98-09_K_vt_V_mean": {
+   "ok": true,
+   "detail": "dtype 全 float32=True；有限=True；capture 阶段 write_calls 无新增=True",
+   "value": null
+  },
+  "A98-08_K_vt_V_vt": {
+   "ok": true,
+   "detail": "两次 capture 逐位相同：K max|Δ|=0.0e+00、V max|Δ|=0.0e+00（须 ==0）",
+   "value": 0.0
+  },
+  "A98-09_K_vt_V_vt": {
+   "ok": true,
+   "detail": "dtype 全 float32=True；有限=True；capture 阶段 write_calls 无新增=True",
+   "value": null
+  },
+  "A98-08_K_last_V_mean": {
+   "ok": true,
+   "detail": "两次 capture 逐位相同：K max|Δ|=0.0e+00、V max|Δ|=0.0e+00（须 ==0）",
+   "value": 0.0
+  },
+  "A98-09_K_last_V_mean": {
+   "ok": true,
+   "detail": "dtype 全 float32=True；有限=True；capture 阶段 write_calls 无新增=True",
+   "value": null
+  },
+  "A98-10": {
+   "ok": true,
+   "detail": "五臂 write_calls 逐层相同=True；值={'8': 599, '12': 599, '16': 599}（池化规则不得改变写入步数；首块 prev_hs=None 故非 600）",
+   "value": 599.0
+  }
+ },
+ "stage_a": [
+  {
+   "arm": "K_mean_V_mean",
+   "write_calls": {
+    "8": 599,
+    "12": 599,
+    "16": 599
+   }
+  },
+  {
+   "arm": "K_mean_V_vt",
+   "write_calls": {
+    "8": 599,
+    "12": 599,
+    "16": 599
+   }
+  },
+  {
+   "arm": "K_vt_V_mean",
+   "write_calls": {
+    "8": 599,
+    "12": 599,
+    "16": 599
+   }
+  },
+  {
+   "arm": "K_vt_V_vt",
+   "write_calls": {
+    "8": 599,
+    "12": 599,
+    "16": 599
+   }
+  },
+  {
+   "arm": "K_last_V_mean",
+   "write_calls": {
+    "8": 599,
+    "12": 599,
+    "16": 599
+   }
+  }
+ ],
+ "arms": [],
+ "worked": {
+  "grid": {
+   "K_mean_V_mean": {
+    "d_k": 0.0,
+    "d_v": 0.0,
+    "k_norm": 60.52716827392578,
+    "v_norm": 28.5911865234375
+   },
+   "K_mean_V_vt": {
+    "d_k": 0.0,
+    "d_v": 0.0,
+    "k_norm": 60.52716827392578,
+    "v_norm": 10.99580192565918
+   },
+   "K_vt_V_mean": {
+    "d_k": 0.0,
+    "d_v": 0.0,
+    "k_norm": 24.612878799438477,
+    "v_norm": 28.5911865234375
+   },
+   "K_vt_V_vt": {
+    "d_k": 0.0,
+    "d_v": 0.0,
+    "k_norm": 24.612878799438477,
+    "v_norm": 10.99580192565918
+   },
+   "K_last_V_mean": {
+    "d_k": 0.0,
+    "d_v": 0.0,
+    "k_norm": 28.649883270263672,
+    "v_norm": 28.5911865234375
+   }
+  }
+ },
+ "stage_a_ok": true
+}

@@ -1,0 +1,5 @@
+eta_th=0.000578046652658 rec raw rho=0.0010888393 rec ratio=1.88365
+frac=0.5 eta_w=0.000289 steps=1085800 kd=8  rho_raw=0.001088898262 rho_qr=0.001147340655 ratio_qr=1.98486 (359s)
+
+eta_warm 不变性: 极差=0.000e+00  值=['0.0011473406553']
+已写入 dir82/out/cell_G_target_g30.json

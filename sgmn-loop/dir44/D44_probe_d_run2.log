@@ -1,0 +1,38 @@
+/opt/pytorch/lib64/python3.13/site-packages/torch/cuda/__init__.py:68: FutureWarning: The pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please report this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+/home/ec2-user/sgmn-loop/dir44/probe44.py:112: UserWarning: Converting a tensor with requires_grad=True to a scalar may lead to unexpected behavior.
+Consider using tensor.detach() first. (Triggered internally at /__w/pytorch/pytorch/torch/csrc/autograd/generated/python_variable_methods.cpp:820.)
+  q_fp = q_fp + float(q.sum())
+  seed 20284511: device ρ=-0.8962 cos=-0.6496 | codebook ρ=+0.5414 cos=-0.5943
+  seed 20284512: device ρ=-0.1865 cos=-0.2648 | codebook ρ=-0.0124 cos=0.1199
+  seed 20284513: device ρ=-0.0457 cos=0.2832 | codebook ρ=+0.3435 cos=0.1327
+  seed 20284514: device ρ=+0.1777 cos=0.4764 | codebook ρ=+0.0438 cos=0.3612
+  seed 20284515: device ρ=-0.0456 cos=-0.0295 | codebook ρ=-0.3075 cos=-0.2325
+  seed 20284516: device ρ=-0.3827 cos=-0.4108 | codebook ρ=-0.6157 cos=-0.5125
+  seed 20284517: device ρ=+0.3880 cos=0.3796 | codebook ρ=+0.1163 cos=0.2330
+  seed 20284518: device ρ=+0.0179 cos=-0.0974 | codebook ρ=+0.0392 cos=-0.3575
+  seed 20284519: device ρ=-0.1746 cos=-0.0529 | codebook ρ=+0.3631 cos=0.0989
+  seed 20284520: device ρ=-0.6347 cos=0.2964 | codebook ρ=+0.1215 cos=0.2776
+  seed 20284521: device ρ=-0.6960 cos=-0.2178 | codebook ρ=+0.2352 cos=0.0953
+  seed 20284522: device ρ=-0.7834 cos=0.0470 | codebook ρ=+0.5371 cos=-0.2478
+  seed 20284523: device ρ=-0.5728 cos=-0.2118 | codebook ρ=+0.6468 cos=-0.4570
+  seed 20284524: device ρ=+0.3331 cos=0.2721 | codebook ρ=+0.2309 cos=0.4259
+  seed 20284525: device ρ=-0.0307 cos=0.0803 | codebook ρ=-0.2219 cos=0.4956
+  seed 20284526: device ρ=-0.0011 cos=-0.3491 | codebook ρ=-0.1179 cos=-0.3099
+WROTE /home/ec2-user/sgmn-loop/dir44/out/DIR44_probe_d.json
+
+== device ==
+  ρ: mean=-0.2208  sd=0.3968  se=0.0992  3se=0.2976  ⇒ n=400 时 3se≈0.0595
+  训练后 cos(q,q*) = -0.0281 (sd 0.3160)
+  训练窗口 L = 0.0813 (sd 0.1672)
+
+== codebook ==
+  ρ: mean=+0.1215  sd=0.3358  se=0.0839  3se=0.2518  ⇒ n=400 时 3se≈0.0504
+  训练后 cos(q,q*) = -0.0295 (sd 0.3549)
+  训练窗口 L = 0.1092 (sd 0.2295)
+
+== 配对差 ==
+  Δρ   = +0.3423 (sd 0.6115)
+  Δcos = -0.0014 (sd 0.2300)
+
+墙钟 536.4 s

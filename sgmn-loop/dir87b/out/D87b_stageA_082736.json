@@ -1,0 +1,106 @@
+{
+ "dir": "DIR87b-r12",
+ "checks": [
+  {
+   "name": "A87b-00a W 精确等于 r·v0k0ᵀ",
+   "pass": true,
+   "detail": "相对偏差 0.000e+00（≤1e-6）",
+   "value": 0.0
+  },
+  {
+   "name": "A87b-00b ‖W‖_F = r·n_v·n_k",
+   "pass": true,
+   "detail": "实测 5.781380e-05 vs 手算 r·n_v·n_k=5.781380e-05（相对 5.42e-08）",
+   "value": 5.417003598559161e-08
+  },
+  {
+   "name": "A87b-00c cos(y0,v0) = 1.0",
+   "pass": true,
+   "detail": "实测 1.0000000000（手算 1.0）；‖y0‖=1.863e-06、r·n_k²=1.039e-04",
+   "value": 1.0
+  },
+  {
+   "name": "A87b-00d data_norm = n_v·n_k",
+   "pass": true,
+   "detail": "实测 5.781380e-04 vs 手算 n_v·n_k=5.781380e-04（相对 5.42e-08）",
+   "value": 5.417003605591667e-08
+  },
+  {
+   "name": "A87b-00e reg_norm = 0（精确）",
+   "pass": true,
+   "detail": "实测 0.0（W_prev=W0=0 ⇒ 正则项恒 0）",
+   "value": 0.0
+  },
+  {
+   "name": "A87b-01 N=1 后 σ1/σ0 = 0（rank 恰 1）",
+   "pass": true,
+   "detail": "σ0=5.781380e-05 σ1=1.215e-12 ⇒ 比 2.102e-08",
+   "value": 2.102153651151184e-08
+  },
+  {
+   "name": "A87b-02 N=2 闭式 cos",
+   "pass": false,
+   "detail": "实测 0.99502468 vs 闭式 0.99285801（s=-0.000124 t=0.000163 A=1.0336e-04 B=-1.2420e-05）；差 2.17e-03",
+   "value": {
+    "obs": 0.9950246810913086,
+    "pred": 0.9928580088238151,
+    "s": -0.0001241973222931847,
+    "t": 0.00016285378660541028
+   }
+  },
+  {
+   "name": "A87b-03 两 base 的 W0 都为 0；有效初值 empty=0 / rand>0",
+   "pass": true,
+   "detail": "W0: empty=0.0e+00 rand=0.0e+00（都应精确 0）；_W(): empty=0.0e+00（应 0） rand=2.7617（应>0）",
+   "value": {
+    "w0_empty": 0.0,
+    "w0_rand": 0.0,
+    "weff_empty": 0.0,
+    "weff_rand": 2.761650800704956
+   }
+  },
+  {
+   "name": "A87b-04 跨 base 键张量逐位相同",
+   "pass": true,
+   "detail": "sha16: {'empty': '4a9891ac5a29f796', 'rand': '4a9891ac5a29f796', 'n/a': '4a9891ac5a29f796'}",
+   "value": {
+    "empty": "4a9891ac5a29f796",
+    "rand": "4a9891ac5a29f796",
+    "n/a": "4a9891ac5a29f796"
+   }
+  },
+  {
+   "name": "A87b-05 复现 D-116 读数",
+   "pass": false,
+   "detail": "最大偏差 2.00e-01（≤1e-9）；5 处不符 ['hebbian/rand/d8/N4: 本 0.150000 vs D-116 0.350000', 'hebbian/rand/d8/N1024: 本 0.000781 vs D-116 0.000977']",
+   "value": 0.19999999999999998
+  },
+  {
+   "name": "A87b-06 越界五条",
+   "pass": true,
+   "detail": "禁用符号命中={}（应为空）；参数不变=True",
+   "value": {
+    "torch.optim": false,
+    "LayerMem(": false,
+    "SGMNStack(": false,
+    "write_side_loss(": false
+   }
+  },
+  {
+   "name": "A87b-08 N=1 命中 = 1.0（六臂）",
+   "pass": true,
+   "detail": "min=1.000；{'hebbian/empty/d8': 1.0, 'hebbian/empty/d64': 1.0, 'hebbian/rand/d8': 1.0, 'hebbian/rand/d64': 1.0, 'explicit/n/a/d8': 1.0, 'explicit/n/a/d64': 1.0}",
+   "value": {
+    "hebbian/empty/d8": 1.0,
+    "hebbian/empty/d64": 1.0,
+    "hebbian/rand/d8": 1.0,
+    "hebbian/rand/d64": 1.0,
+    "explicit/n/a/d8": 1.0,
+    "explicit/n/a/d64": 1.0
+   }
+  }
+ ],
+ "rows": [],
+ "meta": {},
+ "stage_a_pass": false
+}

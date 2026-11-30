@@ -1,0 +1,15 @@
+/mnt/sgmn/home/ec2-user/sgmn-loop/dir28/R1_couple.py:69: RuntimeWarning: overflow encountered in multiply
+  return (u1 - eta * G1 * v1, v1 - eta * G1 * u1,
+/mnt/sgmn/home/ec2-user/sgmn-loop/dir28/R1_couple.py:70: RuntimeWarning: overflow encountered in multiply
+  u2 - eta * G2 * v2, v2 - eta * G2 * u2, k2, G1, G2)
+/mnt/sgmn/home/ec2-user/sgmn-loop/dir28/R1_couple.py:68: RuntimeWarning: overflow encountered in multiply
+  G2 = (W2 * k2 - vb) * k2 + LAM * W2
+  full γ=0.0: η_c=0.491527 (OK)
+  full γ=0.5: η_c=0.458106 (OK)
+  fac γ=0.0: η_c=0.515533 (OK)
+  fac γ=0.5: η_c=0.261236 (OK)
+  full γ=1.0: η_c=0.457093 (OK)
+  full γ=2.0: η_c=0.455068 (OK)
+  fac γ=1.0: η_c=0.17219 (OK)
+  fac γ=2.0: η_c=0.080688 (OK)
+formal: 107.6s → /home/ec2-user/sgmn-loop/dir28/out/DIR28r10_formal.json

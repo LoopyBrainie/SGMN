@@ -1,0 +1,17 @@
+/opt/pytorch/lib64/python3.13/site-packages/torch/cuda/__init__.py:68: FutureWarning: The pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please report this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+seed=20261028  N_real=10  r=8  R=4  M=2  rho=0.4
+  M  n_kv   c_tau   k_B     q̄ |         A |         B |         P |        Fu |        Uu |        Ku | dFK(ho8)  dFK(ho4)   chi   sig
+  [标定] r= 8 ρ=0.4 cosθ_w=0.9 c_τ=+0.0927 跳过率 0.400 gap +0.0819 重复占比 0.984 OK
+        ★ M=0 自检 vs D-40：逐位一致
+  0    10  0.0927   113  11.30 | 0.8500 | 0.8625 | 0.7750 | 0.8625 | 0.8000 | 0.8000 | +0.0625  +0.0000  0.366 0.094
+        skip 0.400 gap +0.0819 rep 0.984 gate True | clean A 0.900 B 1.000 P 0.800 Fu 1.000 Uu 0.900 Ku 0.900
+  [标定] r= 8 ρ=0.4 cosθ_w=0.9 c_τ=+0.1017 跳过率 0.400 gap +0.0840 重复占比 1.000 OK
+ 10    20  0.1017   218  10.90 | 0.9000 | 0.9250 | 0.8750 | 0.9125 | 0.8750 | 0.9625 | -0.0500  -0.0250  0.342 0.112
+        skip 0.400 gap +0.0840 rep 1.000 gate True | clean A 1.000 B 0.900 P 0.900 Fu 0.900 Uu 0.900 Ku 1.000
+  [标定] r= 8 ρ=0.4 cosθ_w=0.9 c_τ=+0.1007 跳过率 0.400 gap +0.0934 重复占比 0.974 OK
+ 20    30  0.1007   304  10.13 | 0.9500 | 0.9875 | 0.9125 | 0.9250 | 0.9750 | 0.9875 | -0.0625  +0.0000  0.344 0.113
+        skip 0.400 gap +0.0934 rep 0.974 gate True | clean A 1.000 B 1.000 P 1.000 Fu 1.000 Uu 1.000 Ku 1.000
+  [标定] r= 8 ρ=0.4 cosθ_w=0.9 c_τ=+0.1002 跳过率 0.400 gap +0.0921 重复占比 0.997 OK
+ 40    50  0.1002   491   9.82 | 0.9875 | 0.9750 | 0.8375 | 0.9500 | 1.0000 | 0.9750 | -0.0250  +0.0250  0.323 0.110
+        skip 0.400 gap +0.0921 rep 0.997 gate True | clean A 1.000 B 1.000 P 0.900 Fu 1.000 Uu 1.000 Ku 1.000

@@ -1,0 +1,118 @@
+{
+ "10.0": {
+  "0e+00": {
+   "eps": 0.0,
+   "eta": 0.00803374561,
+   "tdiv": null,
+   "nan": false,
+   "mx_rel": 1.000000000000004,
+   "below_rho": true
+  },
+  "1e-06": {
+   "eps": 1e-06,
+   "eta": 0.00803374561,
+   "tdiv": null,
+   "nan": false,
+   "mx_rel": 1.0000000122685542,
+   "below_rho": true
+  },
+  "1e-03": {
+   "eps": 0.001,
+   "eta": 0.00803374561,
+   "tdiv": null,
+   "nan": false,
+   "mx_rel": 1.0000153514100072,
+   "below_rho": true
+  },
+  "3e-02": {
+   "eps": 0.03,
+   "eta": 0.00803374561,
+   "tdiv": null,
+   "nan": false,
+   "mx_rel": 1.0037258482556863,
+   "below_rho": true
+  },
+  "1e-01": {
+   "eps": 0.1,
+   "eta": 0.00803374561,
+   "tdiv": 8,
+   "nan": true,
+   "mx_rel": 0.0,
+   "below_rho": true
+  },
+  "3e-01": {
+   "eps": 0.3,
+   "eta": 0.00803374561,
+   "tdiv": 4,
+   "nan": true,
+   "mx_rel": 0.0,
+   "below_rho": true
+  },
+  "1e+00": {
+   "eps": 1.0,
+   "eta": 0.00803374561,
+   "tdiv": 4,
+   "nan": true,
+   "mx_rel": 0.0,
+   "below_rho": true
+  }
+ },
+ "20.0": {
+  "0e+00": {
+   "eps": 0.0,
+   "eta": 0.00173146677,
+   "tdiv": null,
+   "nan": false,
+   "mx_rel": 1.0000000000000036,
+   "below_rho": true
+  },
+  "1e-06": {
+   "eps": 1e-06,
+   "eta": 0.00173146677,
+   "tdiv": null,
+   "nan": false,
+   "mx_rel": 1.0000000000125948,
+   "below_rho": true
+  },
+  "1e-03": {
+   "eps": 0.001,
+   "eta": 0.00173146677,
+   "tdiv": null,
+   "nan": false,
+   "mx_rel": 1.0000126289788058,
+   "below_rho": true
+  },
+  "3e-02": {
+   "eps": 0.03,
+   "eta": 0.00173146677,
+   "tdiv": null,
+   "nan": false,
+   "mx_rel": 1.0111817755881827,
+   "below_rho": true
+  },
+  "1e-01": {
+   "eps": 0.1,
+   "eta": 0.00173146677,
+   "tdiv": 5,
+   "nan": true,
+   "mx_rel": 0.0,
+   "below_rho": true
+  },
+  "3e-01": {
+   "eps": 0.3,
+   "eta": 0.00173146677,
+   "tdiv": 4,
+   "nan": true,
+   "mx_rel": 0.0,
+   "below_rho": true
+  },
+  "1e+00": {
+   "eps": 1.0,
+   "eta": 0.00173146677,
+   "tdiv": 4,
+   "nan": true,
+   "mx_rel": 0.0,
+   "below_rho": true
+  }
+ }
+}

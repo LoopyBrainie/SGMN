@@ -1,0 +1,26 @@
+/opt/pytorch/lib64/python3.13/site-packages/torch/cuda/__init__.py:68: FutureWarning: The pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please report this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+=== Stage A（A26G-1 … A26G-13） ===
+  [PASS] A26G-1  装置 md5 1a242d02c530307f6c76646ca13469ef == 1a242d02c530307f6c76646ca13469ef
+  [PASS] A26G-2  装置/测量/定标/抖动指标/轮内位置规则 全为 import 的同一对象：异常 无
+  [PASS] A26G-3  q=10 逐轮配额 F=[4, 3, 2, 1] U0=[2, 3, 3, 2] K=[1, 2, 3, 4]；q=9 得 F=[3, 3, 2, 1] U0=[2, 3, 2, 2] K=[1, 2, 3, 3]；q=16 三档同为 [4, 4, 4, 4]（cap=4 生效）
+  [标定] r= 8 ρ=0.4 cosθ_w=0.9 c_τ=+0.0980 跳过率 0.400 gap +0.0874 重复占比 0.991 OK
+  [PASS] A26G-4  n_ρ(K)==n_(R−1−ρ)(F) 逐条目逐位=True（含 16 个受 cap 约束的条目）；逐条目 Σn=q_i=True；cum_F≥cum_U0≥cum_K 对 q∈[0,16] 全成立=True；三档 |keep|=84/84/84=k_B=84；Jaccard(F,K)=0.500（须 <0.9）
+  [PASS] A26G-5  不均档逐条目计数 = c_i^B 逐位=True；均档极差 ≤1；Σ发放 = 84
+  [PASS] A26G-12  实测剖面 F=['3.75', '3.25', '2.38', '1.12'] U0=['2.25', '3.12', '2.88', '2.25'] K=['1.12', '2.38', '3.25', '3.75']（U0 只要求对称：|p0−p3|=0.00、|p1−p2|=0.25）
+  [PASS] A26G-10  读流对齐度 cos(ho4,原型)=0.9000（目标 0.9000）
+  [标定] r=12 ρ=0.4 cosθ_w=0.9 c_τ=+0.1206 跳过率 0.400 gap +0.0993 重复占比 0.996 OK
+  [PASS] A26G-6  三锚点（A/B/P 的 ho4_mean/ho4_maj/clean）与 D-38 逐位：r=8:True(B 0.7357 vs 0.7357), r=12:True(B 0.9429 vs 0.9429)
+  [PASS] A26G-7  抖动指标逐位：4→mean 0.5625/maj 0.6250(need 3)；8→mean 0.4531/maj 0.5000(need 5)
+  [PASS] A26G-8  护栏（Ku 臂，N=35 真流）：纯标量不变性 c∈{0.37,1,2.5} = [0.7214285714285714, 0.7214285714285714, 0.7214285714285714]；重跑复现 g8 的 Ku 0.7214
+  [PASS] A26G-9  稳定性 ρ=0.4975>0；零发放臂 0 次、‖ΔW‖=0
+  [PASS] A26G-11  A 臂实发 560=T=560；九臂读后 W 逐位不变=True
+  [标定] r= 6 ρ=0.4 cosθ_w=0.9 c_τ=+0.0845 跳过率 0.400 gap +0.0781 重复占比 0.982 OK
+  [标定] r= 8 ρ=0.4 cosθ_w=0.9 c_τ=+0.0980 跳过率 0.400 gap +0.0874 重复占比 0.991 OK
+  [标定] r=12 ρ=0.4 cosθ_w=0.9 c_τ=+0.1206 跳过率 0.400 gap +0.0993 重复占比 0.996 OK
+  [标定] r=16 ρ=0.4 cosθ_w=0.9 c_τ=+0.1398 跳过率 0.400 gap +0.1176 重复占比 1.000 OK
+  [PASS] A26G-13  四次标定跳过率：r=6 0.400/gate_ok=True, r=8 0.400/gate_ok=True, r=12 0.400/gate_ok=True, r=16 0.400/gate_ok=True
+
+★ Stage A 全部通过（13/13）
+
+→ /home/ec2-user/sgmn-loop/dir26g/out/DIR26Gr11_stageA.json  (322.6s)

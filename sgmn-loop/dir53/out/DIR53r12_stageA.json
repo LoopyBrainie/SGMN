@@ -1,0 +1,74 @@
+{
+ "guards": {
+  "A53-1_md5": {
+   "dir31/R1_grad.py": "8fa40f708600bec7e6c484727d2180c7",
+   "dir33/R1_task33.py": "96ef89e87ec61556b52e0e464850087e",
+   "dir37/R1_task37.py": "9236ac0490be9c413f1e8af163289207",
+   "dir40/R1_task40.py": "baab3566891591944efb60a5b6dc9623"
+  },
+  "A53-1_ok": true,
+  "A53-2_card_md5": "c5fc757c7e462eb0b85f6844c1caa4c1",
+  "A53-2_ok": true,
+  "A53-3_same_across_arms": true,
+  "A53-3_init_deterministic": true,
+  "A53-3_ok": true,
+  "A53-4_interleaved_max_abs_diff": 0.0,
+  "A53-4_hook_max_abs_diff": 0.0,
+  "A53-4_ok": true,
+  "A53-5_pk0_sha1": "4a75db8353d5bec8b40ae49be0d586c0066fe20d",
+  "A53-5_fix_sha1": "4a75db8353d5bec8b40ae49be0d586c0066fe20d",
+  "A53-5_ok": true,
+  "A53-6_row_dev_max": 1.1102230246251565e-16,
+  "A53-6_rel_dPk": 1.0318685924735185,
+  "A53-6_ok": true,
+  "A53-7_max_abs_diff": 0.0,
+  "A53-7_ok": true,
+  "A53-8_pairs": {
+   "P1|P2": true,
+   "P1|P3": true,
+   "P1|P4": true,
+   "P1|P5": true,
+   "P2|P3": true,
+   "P2|P4": true,
+   "P2|P5": true,
+   "P3|P4": true,
+   "P3|P5": true,
+   "P4|P5": true
+  },
+  "A53-8_vs_device_instance": {
+   "P1": true,
+   "P2": true,
+   "P3": true,
+   "P4": true,
+   "P5": true
+  },
+  "A53-8_ok": true,
+  "A53-9_train_hist": 0,
+  "A53-9_eval_hist": 0,
+  "A53-9_smoke_hist": 0,
+  "A53-9_train_eval": 0,
+  "A53-9_ok": true,
+  "A53-10_finite": {
+   "FIX": {
+    "L": 65.58141777205358,
+    "finite": true
+   },
+   "OFF": {
+    "L": 65.58141777205358,
+    "finite": true
+   },
+   "ORACLE": {
+    "L": 54.05521486851484,
+    "finite": true
+   }
+  },
+  "A53-10_ok": true,
+  "A53-11_task_grad_pk_max": 0.0,
+  "A53-11_grad_is_none": true,
+  "A53-11_ok": true,
+  "A53-12_off_grad_norm": 410.7542746956569,
+  "A53-12_n_pairs": 64,
+  "A53-12_ok": true
+ },
+ "ok": true
+}

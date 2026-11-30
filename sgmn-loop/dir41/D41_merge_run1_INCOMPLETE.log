@@ -1,0 +1,20 @@
+/opt/pytorch/lib64/python3.13/site-packages/torch/cuda/__init__.py:68: FutureWarning: The pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please report this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+
+══ DIR-41 正式轮（汇总裁决） ══
+
+── 格 SH1 ──
+   L[oracle     ] =     1.542497   cos = +1.0000
+   L[rand       ] =    16.069108   cos = +0.1070
+   L[learned    ] =     1.801829   cos = +0.9022
+   L[learned_rc ] =    16.401359   cos = +0.9022
+   R = 14.526611   地板 0.20R = 2.905322   Δ = 14.267279   3se = 1.200946
+   P1 显著 True · P2 效应 True · P3 内容 True  ⇒ 该格 PASS
+  [SH2] 缺读数
+  [SH3] 缺读数
+  [SH4] 缺读数
+  [SH5] 缺读数
+  [PI] 缺读数
+
+  共享格通过数 = 1/5   对比检验通过数 = 0/5
+  ★ 结局 = INCOMPLETE · 计入 SUCCEEDED = False

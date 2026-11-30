@@ -1,0 +1,10 @@
+{
+ "mode": "keys",
+ "gamma": 3.0,
+ "eta": 0.22046,
+ "n": 1000000,
+ "div": true,
+ "steps": 50,
+ "u1": null,
+ "finite": true
+}

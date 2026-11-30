@@ -1,0 +1,226 @@
+{
+ "card": "P118-5 / RULER-P118-5.md",
+ "stage": "stageA",
+ "guards": [
+  {
+   "id": "A5-1a",
+   "ok": true,
+   "detail": "E_random = Σm_v²/N = 64/32 = 2.0（由装置 facts 算出，非硬编码）",
+   "value": 2.0,
+   "blocking": true
+  },
+  {
+   "id": "A5-1b",
+   "ok": true,
+   "detail": "E_random = 2.0 ≠ 1.3125 ⇒ 未照抄 D-127 的 27 值池常数",
+   "value": 2.0,
+   "blocking": true
+  },
+  {
+   "id": "A5-2",
+   "ok": true,
+   "detail": "|S_i| == m_(v_i) 全部成立；max|S| = 2 == ceiling = 2（|S| 分布 [2]）",
+   "value": {
+    "size_dist": [
+     2
+    ],
+    "max": 2,
+    "ceiling": 2
+   },
+   "blocking": true
+  },
+  {
+   "id": "G5-1",
+   "ok": true,
+   "detail": "阳性对照 min N_hit^v(oracle) = 32/32（须 ≥30）",
+   "value": [
+    32,
+    32,
+    32
+   ],
+   "blocking": true
+  },
+  {
+   "id": "G5-2",
+   "ok": true,
+   "detail": "阴性对照 max N_hit^v(oracle^π) = 3/32（15 个读数 = 3 层 × 5 置换，须 ≤3）",
+   "value": [
+    0,
+    3,
+    2,
+    1,
+    0,
+    0,
+    3,
+    2,
+    1,
+    0,
+    0,
+    3,
+    2,
+    1,
+    0
+   ],
+   "blocking": true
+  },
+  {
+   "id": "G5-3",
+   "ok": true,
+   "detail": "oracle 构造残差 max = 5.656e-07（须 <1e-6 ⇒ K⁺ 数值可靠）",
+   "value": [
+    5.655844006469124e-07,
+    3.932207448542613e-07,
+    4.235665755913942e-07
+   ],
+   "blocking": true
+  },
+  {
+   "id": "A5-3",
+   "ok": true,
+   "detail": "零基线 max N_hit^v(W⁰) = 2/32（须 ≤ E_random+3 = 5.000）",
+   "value": null,
+   "blocking": true
+  },
+  {
+   "id": "A5-4",
+   "ok": true,
+   "detail": "同一 n_hit 函数对象；且每层 oracle 与 oracle^π 得分不同（判别器有分辨力）",
+   "value": null,
+   "blocking": true
+  }
+ ],
+ "structure": {
+  "n_facts": 32,
+  "distinct_vals": 16,
+  "mult_dist": {
+   "2": 16
+  },
+  "E_num": 64,
+  "E_random": 2.0,
+  "ceiling": 2,
+  "d129_E_random": 1.3125,
+  "val_names": [
+   "amber",
+   "azure",
+   "beige",
+   "coral"
+  ]
+ },
+ "controls": {
+  "layers": {
+   "8": {
+    "oracle_n_hit_v": 32,
+    "oracle_n_hit_s": 32,
+    "oracle_resid": 5.655844006469124e-07,
+    "perm": [
+     {
+      "perm_seed": 20261122,
+      "n_hit_v": 0,
+      "n_hit_s": 0
+     },
+     {
+      "perm_seed": 20261123,
+      "n_hit_v": 3,
+      "n_hit_s": 2
+     },
+     {
+      "perm_seed": 20261124,
+      "n_hit_v": 2,
+      "n_hit_s": 2
+     },
+     {
+      "perm_seed": 20261125,
+      "n_hit_v": 1,
+      "n_hit_s": 1
+     },
+     {
+      "perm_seed": 20261126,
+      "n_hit_v": 0,
+      "n_hit_s": 0
+     }
+    ],
+    "perm_max": 3,
+    "W0_n_hit_v": 2,
+    "W0_n_hit_s": 1,
+    "sigma1_over_sigma_min": 263.600563407616
+   },
+   "12": {
+    "oracle_n_hit_v": 32,
+    "oracle_n_hit_s": 32,
+    "oracle_resid": 3.932207448542613e-07,
+    "perm": [
+     {
+      "perm_seed": 20261122,
+      "n_hit_v": 0,
+      "n_hit_s": 0
+     },
+     {
+      "perm_seed": 20261123,
+      "n_hit_v": 3,
+      "n_hit_s": 2
+     },
+     {
+      "perm_seed": 20261124,
+      "n_hit_v": 2,
+      "n_hit_s": 2
+     },
+     {
+      "perm_seed": 20261125,
+      "n_hit_v": 1,
+      "n_hit_s": 1
+     },
+     {
+      "perm_seed": 20261126,
+      "n_hit_v": 0,
+      "n_hit_s": 0
+     }
+    ],
+    "perm_max": 3,
+    "W0_n_hit_v": 2,
+    "W0_n_hit_s": 1,
+    "sigma1_over_sigma_min": 258.71539225186183
+   },
+   "16": {
+    "oracle_n_hit_v": 32,
+    "oracle_n_hit_s": 32,
+    "oracle_resid": 4.235665755913942e-07,
+    "perm": [
+     {
+      "perm_seed": 20261122,
+      "n_hit_v": 0,
+      "n_hit_s": 0
+     },
+     {
+      "perm_seed": 20261123,
+      "n_hit_v": 3,
+      "n_hit_s": 2
+     },
+     {
+      "perm_seed": 20261124,
+      "n_hit_v": 2,
+      "n_hit_s": 2
+     },
+     {
+      "perm_seed": 20261125,
+      "n_hit_v": 1,
+      "n_hit_s": 1
+     },
+     {
+      "perm_seed": 20261126,
+      "n_hit_v": 0,
+      "n_hit_s": 0
+     }
+    ],
+    "perm_max": 3,
+    "W0_n_hit_v": 2,
+    "W0_n_hit_s": 1,
+    "sigma1_over_sigma_min": 209.95827228054813
+   }
+  }
+ },
+ "intact": {},
+ "notes": [],
+ "elapsed_s": 7.2,
+ "verdict": "RULER-READY",
+ "fails": []
+}

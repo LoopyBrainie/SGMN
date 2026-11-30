@@ -1,0 +1,19 @@
+    A γ=3    ‖W1‖=5.373535 (pred 3.799663 rel 4.1e-01) ‖W2‖=1.409333  resid raw=7.64e-16 gfix=9.72e-16  steps=2696
+    A γ=10   ‖W1‖=14.809432 (pred 10.471850 rel 4.1e-01) ‖W2‖=1.413569  resid raw=7.15e-16 gfix=9.95e-16  steps=155199
+    A γ=20   ‖W1‖=28.280904 (pred 19.997619 rel 4.1e-01) ‖W2‖=1.414037  resid raw=7.10e-16 gfix=1.00e-15  steps=2332970
+    A γ=30   ‖W1‖=41.750654 (pred 29.522171 rel 4.1e-01) ‖W2‖=1.414132  resid raw=7.08e-16 gfix=1.00e-15  steps=6842291
+    B γ=3    μ(η_th)=-3.232e-03 (|λ|=0.99677365)  μ(0.5ρ)=-1.631e-03  μ(0.95ρ)=-3.102e-03
+    B γ=10   μ(η_th)=-3.649e-04 (|λ|=0.99963516)  μ(0.5ρ)=-2.162e-04  μ(0.95ρ)=-4.108e-04
+    B γ=20   μ(η_th)=-7.869e-05 (|λ|=0.99992132)  μ(0.5ρ)=-5.931e-05  μ(0.95ρ)=-1.127e-04
+    B γ=30   μ(η_th)=-2.890e-05 (|λ|=0.99997110)  μ(0.5ρ)=-2.722e-05  μ(0.95ρ)=-5.172e-05
+    C γ=3    μ_floor=2.613e-05 c=-4.9806e-02 ⇒ gap_pred=nan vs gap_obs=0.0105
+    C γ=10   μ_floor=2.106e-05 c=-4.9974e-02 ⇒ gap_pred=nan vs gap_obs=0.1849
+    C γ=20   μ_floor=1.783e-05 c=-4.9993e-02 ⇒ gap_pred=nan vs gap_obs=0.5076
+    C γ=30   μ_floor=1.588e-05 c=-4.9997e-02 ⇒ gap_pred=nan vs gap_obs=0.8837
+Traceback (most recent call last):
+  File "/mnt/sgmn/home/ec2-user/sgmn-loop/dir83/probe83_pre.py", line 175, in <module>
+    r = run_diag(g, eta)
+  File "/mnt/sgmn/home/ec2-user/sgmn-loop/dir83/probe83_pre.py", line 153, in run_diag
+    ns.append((t, w))
+                  ^
+NameError: name 'w' is not defined. Did you mean: 'w1'?

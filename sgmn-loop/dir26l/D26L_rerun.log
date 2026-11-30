@@ -1,0 +1,24 @@
+/opt/pytorch/lib64/python3.13/site-packages/torch/cuda/__init__.py:68: FutureWarning: The pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please report this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+已有 35 行；待补 5 个单元：[(90, 17), (90, 19), (120, 13), (120, 17), (120, 19)]
+  [标定] r= 8 ρ=0.4 cosθ_w=0.9 c_τ=+0.0994 跳过率 0.400 gap +0.0907 重复占比 0.990 OK
+  [标定] r= 8 ρ=0.4 cosθ_w=0.9 c_τ=+0.1011 跳过率 0.400 gap +0.0869 重复占比 0.984 OK
+定标 c_tau: n90=0.0994 n120=0.1011
+  n_kv= 90 seed=17 | G_O +0.01267 G_X +0.00161 U0 +0.04724 R +0.2682 | k_B 835 q̄ 9.28
+  n_kv= 90 seed=19 | G_O +0.01032 G_X -0.00043 U0 +0.05692 R +0.1814 | k_B 860 q̄ 9.56
+  n_kv=120 seed=13 | G_O +0.00651 G_X -0.00500 U0 +0.03743 R +0.1740 | k_B 1188 q̄ 9.90 | ⚠ ret1==0.5 的臂 ['P']（DEF-26L-4 放行）
+Traceback (most recent call last):
+  File "/mnt/sgmn/home/ec2-user/sgmn-loop/dir26l/rerun_missing.py", line 113, in <module>
+    main()
+    ~~~~^^
+  File "/mnt/sgmn/home/ec2-user/sgmn-loop/dir26l/rerun_missing.py", line 68, in main
+    g = K.run_unit(n, s, taus[n])
+  File "/home/ec2-user/sgmn-loop/dir26k/R1_gating12.py", line 143, in run_unit
+    kP, _ = drive(c, D, "R", keep=keep_positions(n_kv, R_PRES, kB)); rec("P", c, kP)
+                                                                     ~~~^^^^^^^^^^^^
+  File "/home/ec2-user/sgmn-loop/dir26k/R1_gating12.py", line 117, in rec
+    m8 = measure_hit(P, RS8["K"], vb, N_READ, R_HO8)          # 判据口径 O
+  File "/mnt/sgmn/home/ec2-user/sgmn-loop/dir26l/rerun_missing.py", line 50, in measure_hit_bounded
+    assert (m["mu"] > 0) == (m["ret1"] > 0.5), f"符号与命中不一致：{m['mu']} / {m['ret1']}"
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 符号与命中不一致：0.0008056747959926724 / 0.45

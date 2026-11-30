@@ -1,0 +1,207 @@
+{
+ "checks": [
+  {
+   "id": "A26-1",
+   "ok": true,
+   "detail": "装置 md5 1a242d02c530307f6c76646ca13469ef == dir22 1a242d02c530307f6c76646ca13469ef"
+  },
+  {
+   "id": "A26-2",
+   "ok": true,
+   "detail": "复用函数与 dir25 逐字相同 4/4：['unit', 'make_core', 'best_q', 'write_A']"
+  },
+  {
+   "id": "A26-3a",
+   "ok": true,
+   "detail": "塑性秩不变式 rank(P,1e-6)≤r 且 rank(P,1e-4)=r：{8: {'rank_P_1e6': 8, 'rank_P_1e4': 8, 'rank_W_1e12': 896}, 35: {'rank_P_1e6': 35, 'rank_P_1e4': 35, 'rank_W_1e12': 896}}"
+  },
+  {
+   "id": "A26-3b",
+   "ok": true,
+   "detail": "W 恒满秩 rank(W,1e-12)=d=896：[896, 896]"
+  },
+  {
+   "id": "A26-4",
+   "ok": true,
+   "detail": "max|KᵀK−5I|=0.00e+00 ≤1e-4；max|cos(k,proto)−cosθ|=2.13e-07 ≤1e-6"
+  },
+  {
+   "id": "A26-5",
+   "ok": true,
+   "detail": "写步计数 T=560 == R·N·2·m=560；A 臂实发 560"
+  },
+  {
+   "id": "A26-6p",
+   "ok": true,
+   "detail": "纯标量缩放不变性 ret1(cP) 对 c∈{0.37,1,2.5}：{0.37: 0.7142857142857143, 1.0: 0.7142857142857143, 2.5: 0.7142857142857143}（逐位相同）"
+  },
+  {
+   "id": "A26-7",
+   "ok": true,
+   "detail": "c_τ 逐格点标定（rev 1.2 §C4：发放率定标 ρ=0.40）：跳过率 0.40 0.40 0.40 0.40 0.40 0.40 ｜ cos 分离 +0.087 +0.089 +0.168 +0.166 +0.817 +0.800 ｜ 跳写中重复占比 0.99 1.00 1.00 1.00 0.94 0.94（阈值：跳过率 0.35–0.45，gap ≥0.05，重复占比 ≥0.85）"
+  },
+  {
+   "id": "A26-8",
+   "ok": true,
+   "detail": "|k_B−k_R|=0 ≤1；(k_B,k_R)=(372,372)；ᾱ=0.664286 == k_B/T"
+  },
+  {
+   "id": "A26-9",
+   "ok": true,
+   "detail": "零发放臂：发放数 0，‖W_after−W_before‖=0.0（逐位 0）；未训练核的 ret1=0.0000（诊断：$P$ 的初值非零是 DEC-15 的支撑初始化，不是空记忆）"
+  },
+  {
+   "id": "A26-10",
+   "ok": true,
+   "detail": "ρ(α=1,λ=.05)=1−η(αS+λ/2)=0.4975 > 0"
+  }
+ ],
+ "rows": [],
+ "calib": [
+  {
+   "r0": 8,
+   "theta_deg": 25.8419,
+   "seed": 20261041,
+   "cos_first_median": 0.027140900492668152,
+   "cos_repeat_median": 0.10324297100305557,
+   "c_tau": 0.09798123836517332,
+   "gap": 0.08737410418689251,
+   "skip_rate": 0.4,
+   "skip_frac_repeat": 0.9910714285714286,
+   "gate_ok": true,
+   "n_first": 140,
+   "n_repeat": 420
+  },
+  {
+   "r0": 8,
+   "theta_deg": 0.0,
+   "seed": 20261041,
+   "cos_first_median": 0.027286733500659466,
+   "cos_repeat_median": 0.11205019429326057,
+   "c_tau": 0.10939088463783264,
+   "gap": 0.0894755944609642,
+   "skip_rate": 0.4,
+   "skip_frac_repeat": 0.9955357142857143,
+   "gate_ok": true,
+   "n_first": 140,
+   "n_repeat": 420
+  },
+  {
+   "r0": 35,
+   "theta_deg": 0.0,
+   "seed": 20261041,
+   "cos_first_median": 0.06433786079287529,
+   "cos_repeat_median": 0.2507738471031189,
+   "c_tau": 0.23851248025894162,
+   "gap": 0.16793075948953629,
+   "skip_rate": 0.4,
+   "skip_frac_repeat": 1.0,
+   "gate_ok": true,
+   "n_first": 140,
+   "n_repeat": 420
+  },
+  {
+   "r0": 35,
+   "theta_deg": 25.8419,
+   "seed": 20261041,
+   "cos_first_median": 0.06105292774736881,
+   "cos_repeat_median": 0.23091543465852737,
+   "c_tau": 0.21389067769050596,
+   "gap": 0.16623298823833466,
+   "skip_rate": 0.4,
+   "skip_frac_repeat": 1.0,
+   "gate_ok": true,
+   "n_first": 140,
+   "n_repeat": 420
+  },
+  {
+   "r0": 896,
+   "theta_deg": 0.0,
+   "seed": 20261041,
+   "cos_first_median": 0.33985862135887146,
+   "cos_repeat_median": 0.5365004539489746,
+   "c_tau": 0.8058446526527404,
+   "gap": 0.8166912645101547,
+   "skip_rate": 0.4,
+   "skip_frac_repeat": 0.9375,
+   "gate_ok": true,
+   "n_first": 140,
+   "n_repeat": 420
+  },
+  {
+   "r0": 896,
+   "theta_deg": 25.8419,
+   "seed": 20261041,
+   "cos_first_median": 0.33415140584111214,
+   "cos_repeat_median": 0.5243314951658249,
+   "c_tau": 0.8077643036842346,
+   "gap": 0.8000117987394333,
+   "skip_rate": 0.4,
+   "skip_frac_repeat": 0.9375,
+   "gate_ok": true,
+   "n_first": 140,
+   "n_repeat": 420
+  }
+ ],
+ "delta_rate_diag": {
+  "r0": 8,
+  "theta_deg": 25.8419,
+  "ret1_A": 0.7142857142857143,
+  "ret1_C": 0.6,
+  "delta_rate": -0.11428571428571432,
+  "note": "rev 1.3 §C8：报告项（等质量、恒定门控 vs 全写），不参与判定"
+ },
+ "stage_a_points": {
+  "r8_rank_P_1e6": {
+   "rank_P_1e6": 8,
+   "rank_P_1e4": 8,
+   "rank_W_1e12": 896
+  },
+  "r35_rank_P_1e6": {
+   "rank_P_1e6": 35,
+   "rank_P_1e4": 35,
+   "rank_W_1e12": 896
+  }
+ },
+ "stage": "stageA",
+ "passed": true,
+ "meta": {
+  "wall_seconds": 219.6,
+  "device": "cpu",
+  "d": 896,
+  "eta": 0.1,
+  "m": 2,
+  "s_key": 5.0,
+  "n_dist": 35,
+  "r_grid": [
+   8,
+   35,
+   896
+  ],
+  "theta_grid_deg": [
+   0.0,
+   25.8419
+  ],
+  "R_grid": [
+   1,
+   4
+  ],
+  "arms": [
+   "A",
+   "B",
+   "C",
+   "R",
+   "D"
+  ],
+  "seeds": [
+   20261028,
+   20261104,
+   7,
+   20261111,
+   20261118
+  ],
+  "seed_pilot": 20261041,
+  "stage": "stageA",
+  "card": "rev1.0 + rev1.1(§C1–§C3)"
+ }
+}

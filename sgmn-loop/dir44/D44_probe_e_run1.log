@@ -1,0 +1,32 @@
+/opt/pytorch/lib64/python3.13/site-packages/torch/cuda/__init__.py:68: FutureWarning: The pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please report this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+/home/ec2-user/sgmn-loop/dir44/probe44.py:112: UserWarning: Converting a tensor with requires_grad=True to a scalar may lead to unexpected behavior.
+Consider using tensor.detach() first. (Triggered internally at /__w/pytorch/pytorch/torch/csrc/autograd/generated/python_variable_methods.cpp:820.)
+  q_fp = q_fp + float(q.sum())
+
+===== A_MODE = period2 =====
+  bypass(初值)         = -0.19553  (sd 1.3885, se 0.4008, n=12)   3se=1.2025  正号 7/12
+  bypass(250)        = -1.09965  (sd 1.4127, se 0.4078, n=12)   3se=1.2234  正号 0/12
+  addr_gap(初值)       = -1.09031  (sd 2.6474, se 0.7642, n=12)   3se=2.2927  正号 5/12
+  addr_gap(250)      = -0.81855  (sd 1.3895, se 0.4011, n=12)   3se=1.2033  正号 3/12
+  ρ(初值)              = -0.12272  (sd 0.5352, se 0.1545, n=12)   3se=0.4635  正号 5/12
+  ρ(250)             = +0.14038  (sd 0.3359, se 0.0970, n=12)   3se=0.2909  正号 8/12
+  direct cos_end     = +0.99864  (sd 0.0019, se 0.0006, n=12)  ★3se=0.0017  正号 12/12
+  ctx 两两|cos|max     = +1.00000  (sd 0.0000, se 0.0000, n=12)  ★3se=0.0000  正号 12/12
+  key 两两|cos|max     = +1.00000  (sd 0.0000, se 0.0000, n=12)  ★3se=0.0000  正号 12/12
+  L: 初值 22.8029 → 250 步 0.3331  ‖g_task‖ 初值 4.1560 → 250 步 0.0029
+
+===== A_MODE = perstep =====
+  bypass(初值)         = -0.05644  (sd 0.7541, se 0.2177, n=12)   3se=0.6530  正号 5/12
+  bypass(250)        = -8.58629  (sd 4.8011, se 1.3859, n=12)  ★3se=4.1578  正号 0/12
+  addr_gap(初值)       = -0.25713  (sd 0.6898, se 0.1991, n=12)   3se=0.5974  正号 4/12
+  addr_gap(250)      = -1.86091  (sd 3.1815, se 0.9184, n=12)   3se=2.7553  正号 5/12
+  ρ(初值)              = -0.04742  (sd 0.2191, se 0.0633, n=12)   3se=0.1898  正号 6/12
+  ρ(250)             = -0.03354  (sd 0.1532, se 0.0442, n=12)   3se=0.1327  正号 7/12
+  direct cos_end     = +0.99241  (sd 0.0028, se 0.0008, n=12)  ★3se=0.0024  正号 12/12
+  ctx 两两|cos|max     = +0.92614  (sd 0.0437, se 0.0126, n=12)  ★3se=0.0379  正号 12/12
+  key 两两|cos|max     = +0.93713  (sd 0.0268, se 0.0077, n=12)  ★3se=0.0232  正号 12/12
+  L: 初值 21.3911 → 250 步 0.0606  ‖g_task‖ 初值 2.8141 → 250 步 0.0108
+
+WROTE /home/ec2-user/sgmn-loop/dir44/out/DIR44_probe_e.json 
+墙钟 313.6 s

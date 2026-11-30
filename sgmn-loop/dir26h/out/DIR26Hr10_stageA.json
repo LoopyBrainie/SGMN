@@ -1,0 +1,160 @@
+{
+ "checks": [
+  {
+   "id": "A26H-1",
+   "ok": true,
+   "detail": "装置 md5 == 1a242d02c530307f6c76646ca13469ef"
+  },
+  {
+   "id": "A26H-2",
+   "ok": true,
+   "detail": "12 个复用对象的来源模块逐项核对：{'R1_gating': ('build_stream', 'drive', 'make_core', 'metrics_plas', 'stream_idx'), 'R1_gating2': ('keep_positions', 'item_counts'), 'R1_gating3': ('ret_jitter', 'ret_jitter_bruteforce'), 'R1_gating5': ('calibrate_w', 'theta_of'), 'R1_gating6': ('_pos_idxs',), 'R1_gating7': ('round_quota', 'build_keep', 'realized_profile', 'even_counts')}"
+  },
+  {
+   "id": "A26H-3",
+   "ok": true,
+   "detail": "标定后模块全局复位：R1_gating5.N_DIST == 35 ? True；c_tau 逐 N = [(10, 0.0927), (20, 0.1017), (35, 0.098), (45, 0.1013), (60, 0.095)]"
+  },
+  {
+   "id": "A26H-8",
+   "ok": true,
+   "detail": "五个 N 上 skip_rate=0.400±0.05、gap≥0.05、重复占比≥0.85、gate_ok：N10:0.400/+0.082/0.984 N20:0.400/+0.084/1.000 N35:0.400/+0.087/0.991 N45:0.400/+0.088/0.986 N60:0.400/+0.094/0.984"
+  },
+  {
+   "id": "A26H-4.N10",
+   "ok": true,
+   "detail": "N=10 seed=20261028: Σ发放 113/113 == k_B 113 == Σq_i 113；逐条目配额逐位 True"
+  },
+  {
+   "id": "A26H-5.N10",
+   "ok": true,
+   "detail": "N=10: |keep_F| 113 == |keep_K| 113；剖面 F[3.7, 3.4, 2.9, 1.3] K[1.3, 2.9, 3.4, 3.7] 严格镜像"
+  },
+  {
+   "id": "A26H-4.N60",
+   "ok": true,
+   "detail": "N=60 seed=20261028: Σ发放 569/569 == k_B 569 == Σq_i 569；逐条目配额逐位 True"
+  },
+  {
+   "id": "A26H-5.N60",
+   "ok": true,
+   "detail": "N=60: |keep_F| 569 == |keep_K| 569；剖面 F[3.38, 3.08, 2.05, 0.97] K[0.97, 2.05, 3.08, 3.38] 严格镜像"
+  },
+  {
+   "id": "A26H-7",
+   "ok": true,
+   "detail": "抽样 N=10/60 的 q̄ = [11.3, 9.483] ∈ [9.0,12.0]；N=35 的 q̄ = 372/35 = 10.629（D-39 实测 k_B=372）；★报告：极差 = 1.817"
+  },
+  {
+   "id": "A26H-6",
+   "ok": true,
+   "detail": "N=35 seed=20261028：六臂 × {ho4_mean,ho4_maj,ho8_mean,clean} = 24 个值对 D-39 逐位相等"
+  },
+  {
+   "id": "A26H-9",
+   "ok": true,
+   "detail": "ρ_stab=0.4975>0；零发放臂 0 次、‖ΔW‖=0"
+  },
+  {
+   "id": "A26H-10",
+   "ok": true,
+   "detail": "r_q=4→mean 0.7214/maj 0.6857(need 3)；r_q=8→mean 0.7429/maj 0.7429(need 5)"
+  },
+  {
+   "id": "A26H-11",
+   "ok": true,
+   "detail": "N=35 seed=20261028 六臂读后 W 逐位不变 = True"
+  },
+  {
+   "id": "A26H-12",
+   "ok": true,
+   "detail": "五个 N 均成功建流且 N≤d=896；N=60 的 item_counts 长度 60"
+  }
+ ],
+ "rows": [],
+ "calib": [
+  {
+   "n": 10,
+   "c_tau": 0.09268058836460114,
+   "k_B": null,
+   "qbar": null
+  },
+  {
+   "n": 20,
+   "c_tau": 0.10168679356575012,
+   "k_B": null,
+   "qbar": null
+  },
+  {
+   "n": 35,
+   "c_tau": 0.09798123836517332,
+   "k_B": null,
+   "qbar": null
+  },
+  {
+   "n": 45,
+   "c_tau": 0.10132967233657836,
+   "k_B": null,
+   "qbar": null
+  },
+  {
+   "n": 60,
+   "c_tau": 0.0949702426791191,
+   "k_B": null,
+   "qbar": null
+  }
+ ],
+ "stage": "stageA",
+ "passed": true,
+ "meta": {
+  "wall_seconds": 234.0,
+  "device": "cpu",
+  "d": 896,
+  "n_grid": [
+   10,
+   20,
+   35,
+   45,
+   60
+  ],
+  "r0": 8,
+  "eta": 0.1,
+  "m": 2,
+  "s_key": 5.0,
+  "r_pres": 4,
+  "r_ho": [
+   4,
+   8
+  ],
+  "rho_main": 0.4,
+  "seeds": [
+   20261028,
+   20261104,
+   7,
+   20261111,
+   20261118
+  ],
+  "profile": {
+   "F": [
+    3.86,
+    3.46,
+    2.26,
+    1.06
+   ],
+   "U0": [
+    2.66,
+    2.66,
+    2.66,
+    2.66
+   ],
+   "K": [
+    1.06,
+    2.26,
+    3.46,
+    3.86
+   ]
+  },
+  "stage": "stageA",
+  "card": "DIR-26H rev1.1"
+ }
+}

@@ -1,0 +1,7 @@
+[     0s] I_target_i0.03 target  eta_th=0.00730340510307 eta_w=0.000730341 rule=init
+[   299s] I_target_i0.03 target  warm steps=618220 res=1.00e-15
+[   301s] I_target_i0.03 target  raw rho(2e-3)=0.00907071666771  rho(1e-8)=0.0090759462939
+[   301s] I_target_i0.03 target  gfix idem=3.6e-15 w_rel=1.5e-16 orth=4.6e-16 fp_after=9.9e-16 ker=8->8
+[   302s] I_target_i0.03 target  lmax 函数级 qr-vs-polar 相对差=7.667e-11
+[   308s] I_target_i0.03 target  gfix rho(2e-3)=0.00911672526024 rho(1e-8)=0.00911063998546  两归一化 rel=5.03e-11
+[   314s] I_target_i0.03 target  DONE ratio_raw=1.2420 ratio_qr=1.2483
