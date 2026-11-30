@@ -208,12 +208,49 @@ for z in "$ROOT"/DIR-*_artifacts.zip; do
   [ -f "$z" ] && cp -f "$z" "$PKG/07_BUNDLES/"
 done
 
+# —— ⓗ′ ★★★ 活文档实读（`P135-39` · Cycle 301）——
+# ★★ 病灶：`ⓗ` 的范围行把「DIR-01…DIR-19 已闭合；DIR-20 进行中；`SUCCEEDED = 14/14`」**写死**。
+#   同 `DEF-188-01`（MANIFEST 把最早快照烧进包）**同型**：过期事实**被烧进每个交付包**，
+#   而 `audit_consistency` / `check_cards` / `tree_gate` **都不读包内 README 正文**
+#   ⇒ **没有任何闸门看得见**。实测：真值 SUCCEEDED = 57/57、最新 DIR-130、下界连 `DIR-01` 都不存在（实测最小 19）。
+# ★ 与 ③（MANIFEST）**同一套读法**：优先读规范标记，无标记才退回裸匹配。
+#   ★ 为什么不能裸 `head -1`：`SUMMARY.md` 是**追加式**日志，首匹配必是历史最早快照
+#   （实测首匹配 `39 / 39`，真值 `57 / 57`）—— `DEF-188-01` 就是这么来的。
+# ★ 为什么用 `tail -1` 取规范标记：规范标记本身也可能被历史行携带，末条才是当前值。
+_SUCC_CANON=$(grep -o '当前计数：SUCCEEDED = [0-9]* / [0-9]*' "$ROOT/SUMMARY.md" 2>/dev/null | tail -1)
+[ -n "$_SUCC_CANON" ] || _SUCC_CANON=$(grep -o 'SUCCEEDED = [0-9]* / [0-9]*' "$ROOT/SUMMARY.md" 2>/dev/null | tail -1)
+_SUCC_CANON=${_SUCC_CANON#当前计数：}
+[ -n "$_SUCC_CANON" ] || { say "★★ 读不到 SUMMARY.md 的规范 SUCCEEDED ⇒ 中止（本行禁止写死）"; exit 16; }
+
+# ★ 纪律条数：`CARD-CHECKLIST.md:30` 有规范标记 `当前条目数：N`（该文件自称「纪律的唯一归档地」）。
+_NKA=$(grep -oE '当前条目数：[0-9]+' "$ROOT/CARD-CHECKLIST.md" 2>/dev/null | tail -1 | grep -oE '[0-9]+')
+[ -n "$_NKA" ] || { say "★★ 读不到 CARD-CHECKLIST.md 的「当前条目数：N」⇒ 中止（本行禁止写死）"; exit 16; }
+
+# ★ DIR 范围**从目录自动枚举**，不写死（`P135-22` 教训：手写名单必然漏）。
+_DIR_NUMS=$(ls -1d "$ROOT"/revolve/DIR-* 2>/dev/null | sed 's|.*/DIR-||' | grep -E '^[0-9]+$' | sort -n)
+_NDIR_NUM=$(printf '%s\n' "$_DIR_NUMS" | grep -c .)
+_NDIR_TOTAL=$(ls -1d "$ROOT"/revolve/DIR-* 2>/dev/null | wc -l)
+_NDIR_SUFFIX=$((_NDIR_TOTAL - _NDIR_NUM))
+_DIR_MIN=$(printf '%s\n' "$_DIR_NUMS" | head -1)
+_DIR_MAX=$(printf '%s\n' "$_DIR_NUMS" | tail -1)
+[ -n "$_DIR_MAX" ] || { say "★★ 枚举不到 revolve/DIR-* ⇒ 中止"; exit 16; }
+_LATEST="DIR-$_DIR_MAX"
+# ★ 「最近一方向」的标题也从活文档读，不写死（否则又是 `DEF-188-01` 同型）。
+_LATEST_TITLE=$(grep -m1 '^# ' "$ROOT/revolve/$_LATEST/VERDICT.md" 2>/dev/null | sed 's/^# *//' \
+  | sed 's/^`'"$_LATEST"'` *判决书 *—— *//')   # ★ 去掉标题自带的 `DIR-NNN` 判决书 —— 前缀，避免与本行重复
+[ -n "$_LATEST_TITLE" ] || _LATEST_TITLE='（该方向无 VERDICT.md 标题）'
+# ★ 包内实际路径（`P135-39` 实测：包内是 `04_EVIDENCE/revolve/DIR-NNN/`，**多一层 revolve/**；
+#   旧 README 写 `04_EVIDENCE/DIR-20/VERDICT.md` ⇒ 死指针，读者按图索骥什么也找不到）。
+_LATEST_VP="04_EVIDENCE/revolve/$_LATEST/VERDICT.md"
+say "自述实读：${_SUCC_CANON} · 纪律 ${_NKA} 条 · revolve/DIR-* ${_NDIR_TOTAL} 个（编号 ${_DIR_MIN}…${_DIR_MAX}，字母后缀 ${_NDIR_SUFFIX}）· 最新 ${_LATEST}"
+
 # —— ⓗ 00_README：包导航 ——
 {
   echo "# SGMN v2.4 架构验证 Loop · 完整交付包"
   echo
   echo "> 生成：内容锚点 $_SGMN_ANCHOR（= md5(evidence/table.md + decisions/DECISIONS.md) 前 12 位；★ 非打包时刻，打包时刻见源树 .ops/state/build-log.tsv）"
-  echo "> 范围：**DIR-01…DIR-19 已闭合；DIR-20（跨会话状态语义）进行中**；\`SUCCEEDED = 14/14\`（**DIR-18 已 COMPLETE / SUCCESS** ⇒ 主假说【证实】）"
+  echo "> 范围：**\`revolve/DIR-*\` 目录 ${_NDIR_TOTAL} 个**（纯数字 ${_NDIR_NUM} 个、编号 **${_DIR_MIN}…${_DIR_MAX}**；另 ${_NDIR_SUFFIX} 个字母后缀如 \`DIR-26B\`/\`DIR-87c\`）；**\`${_SUCC_CANON}\`**"
+  echo "> ★ 本行由脚本从活文档**实读**（\`SUCCEEDED\` 取 \`SUMMARY.md\` 规范标记、DIR 从 \`revolve/DIR-*\` 枚举），**不写死** —— 写死的版本曾把「DIR-01…DIR-19 / 14-14」烧进每个包（\`P135-39\`）"
   echo
   echo "| 目录 | 内容 |"
   echo "|---|---|"
@@ -235,15 +272,16 @@ done
   echo
   echo "1. \`03_LEDGERS/evidence_table.md\` —— **证据表**（只增行、不改行；含每条的「支持范围」与「不能外推为」）"
   echo "2. \`03_LEDGERS/SUMMARY.md\` —— 全 loop 摘要"
-  echo "3. \`03_LEDGERS/LOOP-MECHANISM.md\` —— **loop 机制 + 46 条机制级纪律**"
+  echo "3. \`03_LEDGERS/LOOP-MECHANISM.md\` —— **loop 机制**；纪律清单见 \`03_LEDGERS/CARD-CHECKLIST.md\`（**${_NKA} 条**，实读自其「当前条目数」标记）"
   echo "4. \`03_LEDGERS/REPORT.md\` —— 完整报告"
-  echo "5. \`04_EVIDENCE/DIR-20/VERDICT.md\` —— 最近一方向的裁决书（**跨会话状态语义**：折损 = 0，但收益的 69% 是通用注入）"
+  echo "5. \`${_LATEST_VP}\` —— **最近一方向**的裁决书（\`${_LATEST}\`：${_LATEST_TITLE}）"
   echo
   echo "## ★ 一句话结论"
   echo
+  echo "> ★ 下面这条是 **\`DIR-20\` 的结论**（不是全 loop 的总结），原样保留以免追认；全 loop 的落点见 \`03_LEDGERS/SUMMARY.md\` 与 \`03_LEDGERS/COVERAGE-v24.md\`。"
   echo "**v2.4 的实际写规则（Hebbian，键逐写归一化）在冻结基座上可用**，且**状态可跨会话搬运**（折损 = 0）；"
   echo "但**「记忆内容」只解释任务收益的一部分**（跨会话：内容特异 +1.72 / 通用注入 +3.79）"
-  echo "⇒ ⇒ **「注入记忆结构 ≠ 召回记忆内容」**，任何只报告总收益的记忆结论都是不充分的。"
+  echo "⇒ **「注入记忆结构 ≠ 召回记忆内容」**，任何只报告总收益的记忆结论都是不充分的。"
 } > "$PKG/00_README.md"
 
 # —— ⓨ 00_SCOPE：包**边界自述**（`P135-29` · Cycle 291 · 决定二百七十九）——
@@ -268,13 +306,44 @@ find . -type f ! -name "00_MANIFEST.md" ! -path "*__pycache__*" ! -name "*.pyc" 
   md5sum "$f"
 done > /tmp/_full_mf.txt
 {
-  echo "# 完整包 MANIFEST · SGMN v2.4 架构验证 Loop（DIR-01…DIR-20）"
+  echo "# 完整包 MANIFEST · SGMN v2.4 架构验证 Loop（\`revolve/DIR-*\` 目录 ${_NDIR_TOTAL} 个，编号 ${_DIR_MIN}…${_DIR_MAX}）"
   echo
   echo "> 生成：内容锚点 $_SGMN_ANCHOR（= md5(evidence/table.md + decisions/DECISIONS.md) 前 12 位；★ 非打包时刻，打包时刻见源树 .ops/state/build-log.tsv）"
   echo "> 校验：\`cd SGMN_LOOP_PACKAGE && md5sum -c 00_MANIFEST.md\`"
   echo
   cat /tmp/_full_mf.txt
 } > "$PKG/00_MANIFEST.md"
+
+# —— ⑧′ ★★★ 自述一致性闸门（`P135-39` · Cycle 301）——
+# ★★ 为什么需要它：`P135-39` 的病灶是「包内自述写着过期事实」，而
+#   `audit_consistency` / `check_cards` / `tree_gate` **都不读包内 README 的正文**
+#   ⇒ 这类缺陷此前**没有任何闸门能发现**（同 `DEF-188-01`）。本段把它变成可判定的。
+# ★ 抓两类，任一类不符即红（`exit 17`）：
+#   G1 包内自述里出现的每个 `SUCCEEDED = X / Y` 必须**等于**台账规范值 ——
+#      否则「过期数字被烧进包」会再长出来。
+#   G2 README 阅读清单点名的每个路径必须在包内**真实存在** ——
+#      否则是**死指针**（实测旧版 `04_EVIDENCE/DIR-20/VERDICT.md` 少一层 `revolve/`
+#      且 DIR 号停在 20，读者按图索骥什么也找不到）。
+# ★ 本闸门**不得**为了让数字对而放宽：若不一致，先查台账（`SUMMARY.md`）对不对。
+_SELF_RED=0
+for _f in 00_README.md 00_MANIFEST.md; do
+  _p="$PKG/$_f"
+  [ -f "$_p" ] || continue
+  while read -r _tok; do
+    [ -n "$_tok" ] || continue
+    if [ "$_tok" != "$_SUCC_CANON" ]; then
+      say "★★ G1 自述与台账不符：$_f 里写着「$_tok」，台账规范值是「$_SUCC_CANON」"
+      _SELF_RED=1
+    fi
+  done < <(grep -oE 'SUCCEEDED = [0-9]+ / [0-9]+' "$_p" | sort -u)
+done
+# ★ G2：只查 README 阅读清单里以 `NN_目录/` 开头的反引号路径（那是「读者会去点」的指针）。
+while read -r _rel; do
+  [ -n "$_rel" ] || continue
+  [ -e "$PKG/$_rel" ] || { say "★★ G2 死指针：README 指向 \`$_rel\`，但包内不存在"; _SELF_RED=1; }
+done < <(grep -oE '`[0-9]{2}_[A-Z]+/[^`]+`' "$PKG/00_README.md" 2>/dev/null | tr -d '`' | sort -u)
+[ "$_SELF_RED" = "0" ] || { say "★★ 自述一致性闸门失败（G1/G2 见上）⇒ 中止"; exit 17; }
+say "✓ 自述一致性闸门通过：自述 SUCCEEDED = 台账 ${_SUCC_CANON}；README 阅读清单指针全部在包内"
 # ★ DEF-26P-12 硬断言：以下**归档必需品**必须在包内（缺一即中止，不许靠「源==包」断言糊过去，
 #   因为 decisions/ 与 .ops/scripts/ 从来不进 ② 的内容根，两边同时漏 ⇒ 计数断言照不出来）。
 # ★ P135-19 改动：改成**数组**（不再内联列举）—— 下方新增的「`.ops/*.md` 必在 `_must` 里」需要在
