@@ -13,11 +13,89 @@
  ⑨ 证据行「边界」栏的**形态**（非空 / ≠「无」/ 有否定命题 / 标签不漂移 / 新行必须有）——`P134-14b`
  ⑩ `K27` 四条判定式 ↔ `check_cards.py` 源码的**字符串同一性**（`P134-14d`）
 
-用法：python3 audit_consistency.py
+用法：python3 audit_consistency.py        # 跑全部 45 项
+      python3 audit_consistency.py -h     # 显示选项
+
+★★ P135-47（Cycle 307）：本脚本**只有**上面两个入口。历史上 `P135-31/39/40/41/42/43`
+  六份产物里写的 `--selftest` / `--all` 三行基线，实际是被**静默忽略**的 —— 本脚本
+  当时连 `sys.argv` 都不存在，四个参数（含 `--bogus-flag-xyz`）输出**逐字节相同**。
+  ⇒ 现在未知参数一律 **rc=2 并点名**。真实的多重确认是三个**独立自测文件**，见 `-h`。
 """
 import re, pathlib, hashlib, sys, os, ast
 import audit_counts as AC   # ★ P118-3：SUCCEEDED 计数的纯函数层（可单测）
 from collections import Counter
+
+# ★★★ P135-47（Cycle 307）：**参数闸门**。
+#   本脚本原先**完全没有参数解析**（`grep -c sys.argv` = 0，末尾只有
+#   `sys.exit(0 if not fails else 1)`）⇒ 任何参数都被**静默吞掉**、照跑 45 项、rc=0。
+#   实测：`[]` / `[--selftest]` / `[--all]` / `[--bogus-flag-xyz]` 四份输出 md5 全同
+#   （`6a0dc80013cb`、83 行）。
+#   ★ 后果不是「少个功能」，而是**静默**：让「我跑了那个检查」成为一句**不可证伪的
+#     自我叙述** —— 六份产物里那三行基线就是这么写出来的（同一份输出报三次）。
+#   ⇒ 所以这里加的是**拒绝**，不是功能。
+#
+#   ★ 为什么**不**在此实现真的 `--selftest`（把三个自测聚合进来）：那正是原错误的
+#     **形状** —— 一行命令看起来覆盖了三重确认。三个自测本就独立存在、已入包
+#     （`rebuild_full.sh:197-198`）、也已各自可跑（实测 55ms / 2197ms / 2165ms，
+#     末行三种不同的话）。再造聚合器会制造一个**新**断言（「这一行证明了审计是好的」），
+#     而它自己又需要被守卫 ⇒ **把错误抬高一层**。详见 `revolve/P135-47-AUDIT-ARGV.md` §3。
+_EXIT_USAGE = 2          # ★ 本脚本原有码只有 {0,1} ⇒ 2 未占用（与 restore_out.sh 的「2=用法错」同义）
+
+# 已知「属于别的脚本」的参数 ⇒ 报错时**指名正确去处**，而不是只说「不认识」。
+# ★ 这三条的文案本身就是本轮的证据：它们把「被静默吞掉的东西」写成可读的指引。
+_HINTS = {
+    "--selftest": (
+        "本脚本没有 `--selftest`。审计的三个**独立**自测是三个文件，必须分别跑：\n"
+        "             python3 .ops/scripts/test_audit_counts.py      → ★ 全部 PASS\n"
+        "             python3 .ops/scripts/test_audit_boundary9.py   → 自测：6 通过 / 0 不符\n"
+        "             python3 .ops/scripts/test_audit_k27judge.py    → 自测：6 通过 / 0 不符\n"
+        "           ★ 三个都跑才算多重确认：它们末行**各不相同**，而本脚本重复跑同一份 83 行。"
+    ),
+    "--all": (
+        "本脚本没有 `--all` —— 那 45 项检查**不带参数就全跑**，所以没有「全部」这个开关。\n"
+        "           `--all` 属于**另一个**脚本：python3 .ops/scripts/check_cards.py --all\n"
+        "           （合计 PASS 384 · FAIL 271 · N/A 684，105 卡 × 13 条）"
+    ),
+    "--strict": (
+        "本脚本没有 `--strict`：45 项检查**一律**是硬断言（有 ✗ 就 rc=1），"
+        "不存在「只警告」的模式。"
+    ),
+}
+
+_USAGE = """用法：python3 audit_consistency.py [选项]
+
+  无参数        跑全部 45 项一致性检查（rc=0 全过 · rc=1 有 ✗）
+  -h, --help    显示本说明（rc=0）
+
+★ 本脚本**只有**上面这两个入口，不接受 `--all` / `--selftest` / `--strict`。
+  历史上 `P135-31/39/40/41/42/43` 六份产物把那三个 flag 写成「五项基线」的三行，
+  实际是被**静默忽略**的（`P135-47`）—— 同一份 83 行输出报了三次。
+  真实的多重确认是三个独立自测文件（见 `--selftest` 的提示）。"""
+
+
+def _argv_gate(argv):
+    """只放行「0 个参数」与 `-h`/`--help`；其余一律**拒绝并点名**（rc=2）。
+
+    ★ 放在任何 ``check()`` 之前 ⇒ 拒绝路径上 ``ran`` / ``_sites`` 保持空，
+      **不会污染 ⑪ 的自盘存**（那样会让「参数错」看起来像「审计跑漏了」）。
+    """
+    if not argv:
+        return                      # ★ 无参数 ⇒ 照旧跑 45 项，输出**逐字节不变**
+    if len(argv) == 1 and argv[0] in ("-h", "--help"):
+        print(_USAGE)
+        sys.exit(0)
+    print("=" * 88)
+    print("★★ 参数错误：本脚本不接受 " + " ".join(argv))
+    for _a in argv:
+        _h = _HINTS.get(_a)
+        if _h:
+            print("   · " + _a + " ⇒ " + _h)
+    print()
+    print(_USAGE)
+    sys.exit(_EXIT_USAGE)
+
+
+_argv_gate(sys.argv[1:])
 
 # ★ 路径可移植（2026-11-07）：原实现硬编码 `/workspace/sgmn-loop`（旧沙箱布局）⇒
 #   实验卷上运行时报错 ⇒ ⇒ 改为**环境变量优先 + 默认当前工作区**（不改变任何检查逻辑）。
