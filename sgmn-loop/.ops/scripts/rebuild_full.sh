@@ -23,6 +23,27 @@ PKGDIR=$(dirname "$PKG")
 MIN_FILES_ABS=${MIN_FILES_ABS:-0}   # ★ 相对判据为主（入包 ≥ 源文件数）；绝对下限可选
 say() { echo "[$(date -u +%H:%M:%S)] $*" | tee -a "$LOG"; }
 
+# ★★★ P135-31（Cycle 300 · 决定二百八十八）：**确定性生成锚点**
+#   病灶：本脚本把 `$(date -u "+%Y-%m-%d %H:%M:%S")` 内嵌进包内文档 ⇒ 每打一次包，
+#   包内就有文档内容不同（实测 4 件：01_FRAMEWORK/00_PROVENANCE.md、03_LEDGERS/MANIFEST.md、
+#   00_README.md、00_MANIFEST.md）⇒ zip 的 md5 每次不同，**拿不到固定的包指纹**。
+#   ⇒ 改为**内容派生**锚点：`md5( evidence/table.md + decisions/DECISIONS.md )` 的前 12 位。
+#   ★ 为什么是这两个文件：证据表与决定台账都是 **append-only** ⇒ 同内容必同值，
+#     且它们恰是「这个包是哪一版归档」的真实标识，比一个假时间戳有信息量。
+#   ★ 为什么不用字面常量：两个脚本各算同一式即可，**没有「两处常量要手工同步」的腐坏面**。
+#   ★★ 「这个包是什么时候打的」**没有丢**：它记在**包外**台账 `.ops/state/build-log.tsv`
+#     （该目录既不在包内、也不进 MANIFEST ⇒ 写它不会反过来改变包的字节，不自指）。
+# ★★ 必须用 `md5sum < file`（**读 stdin**）而不是 `md5sum file`：后者把**文件名**也写进输出，
+#   而文件名是 `$ROOT/...` 的**绝对路径** ⇒ 两块盘上用不同 `SGMN_ROOT` 跑，同一内容会得到
+#   **不同锚点**（实测：绝对路径得 846bf0e3fa6e，相对路径得 daf76ad5d0ab）⇒ 恰好摧毁
+#   「判定两块盘是否同源」这个目的。读 stdin 则只摘要**内容**，与路径无关。
+_SGMN_ANCHOR=$( { md5sum < "$ROOT/evidence/table.md"; md5sum < "$ROOT/decisions/DECISIONS.md"; } 2>/dev/null \
+                 | md5sum | cut -c1-12 )
+[ -n "$_SGMN_ANCHOR" ] || _SGMN_ANCHOR=表未就绪
+# ★ TZ 必须固定：`zip -X` 去掉 UT 扩展字段后只剩 **DOS 本地时间** ⇒
+#   若不钉住 TZ，同一份内容在不同时区/不同 TZ 下产出不同字节（一个极易漏的第三根因）。
+export TZ=UTC
+
 say "===== 完整包重建（自足版 · 暂存区 $PKG）====="
 
 # —— ⓿ 从零重建暂存区（目录名沿用**原交付包**的布局）——
@@ -38,7 +59,7 @@ cp -f "$ATT/神经网络多尺度方程的完整推导：从微观到宏观.txt"
 {
   echo "# 01_FRAMEWORK · 本 loop 的**唯一框架来源**"
   echo
-  echo "> 生成：$(date -u "+%Y-%m-%d %H:%M:%S") UTC"
+  echo "> 生成：内容锚点 $_SGMN_ANCHOR（= md5(evidence/table.md + decisions/DECISIONS.md) 前 12 位；★ 非打包时刻，打包时刻见源树 .ops/state/build-log.tsv）"
   echo
   echo "| 文件 | md5 | 说明 |"
   echo "|---|---|---|"
@@ -191,7 +212,7 @@ done
 {
   echo "# SGMN v2.4 架构验证 Loop · 完整交付包"
   echo
-  echo "> 生成：$(date -u "+%Y-%m-%d %H:%M:%S") UTC"
+  echo "> 生成：内容锚点 $_SGMN_ANCHOR（= md5(evidence/table.md + decisions/DECISIONS.md) 前 12 位；★ 非打包时刻，打包时刻见源树 .ops/state/build-log.tsv）"
   echo "> 范围：**DIR-01…DIR-19 已闭合；DIR-20（跨会话状态语义）进行中**；\`SUCCEEDED = 14/14\`（**DIR-18 已 COMPLETE / SUCCESS** ⇒ 主假说【证实】）"
   echo
   echo "| 目录 | 内容 |"
@@ -249,7 +270,7 @@ done > /tmp/_full_mf.txt
 {
   echo "# 完整包 MANIFEST · SGMN v2.4 架构验证 Loop（DIR-01…DIR-20）"
   echo
-  echo "> 生成：$(date -u "+%Y-%m-%d %H:%M:%S") UTC"
+  echo "> 生成：内容锚点 $_SGMN_ANCHOR（= md5(evidence/table.md + decisions/DECISIONS.md) 前 12 位；★ 非打包时刻，打包时刻见源树 .ops/state/build-log.tsv）"
   echo "> 校验：\`cd SGMN_LOOP_PACKAGE && md5sum -c 00_MANIFEST.md\`"
   echo
   cat /tmp/_full_mf.txt
@@ -387,12 +408,31 @@ if [ "$N" -lt "${MIN_FILES_ABS:-0}" ]; then
   exit 4
 fi
 
+# —— ⑧ⅹ ★★★ mtime 归一（`P135-31` 判据 (b)）——
+# ★ 病灶：暂存目录每次 `rm -rf` 后从零重建，`cp -f` 把 mtime 设成**拷贝时刻**
+#   ⇒ **全部成员**的 mtime 每次打包都不同（实测 4207 个成员，`zipinfo -T` 的
+#   `日期.时间` 字段整包从 20261129.233520 跳到 20261129.233644）。
+#   zip 会把每个成员的 mtime 写进中央目录 ⇒ 即便**内容一字未改**，字节也不同。
+# ★ 统一到一个**固定**时刻：`SOURCE_DATE_EPOCH` 若已设则用它（行业惯例），
+#   否则用 946684800 = 2000-01-01T00:00:00Z（一个显然"归一过"的值，不会被误读成真实打包时刻）。
+# ★ **不丢归档信息**：被统一的这些 mtime 全都是**拷贝时刻**，本来就不是证据；
+#   真实日期在文档正文、证据行、以及包外台账 `.ops/state/build-log.tsv` 里。
+# ★ 必须在**所有**包内文件写完（含 08 的 00_SCOPE.md 与 ⑧ 的 00_MANIFEST.md）之后才归一。
+FIXED_EPOCH=${SOURCE_DATE_EPOCH:-946684800}
+case "$FIXED_EPOCH" in ''|*[!0-9]*) say "★★ SOURCE_DATE_EPOCH='$FIXED_EPOCH' 非非负整数 ⇒ 退回 946684800"; FIXED_EPOCH=946684800 ;; esac
+if ! find "$PKG" -exec touch -h -d "@$FIXED_EPOCH" {} + ; then
+  say "★★ mtime 归一失败 ⇒ 包不可能可复现 ⇒ 中止"; exit 16
+fi
+say "mtime 已归一：整包成员统一为 @$FIXED_EPOCH（$(date -u -d "@$FIXED_EPOCH" "+%Y-%m-%dT%H:%M:%SZ")）；TZ=$TZ"
+
 # —— ⑨ 打包 ——
 cd "$PKGDIR"
 rm -f "$ROOT/SGMN_LOOP_full.zip" "$ROOT/LOOP_REPORT_full.zip"
 # ★ DEF-26P-10（补）：`zip` 的 stderr 被丢弃 + 未校验产物 ⇒ 曾出现 **zip 为空而日志仍打印「结束」**。
 #   ⇒ 不吞 stderr；产物必须存在且非空，否则**中止并且不打印成功横幅**。
-if ! zip -qr "$ROOT/SGMN_LOOP_full.zip" SGMN_LOOP_PACKAGE -x "*__pycache__*" "*.pyc"; then
+# ★ `-X`（P135-31）：去掉成员的多余扩展字段（尤其 info-zip 默认写入的 `UT` 通用时间字段），
+#   只留 DOS 时间位；配合上面的 mtime 归一与 `TZ=UTC`，让同一份内容产出同一串字节。
+if ! zip -X -qr "$ROOT/SGMN_LOOP_full.zip" SGMN_LOOP_PACKAGE -x "*__pycache__*" "*.pyc"; then
   say "★★ zip 返回非零 ⇒ 中止"; exit 6
 fi
 _SZ=$(stat -c%s "$ROOT/SGMN_LOOP_full.zip" 2>/dev/null || echo 0)
@@ -452,5 +492,58 @@ say "zip 非目录条目 = $_NDIR = N(=$N) + 1（唯一例外 ./00_MANIFEST.md�
 if ! "$PY" "$SCOPE_TOOL" verify "$ROOT/SGMN_LOOP_full.zip" "$ROOT"; then
   say "★★ 边界自述校验失败（门A 声明≠实际 / 门B 卡片缺席）⇒ 中止，**不打印成功横幅**"; exit 14
 fi
+# —— ⓬ ★★★ 可复现性闸门（`P135-31` · Cycle 300）——
+# ★★ 为什么需要它：本脚本每次 `rm -rf` 后从零重建暂存目录，`cp -f` 把 mtime 设成**拷贝时刻**
+#   ⇒ **全部 4207 个成员**的 mtime 每次打包都不同（实测 diff 行 8414 = 4207×2）；
+#   叠加 4 处 `date -u` 内嵌（本脚本 41/194/252 + repack.sh 159）
+#   ⇒ zip 的 md5 每次不同，实测 `f1671f68` → `95b85273` → `9a280b9e`。
+#   后果（`P135-31` §动机）：**拿不到固定的包指纹** ⇒ 无法对外声明「这就是那个包」，
+#   两块盘上的同一版本无法判定是否同源；与「一切皆留档」的可核性直接冲突。
+# ★ 本闸门是「可复现」的**操作化定义**：同一份源内容两次打包，zip md5 必须相同。
+# ★★ 为什么 `SRC_DIGEST` 要**排除** `MANIFEST.md`、`*.zip`、`.ops_pack.log`、`.ops/state/`、`.ops/archive/`：
+#   它们全是**本脚本/repack 的产物**，不是输入。不排除的话，旧代码下 `SRC_DIGEST` 会跟着
+#   内嵌时间戳 / 日志一起变 ⇒ 断言**永远不会红** ⇒ 违反「它必须能红」（判据①）。
+#   这不是放水，是把「输入」定义准。★ 实测（Cycle 300）：排除上述各项后，两次 repack 间
+#   源树里有且仅有 `./.ops_pack.log` 在变（diff 2 行 = 该件新旧各一行，其余 3711 件全同）。
+#   ★★ 刻意**不**用宽泛的 `! -name "*.log"` —— 树里 `dir*/`、`revolve/` 下的实验日志是
+#   **包的输入**，若被这条排除扫掉，指纹就看不见它们被改。
+# ★ 记录落在 `.ops/state/`：**既不在包内**（zip 只打 `SGMN_LOOP_PACKAGE`），
+#   也**不进 `MANIFEST.md`**（其对 `.ops*` 显式排除）⇒ 写它不会反过来改变包的字节（不自指）。
+_BL=$ROOT/.ops/state/build-log.tsv
+mkdir -p "$ROOT/.ops/state" || { say "★★ 无法创建 .ops/state ⇒ 可复现性闸门无从留档"; exit 15; }
+_SRC_DIGEST=$(
+  cd "$ROOT" && find . -type f \
+    ! -name "MANIFEST.md" ! -name "*.zip" \
+    ! -path "./.ops_pack.log" \
+    ! -path "./.ops/state/*" ! -path "./.ops/archive/*" \
+    ! -path "*__pycache__*" ! -name "*.pyc" \
+    | LC_ALL=C sort | while IFS= read -r _f; do md5sum "$_f"; done
+) 
+_SRC_DIGEST=$(printf '%s\n' "$_SRC_DIGEST" | md5sum | cut -d' ' -f1)
+_ZIP_MD5=$(md5sum "$ROOT/SGMN_LOOP_full.zip" | cut -d' ' -f1)
+_ZIP_BYTES=$(stat -c%s "$ROOT/SGMN_LOOP_full.zip")
+_UTC_NOW=$(date -u "+%Y-%m-%d %H:%M:%S")
+# ★★ 指纹的**键**是 (源树指纹, mtime 归一值)：`SOURCE_DATE_EPOCH` 变了会**合法地**
+#   改变 zip 字节，此时不该判"不可复现"。实测（Cycle 300）：只按源树指纹比对时，
+#   把 epoch 从 946684800 改成 1234567890 立刻触发**假红**。
+#   ⇒ 记录行加第 6 列 epoch，比较时要求 epoch 也相同。
+_prev_zip=$(awk -F'\t' -v d="$_SRC_DIGEST" -v e="$FIXED_EPOCH" '$5==d && $6==e{last=$2} END{if(last!="")print last}' "$_BL" 2>/dev/null)
+if [ -n "$_prev_zip" ] && [ "$_prev_zip" != "$_ZIP_MD5" ]; then
+  say "★★★ 可复现性断言失败：**源树指纹未变**（$_SRC_DIGEST）而 **zip md5 变了**"
+  say "      上次 = $_prev_zip"
+  say "      本次 = $_ZIP_MD5（$_ZIP_BYTES B / 非目录 $_NDIR）"
+  say "    ⇒ 同一份内容打出不同的包 ⇒ **不可复现**（P135-31 判据①）"
+  printf '%s\t%s\t%s\t%s\t%s\t%s\n' "$_UTC_NOW" "$_ZIP_MD5" "$_ZIP_BYTES" "$_NDIR" "$_SRC_DIGEST" "$FIXED_EPOCH" >> "$_BL"
+  say "    ★ 本次实测已记入包外台账 .ops/state/build-log.tsv（不入包、不进 MANIFEST，故不自指）"
+  say "★★ 中止，**不打印成功横幅**"; exit 15
+elif [ -n "$_prev_zip" ]; then
+  say "✓ 可复现性断言通过：源树指纹 $_SRC_DIGEST + epoch $FIXED_EPOCH 的两次打包 zip md5 相同（$_ZIP_MD5）"
+else
+  say "可复现性：源树指纹 $_SRC_DIGEST + epoch $FIXED_EPOCH 首次记录（无历史可比）⇒ 本次仅记录"
+fi
+# ★ 保留「这个包是什么时候打的」：写进**包外**台账（判据 (a) 的硬要求）
+printf '%s\t%s\t%s\t%s\t%s\t%s\n' "$_UTC_NOW" "$_ZIP_MD5" "$_ZIP_BYTES" "$_NDIR" "$_SRC_DIGEST" "$FIXED_EPOCH" >> "$_BL"
+say "打包时刻已记入包外台账：.ops/state/build-log.tsv（$_UTC_NOW UTC）"
+
 say "===== 完整包重建结束（校验通过）====="
 exit 0

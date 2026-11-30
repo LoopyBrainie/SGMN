@@ -7,6 +7,27 @@ ROOT=${SGMN_ROOT:-/home/ec2-user/sgmn-loop}
 LOG=$ROOT/.ops_pack.log
 say() { echo "[$(date -u +%H:%M:%S)] $*" | tee -a "$LOG"; }
 
+# ★★★ P135-31（Cycle 300 · 决定二百八十八）：**确定性生成锚点**
+#   病灶：本脚本把 `$(date -u "+%Y-%m-%d %H:%M:%S")` 内嵌进包内文档 ⇒ 每打一次包，
+#   包内就有文档内容不同（实测 4 件：01_FRAMEWORK/00_PROVENANCE.md、03_LEDGERS/MANIFEST.md、
+#   00_README.md、00_MANIFEST.md）⇒ zip 的 md5 每次不同，**拿不到固定的包指纹**。
+#   ⇒ 改为**内容派生**锚点：`md5( evidence/table.md + decisions/DECISIONS.md )` 的前 12 位。
+#   ★ 为什么是这两个文件：证据表与决定台账都是 **append-only** ⇒ 同内容必同值，
+#     且它们恰是「这个包是哪一版归档」的真实标识，比一个假时间戳有信息量。
+#   ★ 为什么不用字面常量：两个脚本各算同一式即可，**没有「两处常量要手工同步」的腐坏面**。
+#   ★★ 「这个包是什么时候打的」**没有丢**：它记在**包外**台账 `.ops/state/build-log.tsv`
+#     （该目录既不在包内、也不进 MANIFEST ⇒ 写它不会反过来改变包的字节，不自指）。
+# ★★ 必须用 `md5sum < file`（**读 stdin**）而不是 `md5sum file`：后者把**文件名**也写进输出，
+#   而文件名是 `$ROOT/...` 的**绝对路径** ⇒ 两块盘上用不同 `SGMN_ROOT` 跑，同一内容会得到
+#   **不同锚点**（实测：绝对路径得 846bf0e3fa6e，相对路径得 daf76ad5d0ab）⇒ 恰好摧毁
+#   「判定两块盘是否同源」这个目的。读 stdin 则只摘要**内容**，与路径无关。
+_SGMN_ANCHOR=$( { md5sum < "$ROOT/evidence/table.md"; md5sum < "$ROOT/decisions/DECISIONS.md"; } 2>/dev/null \
+                 | md5sum | cut -c1-12 )
+[ -n "$_SGMN_ANCHOR" ] || _SGMN_ANCHOR=表未就绪
+# ★ TZ 必须固定：`zip -X` 去掉 UT 扩展字段后只剩 **DOS 本地时间** ⇒
+#   若不钉住 TZ，同一份内容在不同时区/不同 TZ 下产出不同字节（一个极易漏的第三根因）。
+export TZ=UTC
+
 say "===== DIR-18 打包开始 ====="
 
 # ---------- ⓪-树差 ★★★ trainer⟷git 树差闸门（Cycle 293 · `P135-32` · 决定二百八十一）----------
@@ -156,7 +177,7 @@ cd "$ROOT"
   _NDIR=$(ls -d "$ROOT"/revolve/DIR-* 2>/dev/null | wc -l)
   echo "# MANIFEST · SGMN Loop（\`revolve/DIR-*\` 目录 ${_NDIR} 个〔非方向总数〕；${_SUCC:-SUCCEEDED 未读到}）"
   echo
-  echo "> 生成：$(date -u "+%Y-%m-%d %H:%M:%S") UTC"
+  echo "> 生成：内容锚点 $_SGMN_ANCHOR（= md5(evidence/table.md + decisions/DECISIONS.md) 前 12 位；★ 非打包时刻，打包时刻见源树 .ops/state/build-log.tsv）"
   echo "> 校验：逐文件 md5（\`md5sum -c\`）"
   echo
   echo "## 核心台账"
