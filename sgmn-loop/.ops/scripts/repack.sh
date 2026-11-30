@@ -110,50 +110,48 @@ else
   say "无现有全量包（首次打包）⇒ 跳过快照"
 fi
 
-# ---------- ① DIR-18 产物包 ----------
-# ★ 2026-11-07：恢复后的工作区里 DIR-18 在**顶层** `dir18/`（旧沙箱布局是 `revolve/DIR-18/`）。
-rm -f "$ROOT/DIR-18_artifacts.zip"
-cd "$ROOT/dir18" && zip -qr "$ROOT/DIR-18_artifacts.zip" \
-  DIRECTION_rev15.md VERDICT.md \
-  sgmn_module_hebb.py sgmn_module_hebb_v2.py \
-  R1_write.py R2_write.py R4_formal.py \
-  rounds probes pipeline18.sh probe18*.py probe18*_out.json \
-  -x "*__pycache__*" -x "*.server.py" 2>/dev/null
-say "DIR-18_artifacts.zip = $(stat -c%s "$ROOT/DIR-18_artifacts.zip") B"
-
-# ---------- ①' DIR-19 产物包（新增）----------
-rm -f "$ROOT/DIR-19_artifacts.zip"
-cd "$ROOT/revolve/DIR-19" && zip -qr "$ROOT/DIR-19_artifacts.zip" \
-  DIRECTION.md DIRECTION_rev11.md DIRECTION_rev12.md DIRECTION_rev13.md DIRECTION_rev14.md DIRECTION_rev15.md \
-  sgmn_module_hebb_v3.py R1_protect.py VERDICT.md IMPLEMENTATION-PLAN.md \
-  -x "*__pycache__*" -x "*.server.py" 2>/dev/null
-say "DIR-19_artifacts.zip = $(stat -c%s "$ROOT/DIR-19_artifacts.zip") B"
-
-# ---------- ①'' DIR-20 产物包（跨会话状态语义）----------
-rm -f "$ROOT/DIR-20_artifacts.zip"
-cd "$ROOT/revolve/DIR-20" && zip -qr "$ROOT/DIR-20_artifacts.zip" \
-  DIRECTION.md DIRECTION_rev11.md DIRECTION_rev12.md DIRECTION_rev13.md \
-  DIRECTION_rev14.md DIRECTION_rev15.md DIRECTION_rev16.md \
-  sgmn_module_hebb_v4.py sgmn_module_hebb_v5.py sgmn_module_hebb_v6.py \
-  R1_xsession.py VERDICT.md R20_results.json \
-  _blk_arms.py _blk_readonly.py _blk_main.py _blk_crit.py _blk_stageA.py \
-  assemble_dir20.py D20_R1_smoke.log D20_R1_smoke2.log D20_R1_smoke3.log \
-  D20_R1_smoke4.log D20_R1_smoke5.log D20_R1_smoke6.log D20_R1_smoke7.log \
-  D20_R1_smoke8.log D20_R2_formal.log D20_R2_formal_attempt2_diskfull.log \
-  -x "*__pycache__*" -x "*.server.py" 2>/dev/null
-say "DIR-20_artifacts.zip = $(stat -c%s "$ROOT/DIR-20_artifacts.zip") B"
-# ---------- ①''' DIR-21 产物包（时间与情节状态（一）· COMPLETE / FALSIFIED）----------
-rm -f "$ROOT/DIR-21_artifacts.zip"
-cd "$ROOT/revolve/DIR-21" && zip -qr "$ROOT/DIR-21_artifacts.zip" \
-  DIRECTION_rev21.md DIRECTION_rev21_rev11.md \
-  DIRECTION_rev21_v12.md DIRECTION_rev21_v13.md DIRECTION_rev21_v14.md \
-  DIRECTION_rev21_v15.md DIRECTION_rev21_v16.md DIRECTION_rev21_v17.md \
-  DIRECTION_rev21_v18.md sgmn_module_hebb_v7.py R1_granularity.py VERDICT.md \
-  probe21_capacity.py probe21b_decay.py probe21c_task.py \
-  -x "*__pycache__*" -x "*.server.py" 2>/dev/null
-say "DIR-21_artifacts.zip = $(stat -c%s "$ROOT/DIR-21_artifacts.zip") B"
-
-
+# ---------- ① 产物包（`P135-40` · Cycle 302：4 段手写清单 → 1 个自动枚举循环）----------
+# ★★★ 为什么必须自动枚举（实证，不是风格）：
+#   · **会过期**：原 `DIR-19` 手写清单点了 **10 个**文件名，源树 `<dir>` 里**只有 2 个**
+#     ⇒ `zip ... 2>/dev/null` **把「文件不存在」吞掉** ⇒ 静默产出「2 件」的包、零报错。
+#   · **会漏**：`dir18/` 里 `DIRECTION.md` + `DIRECTION_rev12/13/14.md` **四份卡片历史 revision
+#     根本没进 DIR-18 的包**（包里只有 `rev15`）—— 原手写清单当年就漏了它们。
+#   ⇒ 与 `P135-22`（手写名单必漏）、`P135-39`（写死必过期）是**同一条教训的第三例**。
+#
+# ★★ 覆盖面**故意**只有历史 4 个（决定二百九十，实测依据）：
+#   这 4 个包的**每一件**在包内别处都有同 md5 副本（实测 27+2+26+15 = 70 件，缺 0、异 0）。
+#   补全到 126 个 = 把 `revolve/` 的 8,127,205 B 再抄一遍，**信息增益 0**。
+#   ⇒ 保留它们是因为记录了**当年的取舍**，**不是**唯一证据来源。`00_README.md` 的自述已同步改实读。
+#
+# ★ 排除：`__pycache__` / `*.pyc` / `.ops/`（loop 管道，已在 06_CONTINUITY/）/
+#   `_stale_restore_copies/`（名字即其义）。
+# ★ **不排除** `*.log`：`DIR-20/21` 的现包本来就含日志，排除会**超出缺陷范围**去改它们。
+# ★★ tag **必须等于原有文件名** `DIR-18`，不能写 `D18` —— 本轮真踩过：
+#   写成 `D18` 会产出 `D18_artifacts.zip`，而**旧名 `DIR-18_artifacts.zip` 留在源树里再不会被重建**
+#   ⇒ 包里多出一个**永久陈旧的孤儿包**；更糟的是 `_NBUND_SRC`/`_NBUND_PKG` 都只数 `DIR-*`
+#   ⇒ 那个孤儿**对两条计数都不可见**，「4/4 一致」照样通过（自欺）。
+_BUNDLE_DIRS="dir18:DIR-18 revolve/DIR-19:DIR-19 revolve/DIR-20:DIR-20 revolve/DIR-21:DIR-21"
+for _pair in $_BUNDLE_DIRS; do
+  _src=${_pair%%:*}; _tag=${_pair##*:}
+  if [ ! -d "$ROOT/$_src" ]; then
+    say "★★ 产物包源目录不存在：$_src ⇒ 中止（原实现会静默产出空包/跳过）"; exit 18
+  fi
+  # ★ 先算出要打的文件清单；**空清单 ⇒ 中止**（正面堵住「静默空包」）
+  _lst=$(find "$ROOT/$_src" -type f \
+           ! -path "*__pycache__*" ! -name "*.pyc" \
+           ! -path "*/.ops/*" ! -path "*/_stale_restore_copies/*" 2>/dev/null | sort)
+  _n=$(printf '%s\n' "$_lst" | grep -c . || true)
+  if [ "${_n:-0}" -eq 0 ]; then
+    say "★★ 产物包枚举到 0 件：$_src ⇒ 中止（不得产出空包）"; exit 18
+  fi
+  rm -f "$ROOT/${_tag}_artifacts.zip"
+  # ★ 用 zip 的 **-@**（从 stdin 读清单）而不是命令行展开：文件数无上限、无 glob 漏配。
+  #   ★ 保留 2>/dev/null 只为吞 zip 对 __pycache__ 的告警，**不**再吞「文件不存在」
+  #   （清单由 find 现取，不可能点到不存在的名字 —— 这正是原缺陷的根因）。
+  ( cd "$ROOT/$_src" && printf '%s\n' "$_lst" | sed "s|^$ROOT/$_src/||" | zip -q -@ "$ROOT/${_tag}_artifacts.zip" ) \
+    || { say "★★ 产物包构建失败：${_tag}_artifacts.zip ⇒ 中止"; exit 18; }
+  say "${_tag}_artifacts.zip = $(stat -c%s "$ROOT/${_tag}_artifacts.zip") B（$_n 件，自动枚举）"
+done
 # ---------- ② full 包（交给自足版 rebuild_full.sh：持久卷暂存 + 从零重建 + 完整性断言）----------
 # ★ 缺陷 D61：原实现在此处建 `/tmp/SGMN_LOOP_PACKAGE` 并只做增量拷贝 ⇒ 沙箱回收后
 #   **完整包静默缩水 368 → 39 文件**且零报错。现统一由 rebuild_full.sh 自足重建。

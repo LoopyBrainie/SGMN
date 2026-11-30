@@ -242,6 +242,12 @@ _LATEST_TITLE=$(grep -m1 '^# ' "$ROOT/revolve/$_LATEST/VERDICT.md" 2>/dev/null |
 # ★ 包内实际路径（`P135-39` 实测：包内是 `04_EVIDENCE/revolve/DIR-NNN/`，**多一层 revolve/**；
 #   旧 README 写 `04_EVIDENCE/DIR-20/VERDICT.md` ⇒ 死指针，读者按图索骥什么也找不到）。
 _LATEST_VP="04_EVIDENCE/revolve/$_LATEST/VERDICT.md"
+# ★★★ `P135-40`（Cycle 302 · 决定二百九十）：产物包的**实读**计数 —— 供自述与 G3/G4 用。
+# ★ 为什么必须实读：原 README 写死「各方向的独立产物包」，实测**只有 4 个**（覆盖 4/126）
+#   ⇒ 自述读者会以为每个方向都有（与 `P135-39` 同型：**自述与实际不符**）。
+_NBUND_SRC=$(ls -1 "$ROOT"/DIR-*_artifacts.zip 2>/dev/null | wc -l)
+_NBUND_TAGS=$(ls -1 "$ROOT"/DIR-*_artifacts.zip 2>/dev/null | sed 's|.*/||; s|_artifacts.zip$||' | sort | tr '\n' '/' )
+_NBUND_TAGS=${_NBUND_TAGS%/}
 say "自述实读：${_SUCC_CANON} · 纪律 ${_NKA} 条 · revolve/DIR-* ${_NDIR_TOTAL} 个（编号 ${_DIR_MIN}…${_DIR_MAX}，字母后缀 ${_NDIR_SUFFIX}）· 最新 ${_LATEST}"
 
 # —— ⓗ 00_README：包导航 ——
@@ -260,7 +266,7 @@ say "自述实读：${_SUCC_CANON} · 纪律 ${_NKA} 条 · revolve/DIR-* ${_NDI
   echo "| \`04_EVIDENCE/\` | 各方向的**卡片（全部 revision）与裁决书**、结果 JSON |"
   echo "| \`05_LOGS/\` | 全部实验日志（含 **CPU 降级轮**的完整日志与增量落盘） |"
   echo "| \`06_CONTINUITY/\` | 运维 / 审计 / 打包脚本（**可复现性资产**） |"
-  echo "| \`07_BUNDLES/\` | 各方向的独立产物包 |"
+  echo "| \`07_BUNDLES/\` | **历史 ${_NBUND_SRC} 个**方向的产物包（\`${_NBUND_TAGS}\`）—— ★ **不是全部方向**（实读自源树 \`DIR-*_artifacts.zip\`）；且这 ${_NBUND_SRC} 个包的**每一件**在包内别处都有同 md5 副本，保留是因它们记录了**当年的取舍**，**不是**唯一证据来源 |"
   echo
   echo "## 校验"
   echo
@@ -342,8 +348,53 @@ while read -r _rel; do
   [ -n "$_rel" ] || continue
   [ -e "$PKG/$_rel" ] || { say "★★ G2 死指针：README 指向 \`$_rel\`，但包内不存在"; _SELF_RED=1; }
 done < <(grep -oE '`[0-9]{2}_[A-Z]+/[^`]+`' "$PKG/00_README.md" 2>/dev/null | tr -d '`' | sort -u)
-[ "$_SELF_RED" = "0" ] || { say "★★ 自述一致性闸门失败（G1/G2 见上）⇒ 中止"; exit 17; }
-say "✓ 自述一致性闸门通过：自述 SUCCEEDED = 台账 ${_SUCC_CANON}；README 阅读清单指针全部在包内"
+# ★★★ `P135-40` 的一处**否定性结论**，必须留在代码里，否则将来会有人再写一遍：
+#   我原打算加三条产物包闸门（G3a 逐件 md5 同一 / G3b 非空 / G3c 无来源包），
+#   **实测三条全部与既有闸门重复，且既有闸门更强（会点名文件）**：
+#     · G3a 篡改包内副本 ⇒ 先被「MANIFEST 复核」抓：`复核未通过（OK=3483 / 期望 3484，FAILED=1）`
+#     · G3a' 删除包内副本 ⇒ 先被同一条抓：`复核未通过（OK=3483 / 期望 3484，FAILED=0）`
+#     · G3c 包内多出无来源 zip ⇒ 先被「zip 条目数 != N+1」抓，且**逐件点名**：
+#         `★★ zip 非目录条目 3486 != N+1（3485）⇒ 有清单外文件或多出/缺失 ⇒ 中止`
+#         `   包内但清单缺：./00_MANIFEST.md ./07_BUNDLES/DIR-999_artifacts.zip`
+#   ⇒ 产物包**已被记进 `00_MANIFEST.md`**，所以缺/多/改都被那两道覆盖。
+#   ★ 按 `P135-18`（Tautology-Sweep）的判据：**冗余闸门 = 死重量**，删掉，不留「看起来有保护」。
+#   ★ 唯一**不重复**的是**上游**那一段：`repack.sh` 的 `exit 18`（源目录不存在 / 枚举 0 件 /
+#     zip 构建失败）—— 它防的是「假包被**造出来**」，下游任何闸门都做不到这一点。
+# ★ 实读包内件数（供 G4 与结尾「闸门通过」用）。
+# ★★ **必须显式赋值** —— `set -u` 下漏赋值会**静默打印空值**（本轮真踩过：删 G3 时把赋值一起删了，
+#   结果 `line 388: _NBUND_PKG: unbound variable` 才暴露；若无 `set -u` 就会被当成「通过」）。
+_NBUND_PKG=$(ls -1 "$PKG"/07_BUNDLES/*_artifacts.zip 2>/dev/null | wc -l)
+if [ "$_NBUND_PKG" != "$_NBUND_SRC" ]; then
+  say "★★ G4 产物包件数不符：包内 07_BUNDLES/ = ${_NBUND_PKG} 个，源树 DIR-*_artifacts.zip = ${_NBUND_SRC} 个"
+  _SELF_RED=1
+fi
+# —— G4 ★★ 自述自称的包数必须 == 实读枚举数 ——
+# ★ 抓的是「自述再次过期」：README 里 `07_BUNDLES/` 那行写的「历史 N 个」若与 `_NBUND_SRC` 不同，即红。
+# ★ 只在 README 里找这一处**规范表述**，不猜别的写法；读不到就中止，**不假装通过**。
+_NBUND_SELF=$(grep -oE '\*\*历史 [0-9]+ 个\*\*' "$PKG/00_README.md" 2>/dev/null | grep -oE '[0-9]+' | head -1)
+if [ -z "$_NBUND_SELF" ]; then
+  say "★★ G4 读不到 README 的「历史 N 个」标记 ⇒ 中止（本行禁止写死）"; exit 17
+fi
+if [ "$_NBUND_SELF" != "$_NBUND_SRC" ]; then
+  say "★★ G4 自述与实读不符：README 写着「历史 ${_NBUND_SELF} 个」，实读源树 = ${_NBUND_SRC} 个"
+  _SELF_RED=1
+fi
+# —— G5 ★★★ 「孤儿产物包」：源树里任何 `*_artifacts.zip` 都必须是被重建的那 4 个之一 ——
+# ★★ 为什么需要：`_NBUND_SRC`/`_NBUND_PKG` 都按 `DIR-*_artifacts.zip` 计数 ⇒
+#   一个**名字不匹配却仍是产物包**的文件（实测真发生过：我一度把 tag 写成 `D18`，
+#   产出 `D18_artifacts.zip`，而旧名 `DIR-18_artifacts.zip` 留在源树里**再也不会被重建**）
+#   ⇒ **两条计数都看不见它**，「4/4 一致」照样通过，而包里多一个**永久陈旧的包**。
+#   ★ 这正是本 task 要治的「自述与实际不符」，只是换了个形态 ⇒ 必须机器可判。
+for _z in "$ROOT"/*_artifacts.zip; do
+  [ -f "$_z" ] || continue
+  _bn=$(basename "$_z")
+  case "$_bn" in
+    DIR-18_artifacts.zip|DIR-19_artifacts.zip|DIR-20_artifacts.zip|DIR-21_artifacts.zip) : ;;
+    *) say "★★ G5 孤儿产物包：源树有 \`$_bn\`，但它**不在被重建的 4 个之内** ⇒ 会永久陈旧（改名或删除后重跑）"; _SELF_RED=1 ;;
+  esac
+done
+[ "$_SELF_RED" = "0" ] || { say "★★ 自述一致性闸门失败（G1/G2/G4/G5 见上）⇒ 中止"; exit 17; }
+say "✓ 自述一致性闸门通过：自述 SUCCEEDED = 台账 ${_SUCC_CANON}；README 阅读清单指针全部在包内；产物包 ${_NBUND_PKG}/${_NBUND_SRC} 个且自述一致、无孤儿"
 # ★ DEF-26P-12 硬断言：以下**归档必需品**必须在包内（缺一即中止，不许靠「源==包」断言糊过去，
 #   因为 decisions/ 与 .ops/scripts/ 从来不进 ② 的内容根，两边同时漏 ⇒ 计数断言照不出来）。
 # ★ P135-19 改动：改成**数组**（不再内联列举）—— 下方新增的「`.ops/*.md` 必在 `_must` 里」需要在
