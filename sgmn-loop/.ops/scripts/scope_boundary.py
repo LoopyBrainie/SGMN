@@ -303,13 +303,94 @@ CLASS_WHERE = {
 }
 
 
-def count_files(d):
-    """目录下普通文件数（排除 __pycache__ 与 .pyc）。"""
-    n = 0
+def md5_of(path, chunk=1 << 20):
+    h = hashlib.md5()
+    with open(path, "rb") as f:
+        for b in iter(lambda: f.read(chunk), b""):
+            h.update(b)
+    return h.hexdigest()
+
+
+def _rel_paths(d, root):
+    """`d` 下被枚举到的普通文件相对路径（★ 排除表与 `count_and_cover` **逐字相同**）。
+    ★ 单独抽出来只为让 §1 的构成披露与覆盖列**数的是同一批文件** —— 两处若各写一份
+      walk，迟早会漂移成两个分母（`P135-22` 手写名单必漏的老病）。"""
+    out = []
     for dirpath, dirnames, filenames in os.walk(d):
         dirnames[:] = [x for x in dirnames if x != "__pycache__"]
-        n += len([f for f in filenames if not f.endswith(".pyc")])
-    return n
+        for fn in filenames:
+            if fn.endswith(".pyc"):
+                continue
+            out.append(os.path.relpath(os.path.join(dirpath, fn), root))
+    return out
+
+
+def count_and_cover(d, md5set):
+    """目录下的普通文件数 + **其中内容在本包内的件数** + 缺席件清单。
+
+    ★★★ `P135-41`（Cycle 303 · 决定二百九十一）为什么需要它：
+    旧版 §1 那张表只报**数量**（`framework/` 3 · `revolve/` 600 · `dir*` 2816），
+    却**从不断言这些内容真的在包里** ⇒ 若 `rebuild_full.sh` 的 `SRC_LIST`
+    漏登记某个内容根，§1 的数字仍会照抄（它数的是**源树**），§2 又只看**根级**
+    ⇒ **没有任何自述会说少了什么**。这正是 `00_MANIFEST.md` 那个病
+    （「在包内的都对」不等于「该在包内的都在」）在**内容根**这一层上的复现。
+    ⇒ 把「数量」升级成「数量 + 内容覆盖」，覆盖数由**同一次枚举**实算，不手写。
+
+    ★ 判据按**内容**（md5 在包内任一位置），与 §2 及门B **同一口径** ——
+    因为内容进包后会按后缀分流换路径（`revolve/DIR-x/VERDICT.md` →
+    `04_EVIDENCE/revolve/DIR-x/VERDICT.md`），按路径判会把**全部 2816 件**误报成缺席
+    （Cycle 303 实测：`dir*/` 路径缺席 2816/2816，内容缺席 **0/2816**）。
+
+    返回 (n, covered, missing)，`missing` 为相对路径列表（最多保留 40 条供打印）。
+    """
+    n = covered = 0
+    missing = []
+    for dirpath, dirnames, filenames in os.walk(d):
+        dirnames[:] = [x for x in dirnames if x != "__pycache__"]
+        for fn in sorted(filenames):
+            if fn.endswith(".pyc"):
+                continue
+            n += 1
+            ap = os.path.join(dirpath, fn)
+            try:
+                ok = md5_of(ap) in md5set
+            except OSError:
+                ok = False
+            if ok:
+                covered += 1
+            elif len(missing) < 40:
+                missing.append(os.path.relpath(ap, os.path.dirname(d.rstrip("/"))))
+    return n, covered, missing
+
+
+def composition_of(paths):
+    """把一串相对路径按「入包形态」归类计数（★ 只统计，不改判据）。
+
+    ★★★ `P135-41` 为什么需要：§1 那张表加覆盖列后，`3419/3419` 会显得毫无疑问地清白。
+    但实测这 3419 件的构成是：`out/` 1615（`push52.sh` 明令「只出不进」的**实验输出**）、
+    `*.log` 444、`常规` 1353、`*.ops/` 4、`_stale_restore_copies/` 3。
+    ⇒ 若不披露构成，读者会把「3419 件全在包内」读成「3419 件**都该**在包内」，
+       而其中 `_stale_restore_copies/`（3 件）与 `dir19/.ops/`（4 件）本来就有人会质疑。
+    ★ **披露而不缩小分母**（刻意）：门C 的分母必须与打包器 `SRC_LIST` 的**排除表逐字相同**
+      （都是 `! -path "*__pycache__*" ! -name "*.pyc"`，见 `rebuild_full.sh:104`）。
+      ★ 若门C 比 `SRC_LIST` 多排除一样东西，那一类文件就能被**静默丢掉**而门C 仍绿 ——
+      那就把本闸门要治的病重新装回去了。所以分母不动，只加一行构成说明。
+    """
+    c = {}
+    for r in paths:
+        segs = r.split("/")
+        if ".ops" in segs:
+            k = "`.ops/`（工具脚本）"
+        elif "out" in segs:
+            k = "`out/`（★ 实验输出，`push52.sh` 只出不进）"
+        elif "_stale_restore_copies" in segs:
+            k = "`_stale_restore_copies/`（恢复残渣）"
+        elif r.endswith(".log"):
+            k = "`*.log`（运行日志）"
+        else:
+            k = "常规（源码 / 卡片 / JSON 等）"
+        c[k] = c.get(k, 0) + 1
+    return sorted(c.items(), key=lambda x: -x[1])
 
 
 def gen(pkgdir, root):
@@ -317,19 +398,31 @@ def gen(pkgdir, root):
     absent = compute(root, md5set, sizes, buckets, pkgdir=pkgdir)
     counts = {c: sum(1 for r in absent if r["cls"] == c) for c in CLASS_ORDER}
 
-    # 内容根：运行时**实际枚举**，不手写
+    # 内容根：运行时**实际枚举**，不手写。
+    # ★★ `P135-41`：每行带上「内容在本包内的件数」——只报数量是**自述不完整**
+    #    （理由见 `count_and_cover` docstring）。
     roots = []
+    enum_paths = []          # ★ 供 §1 的构成披露用（`P135-41`）
     for d in ["framework", "revolve"]:
         p = os.path.join(root, d)
         if os.path.isdir(p):
-            roots.append((d + "/", "目录", count_files(p)))
+            n, cov, miss = count_and_cover(p, md5set)
+            roots.append((d + "/", "目录", n, cov, miss))
+            enum_paths.extend(_rel_paths(p, root))
     # `dir*` 通配：聚合成一行（实测 134 个目录，逐个列会把文档撑成清单墙）
     dirs = sorted(d for d in os.listdir(root)
                   if d.startswith("dir") and os.path.isdir(os.path.join(root, d)))
     if dirs:
+        n_tot = cov_tot = 0
+        miss_tot = []
+        for d in dirs:
+            n, cov, miss = count_and_cover(os.path.join(root, d), md5set)
+            n_tot += n
+            cov_tot += cov
+            miss_tot.extend(miss[:40])
+            enum_paths.extend(_rel_paths(os.path.join(root, d), root))
         roots.append(("dir* 通配（共 %d 个目录）" % len(dirs),
-                      "目录",
-                      sum(count_files(os.path.join(root, d)) for d in dirs)))
+                      "目录", n_tot, cov_tot, miss_tot[:40]))
 
     n_rootpat = 0
     for f in sorted(os.listdir(root)):
@@ -352,17 +445,39 @@ def gen(pkgdir, root):
     A("")
     A("## 1 · 内容根 —— 「进包」的定义（运行时实际枚举）")
     A("")
-    A("| 内容根 | 类型 | 普通文件数 |")
-    A("|---|---|---|")
-    for name, kind, n in roots:
+    A("| 内容根 | 类型 | 普通文件数 | **内容在本包内** |")
+    A("|---|---|---|---|")
+    for name, kind, n, cov, _miss in roots:
         # ★ 名字本身**已含反引号**（或故意不带），此处统一由 `%s` 输出，不再外包一层 code span，
         #   否则会出现 `` ` ``dir*` …` `` 这种嵌套反引号的坏 markdown（Cycle 291 实测）。
+        # ★ 覆盖格：`N/N` + 判定。★ 不用「✓」单独表示 —— 带数字才能被发现「数字变了」。
+        mark = "**%d/%d**" % (cov, n) if n else "**0/0**"
+        if n and cov != n:
+            mark += " ★★ **缺 %d**" % (n - cov)
         if name.endswith("/"):
-            A("| `%s` | %s | %d |" % (name, kind, n))
+            A("| `%s` | %s | %d | %s |" % (name, kind, n, mark))
         else:
-            A("| %s | %s | %d |" % (name, kind, n))
-    A("| `dir[0-9]*_*`（根级普通文件） | 根级散件（`P135-27` 起覆盖） | %d |" % n_rootpat)
+            A("| %s | %s | %d | %s |" % (name, kind, n, mark))
+    A("| `dir[0-9]*_*`（根级普通文件） | 根级散件（`P135-27` 起覆盖） | %d | %s |"
+      % (n_rootpat, "见 §2.2"))
     A("")
+    # ★★ 构成披露（`P135-41`）：让「N/N」这个数字**不自欺** —— 见 `composition_of` docstring。
+    _comp = composition_of(enum_paths)
+    if _comp:
+        A("**★ 上面这些件是什么（构成实算，非手写）**：")
+        A("")
+        A("| 形态 | 件数 |")
+        A("|---|---|")
+        for _k, _n in _comp:
+            A("| %s | %d |" % (_k, _n))
+        A("| **合计** | **%d** |" % sum(n for _, n in _comp))
+        A("")
+        A("★ **披露而不缩小分母**：门C 的分母与打包器 `SRC_LIST` 的排除表**逐字相同**")
+        A("（都是 `! -path \"*__pycache__*\" ! -name \"*.pyc\"`）。若门C 比它多排除一类，")
+        A("那一类就能被**静默丢掉**而门C 仍绿 —— 那正是本闸门要治的病，不能自己再开一次。")
+        A("★ 因此 `_stale_restore_copies/` 与 `dir19/.ops/` 这类**可疑但未裁决**的件**仍计入分母**，")
+        A("在此公开件数供你判断，而不是由脚本替你把它们「解释掉」。")
+        A("")
     A("★ 除内容根外，另有**显式补入**的归档必需品（台账、脚本、决策台账等），")
     A("它们不在内容根内，由打包器逐个 `cp` 进 `03_LEDGERS/` · `05_LOGS/` · `06_CONTINUITY/`，")
     A("并受「归档必需品」断言保护（缺一即中止打包）。")
@@ -585,6 +700,46 @@ def verify(zip_path, root):
         print("     ★ 无论哪种形态，都**不要**靠「把它塞进根级白名单」来消红。")
         return 5
     print("  ✓ 门B 通过：缺席集合里没有 DIRECTION_*.md / VERDICT*.md（卡片与裁决书都在包内）")
+
+    # —— 门C ★★★ 内容根**内容**覆盖：`P135-41`（Cycle 303） ——
+    # ★★ 为什么门A/门B 都抓不到这一类，因此必须单开一道：
+    #   · 门A 只比「声明集合 vs 同一次重算」，两侧同源 ⇒ 内容根整体漏登记时**两侧一致 ⇒ 绿**；
+    #   · 门B 只看 `CARD_PAT` **且只枚举根级**（`root_regular_files`）⇒ `revolve/`、`dir*/`
+    #     里的整版缺失**根本不进** `actual` ⇒ 看不见；
+    #   · 而 §2 的判据同样只扫**根级**。
+    #   ⇒ 若 `rebuild_full.sh` 的 `SRC_LIST` 漏登记一个内容根，**没有任何断言会响**
+    #     （`md5sum -c` 由同一份清单生成 ⇒ 也绿）。本条闸门补的就是这一侧。
+    # ★ 判据按**内容**（md5 在包内任一位置），与 §2/门B 同口径；按路径判会在 `dir*/`
+    #   上把全部 2816 件误报（Cycle 303 实测：路径 2816/2816 缺席、内容 0/2816 缺席）。
+    md5set_v, _sz, _bk = scan_pkg(zip_path=zip_path)
+    root_specs = []
+    for d in ["framework", "revolve"]:
+        pd_ = os.path.join(root, d)
+        if os.path.isdir(pd_):
+            root_specs.append((d + "/", pd_))
+    for d in sorted(x for x in os.listdir(root)
+                    if x.startswith("dir") and os.path.isdir(os.path.join(root, x))):
+        root_specs.append(("dir*/%s" % d, os.path.join(root, d)))
+    c_bad = []
+    c_tot = c_cov = 0
+    for label, pd_ in root_specs:
+        n_, cov_, miss_ = count_and_cover(pd_, md5set_v)
+        c_tot += n_
+        c_cov += cov_
+        if cov_ != n_:
+            c_bad.append((label, n_, cov_, miss_))
+    if c_bad:
+        print("★★ 门C 失败：内容根有件**内容不在包内任何位置** ⇒ 打包器 SRC_LIST 漏件（或源树新增未登记）")
+        print("   ★ 判据按**内容**（md5 在包内任一位置），与门B 同口径，见模块 docstring。")
+        for label, n_, cov_, miss_ in c_bad:
+            print("     %s  %d/%d（缺 %d）" % (label, cov_, n_, n_ - cov_))
+            for mrel in miss_[:10]:
+                print("       缺: %s" % mrel)
+        print("   ★ 处置：把这些件**加进 `rebuild_full.sh` 的 `SRC_LIST`**（或确认它们本就该排除，")
+        print("     并把该排除理由写进 `SRC_LIST` 附近的注释），再重新打包。")
+        print("     ★★ **不要**把「源树里删掉它」当作首选 —— `一切皆留档`。")
+        return 6
+    print("  ✓ 门C 通过：内容根 %d 件**内容**全在包内（%d/%d）" % (c_tot, c_cov, c_tot))
 
     by = {c: sum(1 for r in actual if r["cls"] == c) for c in CLASS_ORDER}
     print("  分类：artifact=%d  superseded=%d  loop-memory=%d  external=%d  合计=%d"
