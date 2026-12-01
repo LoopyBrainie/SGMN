@@ -112,12 +112,52 @@ export TZ=UTC
 #   它就会被 `find . -type f` 扫进下一次 `_SRC_DIGEST` ⇒
 #   **闸门的状态改变了闸门要测的内容**（自指）。必须**硬拦**，不能只写在文档里。
 #   ★ 只放行 `.ops/state/` 与 `.ops/archive/` —— 这两个已被指纹计算**显式排除**。
-# ★★ `SGMN_BUILD_LOG` **未设**时，本段只做一次赋值与两次 `[ -n ]` 判断，
-#   **不改变任何单树行为**（判据①）；后续 `_SHARED_BL` 为空 ⇒ 跨树整块跳过。
+# ★★★ P135-55（Cycle 314）· **默认开启**：`SGMN_BUILD_LOG` 未设时不再「整块跳过」，
+#   而是落到一个**计算出的默认路径** `${SGMN_SHARED_ROOT:-$HOME/.sgmn-shared}/build-log.tsv`。
+#   ★ 为什么必须默认开启：`P135-53` 造好闸门却把它挂在一个默认不设的变量上 ⇒
+#     **日常打包永远不会做跨树比对**（枪造好了没装上）。
+#   ★★ 诚实边界：这个默认值**不是跨机的**（本实验只有 trainer 真的打包）。它覆盖的是
+#     「源树被删掉重建」与「同机多副本」——前者是最可能真实发生的场景。跨机需**搬台账**，
+#     命令记在 `.ops/ENV-NOTES.md`，**不自动执行**（自动 rsync 会引入网络依赖、
+#     在对端不可达时制造噪声，与本轮判据③「零假阳性」直接冲突）。
+#   ★★★ 默认路径 = **源树解析后路径的父目录** + `/.sgmn-shared/build-log.tsv`，
+#     **不是** `$HOME/.sgmn-shared`。这一条是**实测后改的**（Cycle 314 §7.1）：
+#     trainer 上源树是 symlink `/home/ec2-user/sgmn-loop → /mnt/sgmn/home/ec2-user/sgmn-loop`
+#     ⇒ `/dev/nvme1n1`，而 `$HOME=/home/ec2-user` 在 `/`（`/dev/nvme0n1p1`）——**两个不同设备**。
+#     台账放 `$HOME` 的后果：实例重建（`/` 换新）时台账连同历史一起消失，
+#     而那时恰恰是「新树用旧内容打包」最需要它的时刻 ⇒ 必须与树**同卷**。
+#     ★ 若源树解析不出来（极少）⇒ 退回 `$HOME`，并把来源标成 `default-home` 供审计。
+#   ★ 逃生口两个，语义**不同**，都必须留痕：
+#     `SGMN_BUILD_LOG=off`（或 `none`）⇒ **完全关闭**跨树比对（回到 P135-53 之前的单树语义）；
+#     `SGMN_REPRO_STRICT=0`          ⇒ **不关闭**，检测继续，冲突降级为豁免并打 `[WAIVED vs …]`。
+#     合成一个是错的：审计上「关掉检测」与「检测到了但放行」是两件不同的事。
+# ★★★ P135-55 §3.3 · **两种失败分开处理**（本轮最重要的设计判断）：
+#     用户**显式**把台账指到源树内 ⇒ 配置错误 ⇒ `exit 16` 打死（P135-53 原行为，保留）；
+#     **计算出的默认值**落在源树内、或 `$HOME` 未设 ⇒ **环境的意外**，不是用户的错 ⇒
+#     **停用 + 一行显式降级**，**不得** `exit 16`（否则一台非常规机器就永远打不了包）。
+#     一个由我算出来的默认值，不该有权把别人的构建打死。
 # ══════════════════════════════════════════════════════════════════════════════
 _SHARED_BL=${SGMN_BUILD_LOG:-}
 _shared_w=0
+_shared_off=0
+_shared_src=explicit
 _tag_out=
+case "$_SHARED_BL" in
+  off|OFF|none|NONE) _SHARED_BL=; _shared_off=1 ;;   # ★ 保留字（不认数字：避免与相对路径歧义）
+esac
+if [ -z "$_SHARED_BL" ] && [ "$_shared_off" = "0" ]; then
+  # ★★ 优先：与源树**同卷**（`dirname(解析后的 ROOT)`）——理由见上方注释与 §3.1。
+  _root_dflt=$(readlink -f "$ROOT" 2>/dev/null)
+  if [ -n "${_root_dflt:-}" ]; then
+    _SHARED_BL="${SGMN_SHARED_ROOT:-$(dirname "$_root_dflt")/.sgmn-shared}/build-log.tsv"
+    _shared_src=default-samevol
+  elif [ -n "${HOME:-}" ]; then
+    _SHARED_BL="${SGMN_SHARED_ROOT:-$HOME/.sgmn-shared}/build-log.tsv"
+    _shared_src=default-home
+  else
+    _shared_src=nohome
+  fi
+fi
 if [ -n "$_SHARED_BL" ]; then
   _ROOT_TAG=${ROOT%/}
   _bl_abs=$(readlink -f "$_SHARED_BL" 2>/dev/null || printf '%s' "$_SHARED_BL")
@@ -125,16 +165,33 @@ if [ -n "$_SHARED_BL" ]; then
   case "$_bl_abs" in
     "$_root_abs"/.ops/state/*|"$_root_abs"/.ops/archive/*) : ;;   # 放行（指纹已排除）
     "$_root_abs"/*)
-      say "★★★ 共享台账位于源树内且不在 .ops/state|.ops/archive 下：$_SHARED_BL"
-      say "    ⇒ 它会被算进下一次 _SRC_DIGEST（自指：闸门的状态改变闸门要测的内容）"
-      say "    ⇒ 拒写。请把 SGMN_BUILD_LOG 指到源树之外，或指到 .ops/state/ 下。"
-      say "    ★ 本次未做任何破坏性操作（fail-fast 在 rm -rf 暂存区之前）"
-      say "    ★ 故**保留**既有交付包：置 _ABORT_KEEP_ARTIFACTS=1，EXIT trap 不搬走它"
-      _ABORT_KEEP_ARTIFACTS=1
-      exit 16 ;;
+      if [ "$_shared_src" = "explicit" ]; then
+        say "★★★ 共享台账位于源树内且不在 .ops/state|.ops/archive 下：$_SHARED_BL"
+        say "    ⇒ 它会被算进下一次 _SRC_DIGEST（自指：闸门的状态改变闸门要测的内容）"
+        say "    ⇒ 拒写。请把 SGMN_BUILD_LOG 指到源树之外，或指到 .ops/state/ 下。"
+        say "    ★ 本次未做任何破坏性操作（fail-fast 在 rm -rf 暂存区之前）"
+        say "    ★ 故**保留**既有交付包：置 _ABORT_KEEP_ARTIFACTS=1，EXIT trap 不搬走它"
+        _ABORT_KEEP_ARTIFACTS=1
+        exit 16
+      else
+        say "★★ 默认共享台账落在源树内：$_SHARED_BL ⇒ **停用**跨树比对（降级，非静默）"
+        say "    ★ 不 exit：这是**算出来的默认值**不可用，不是配置错误；不该因此打死构建"
+        say "    ★ 若确要启用，显式设 SGMN_SHARED_ROOT 到源树之外"
+        _SHARED_BL=
+        _shared_src=default-inside-tree
+      fi ;;
   esac
+fi
+if [ -n "$_SHARED_BL" ]; then
   _tag_out=${_ROOT_TAG:-?}
-  say "跨树比对已启用：SGMN_BUILD_LOG=$_SHARED_BL（严格模式=${SGMN_REPRO_STRICT:-1}，0=豁免）"
+  say "跨树比对已启用：SGMN_BUILD_LOG=$_SHARED_BL（来源=$_shared_src，严格模式=${SGMN_REPRO_STRICT:-1}，0=豁免）"
+fi
+# ★ 逃生口与降级**都必须留痕**（判据 C3）：静默关闭等于把闸门悄悄拆掉。
+if [ "$_shared_off" = "1" ]; then
+  say "★★ 跨树比对已关闭（SGMN_BUILD_LOG=off，显式）⇒ 本树语义（P135-53 之前的行为）"
+fi
+if [ "$_shared_src" = "nohome" ]; then
+  say "★★ 跨树比对停用：HOME 未设 ⇒ 无法确定默认台账路径（降级，非静默）"
 fi
 
 say "===== 完整包重建（自足版 · 暂存区 $PKG）====="
