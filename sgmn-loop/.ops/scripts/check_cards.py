@@ -239,6 +239,107 @@ def k12(ctx):
     return R(FAIL, f"{len(bad)} 处：{', '.join(bad[:4])}", interp)
 
 
+# ★★ P135-68（Cycle 327）：`k14` 的两条**文本**谓词换成 AST 判据。
+#   原实现 `re.search(r"splitlines\(\)") and re.search(r"if ... \bin\s+(ln|l|line)\b") and ".py" in s`
+#   **自己就是它禁止的那种实现**，且两个方向都失效（实测 134 个 dir，4 个非 N/A 判决里 2 个错）：
+#     · 假满足：`dir42` 扫的是**卡片 `.md`**（`card.splitlines()`），却因常量里含 `R1_task42.py` 而判 PASS；
+#     · 假红  ：`dir52` 扫的是**子进程输出**（`out.splitlines()`），却因 `PROC_PAT="R1_task52.py"` 而判 FAIL。
+#   根因：`".py" in s` 只问「全文有没有 `.py` 三字符」，**根本没在问「读到的是不是源码」**。
+#   ⇒ 判据对象改为 AST：①`import ast` 必须是**真的** import（字符串里的不算）；
+#     ②「扫源码」必须同时有**源码读取**（`open(__file__)` / `...read_text()` 指向 `__file__` 或 `.py`/`.sh` 常量）
+#       与**按行扫描**（`for x in <该来源>.splitlines()` 的 body 里有 `... in x`）。
+_K14_SRC_SUFFIX = (".py", ".sh")
+
+
+def _k14_imports_ast(tree):
+    """AST 里是否真的 `import ast`（字符串/注释里的不算）。"""
+    for _n in ast.walk(tree):
+        if isinstance(_n, ast.Import):
+            for _a in _n.names:
+                if _a.name == "ast" or _a.name.startswith("ast."):
+                    return True
+        elif isinstance(_n, ast.ImportFrom):
+            _m = _n.module or ""
+            if _m == "ast" or _m.startswith("ast."):
+                return True
+    return False
+
+
+def _k14_names_source(node):
+    """路径表达式是否指向**源码**：含 `__file__`，或以 `.py`/`.sh` 结尾的常量。"""
+    for _s in ast.walk(node):
+        if isinstance(_s, ast.Name) and _s.id == "__file__":
+            return True
+        if isinstance(_s, ast.Constant) and isinstance(_s.value, str):
+            if _s.value.strip().endswith(_K14_SRC_SUFFIX):
+                return True
+    return False
+
+
+def _k14_scans_source(tree):
+    """是否**真的**在读源码并逐行扫（AST 判据；扫卡片 `.md` / 扫子进程输出都不算）。"""
+    src_vars = set()
+    for _n in ast.walk(tree):
+        if not isinstance(_n, ast.Assign):
+            continue
+        _is_read = _srcish = False
+        for _s in ast.walk(_n.value):
+            if isinstance(_s, ast.Call) and isinstance(_s.func, ast.Attribute) \
+                    and _s.func.attr in ("read_text", "read"):
+                _is_read = True
+                if _s.func.attr == "read_text" and _k14_names_source(_s.func.value):
+                    _srcish = True
+                if _s.func.attr == "read" and _k14_names_source(_s.func.value):
+                    _srcish = True
+                if _s.args and _k14_names_source(_s.args[0]):
+                    _srcish = True
+            if isinstance(_s, ast.Call) and isinstance(_s.func, ast.Name) \
+                    and _s.func.id == "open" and _s.args and _k14_names_source(_s.args[0]):
+                _srcish = True
+        if _is_read and _srcish:
+            for _t in _n.targets:
+                if isinstance(_t, ast.Name):
+                    src_vars.add(_t.id)
+    if not src_vars:
+        return False
+    # ★★ 两种「按行扫描」的形态都算：
+    #   ① 语句级 `for ln in src.splitlines(): ... if X in ln`
+    #   ② **推导式** `[ln for ln in src.splitlines() if X in ln]` —— `ast.comprehension` 不是 `ast.For`。
+    #   ★ 这是 `P135-68` 的 `F3` 抓到的真实回归：`dir124`/`dir129` **两处都在推导式里**，
+    #     只判 `ast.For` 会把它们从 FAIL 降成 N/A ⇒ 真红被修绿（比原缺陷更糟）。
+    #   ★ 另：`dir124` 用的是 `"banned =" not in ln` ⇒ 算子是 `ast.NotIn`，不是 `ast.In`，两者都要收。
+    def _line_cmp(node, tgt_names):
+        for _b in ast.walk(node):
+            if isinstance(_b, ast.Compare) and any(
+                    isinstance(_o, (ast.In, ast.NotIn)) for _o in _b.ops):
+                for _sd in [_b.left] + list(_b.comparators):
+                    if isinstance(_sd, ast.Name) and _sd.id in tgt_names:
+                        return True
+        return False
+
+    def _iter_is_src_scan(iter_node):
+        return (isinstance(iter_node, ast.Call) and isinstance(iter_node.func, ast.Attribute)
+                and iter_node.func.attr == "splitlines"
+                and bool({_s.id for _s in ast.walk(iter_node.func.value)
+                          if isinstance(_s, ast.Name)} & src_vars))
+
+    for _n in ast.walk(tree):
+        if isinstance(_n, ast.For):
+            if not _iter_is_src_scan(_n.iter):
+                continue
+            _tgt = {_s.id for _s in ast.walk(_n.target) if isinstance(_s, ast.Name)}
+            if _line_cmp(_n, _tgt):
+                return True
+        elif isinstance(_n, (ast.ListComp, ast.SetComp, ast.GeneratorExp, ast.DictComp)):
+            for _g in _n.generators:
+                if not _iter_is_src_scan(_g.iter):
+                    continue
+                _tgt = {_s.id for _s in ast.walk(_g.target) if isinstance(_s, ast.Name)}
+                if _line_cmp(_n, _tgt):
+                    return True
+    return False
+
+
 def k14(ctx):
     """K14 源码级守卫必须用 AST，不得用文本行扫描。"""
     interp = ("[窄化] 仅对**真的在扫 .py 源码行**的脚本生效（`splitlines()` + 行内子串判定）；"
@@ -246,12 +347,14 @@ def k14(ctx):
     bad, scanned = [], []
     for p in ctx.py:
         s = p.read_text(encoding="utf-8", errors="replace")
-        does_scan = re.search(r"splitlines\(\)", s) and re.search(
-            r"if\s*\(?[^\n]{0,40}\bin\s+(ln|l|line)\b", s) and ".py" in s
-        if not does_scan:
+        try:
+            tree = ast.parse(s)
+        except SyntaxError:
+            continue
+        if not _k14_scans_source(tree):
             continue
         scanned.append(p.name)
-        if not re.search(r"^\s*import\s+ast\b|^\s*from\s+ast\s+import", s, re.M):
+        if not _k14_imports_ast(tree):
             bad.append(p.name)
     if not scanned:
         return R(NA, "无脚本对 .py 源码做文本行扫描", interp,
@@ -1441,9 +1544,21 @@ def selftest():
     # ★★★ 面②③：13 条纪律 × 103 张卡的**全部判决**受钉。
     #   注入实测出两个真洞（改造前 158/0 全绿）：`k04` FAIL→PASS ⇒ --all 11 张卡翻绿；
     #   `Ctx.sections` 认一级标题 ⇒ 384→387。两者**只能**经 `--all` 计数观测。
+    # ★★★ `P135-68`（Cycle 327）**重钉**，旧值逐字留档（不追认）：
+    #   旧：((384, 271, 684), (11, 0, 41, 25, 50, 3, 0, 0, 2, 0, 42, 12, 85))
+    #   新：((383, 270, 686), (11, 0, 41, 25, 50, 2, 0, 0, 2, 0, 42, 12, 85))
+    #   位移**完全**由 `k14` 的两处**已预测、逐 dir 核过**的翻转解释，别处一位未动：
+    #     · `dir42` k14 PASS→N/A ⇒ PASS −1、N/A +1（它扫的是**卡片 `.md`**，不是源码 ⇒ 假满足）
+    #     · `dir52` k14 FAIL→N/A ⇒ FAIL −1、N/A +1（它扫的是**子进程输出** ⇒ 假红）
+    #     · k14 的 FAIL 元组 3→2，其余 12 个 k **逐位不变** ⇒ 修的是**这一个谓词**，没碰别的。
+    #   ★ 为什么这次**可以**改冻结值（与 `P135-71` ⑫e「改实现不改数」正相反）：
+    #     ⑫e 那个数描述的是「当前树的 `find` 站点」，**不该**因我加一句话而变 ⇒ 改实现；
+    #     而本元组记录的是**谓词的判决观测**，而那两处观测**本来就是错的** ⇒ 修好谓词必然改观测，
+    #     留着旧数等于「为了保住记录而保留缺陷」。
+    #   ★ 但**位移必须被完全解释**：多翻一位或少翻一位都不许（本卡 `T5` 的「恰好」）。
     _t24("-REC-31 ★★★`--all` 判决**接线**：(PASS,FAIL,N/A) + 各 k 的 FAIL 元组 —— k04/Ctx.sections",
          _all_wiring(),
-         ((384, 271, 684), (11, 0, 41, 25, 50, 3, 0, 0, 2, 0, 42, 12, 85)))
+         ((383, 270, 686), (11, 0, 41, 25, 50, 2, 0, 0, 2, 0, 42, 12, 85)))
 
     ok += ok24
     bad += bad24
