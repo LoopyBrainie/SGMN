@@ -1279,8 +1279,284 @@ check(not _d67_kk_bad,
       f" · 已核对 **{len(_d67_detail)}** 个裸站点"
       f"——★ 两条路径独立（不动点 vs 直接递归文本）：诊断**不许**成为第二份意见")
 
+# ══════════════════════════════════════════════════════════════════════════════
+# ⑬ 破坏性操作的目标路径（`P135-73`）
+# ══════════════════════════════════════════════════════════════════════════════
+# ★★★ 为何要**另开一节**而不是扩充 `⑫`：`⑫a` 的射程被「`find` 起点」这个**形状**
+#   界定 —— 它回答「**遍历**的起点是否已解析」。而删除/移动共享**同一个前提**
+#   （先用路径，先保证它是你以为的那个对象），却没有任何检查。
+# ★★★ 但**前提共享不等于危险共享** —— 这是写本卡前逐条核过、并**推翻了自己第一版设计**
+#   的一件事（第一版做了「污点传递闭包」，会把真实形态 `dst="$R/out"` 判红，**那是假的**）：
+#     · `find "$V"`：`find` **不跟随**起点符号链接 ⇒ 未展开的起点**静默 0 件** ⇒ 假红/假绿都危险。
+#     · `rm -rf "$V"`：最终分量是链接时，删掉的是**链接本身**（少删，不误删）；
+#       中间分量的链接**内核会跟随** ⇒ `rm -rf "$R/out"` 与 `rm -rf "<真路径>/out"` **同一结果**。
+#   ⇒ 结论：未展开的解析对删除**只在一种位置**上危险 —— **整个操作数就是那个变量**
+#     （最终分量）。派生形态（`$R/out`）**不是**本守卫的事，**故意不报**（见 ⑬d 阳性对照）。
+#     把「共享前提」误读成「共享危险」会造出一条**天天假红**的守卫 —— 那种守卫活不过两周。
+_D13_SEQ = ("rm", "mv")                        # 源不再存在 ⇒ 失败即**数据丢失**
+_D13_QB = ("rm", "mv", "cp", "rsync")          # 引号面更宽：被打散会**写到**意外路径
+# ★ 为何 `cp` 不进 ⑬a 的射程：全树 53 个破坏性站点里有 **30+** 是 `cp -f "$ROOT/…" "$PKG/…"`
+#   （打包本身）。把它们纳入「解析检查」= 每次加一条拷贝就红一次 ⇒ 守卫会被**关掉**而不是维护。
+#   `cp` 不使源消失，`-f` 覆盖的是**已知的**目标文件 ⇒ 它属于「引号」这一面，不属于「删除」这一面。
+_D13_SPLIT = re.compile(r";|&&|\|\|")
+_D13_KW = re.compile(r"(?:^|[;&|(']|\btrap\s)\s*(rm|mv|cp|rsync)\b(.*)$")
+
+
+def _d13_lines(raw):
+    """剔注释；若本行是 `trap '…'`，**只**返回引号内的动作体（那才是被执行的代码）。
+
+    ★ 为何要单独处理 `trap`：`trap 'rm -rf "${TD:-}"' EXIT` 里的 `rm` 会被执行，
+      但它前面是 `trap '` ⇒ 按普通命令位找会**漏掉这个站点**（普查盲区）。
+    ★ 为何只取动作体、不连整行一起扫：整行里 `'` 让引号状态错位，
+      `"${TD:-}"` 会被误判成「未加引号」⇒ **假红**。取动作体后引号状态是干净的。
+    """
+    s = _d67_strip_comment(raw)
+    if re.search(r"\btrap\b", s):
+        q = re.findall(r"'([^']*)'", s)
+        if q:
+            return q
+    return [s]
+
+
+def _d13_destr(raw):
+    """本行**命令位**上的破坏性命令 [(命令名, 参数串)]。
+
+    ★ 为何要「命令位」而不是「出现过 `rm`」：`say "…在 rm -rf 暂存区之前"` 是一句**散文**
+      （`rebuild_full.sh:172` 真实存在），把它当站点会让普查虚高。
+      `P135-67` 的「21 vs 23」正是这类错的旧案。
+    """
+    out = []
+    for s in _d13_lines(raw):
+        for seg in _D13_SPLIT.split(s):
+            m = _D13_KW.search(seg)
+            if m:
+                out.append((m.group(1), m.group(2)))
+    return out
+
+
+def _d13_unquoted(text):
+    """在**双引号外**出现的变量名（`$V` 未被 `"…"` 包住 ⇒ 会多词展开）。
+
+    ★★ 为何这对破坏性命令比对普通命令严重一个量级：`rm -rf $V` 里若 `V` 含空格，
+      得到的是**多个操作数** ⇒ **多删**。方向与安全相反：不是「少做」而是「多做」。
+    """
+    out, i, in_d, in_s = [], 0, False, False
+    while i < len(text):
+        c = text[i]
+        if c == "\\":
+            i += 2
+            continue
+        if c == "'" and not in_d:
+            in_s = not in_s
+            i += 1
+            continue
+        if c == '"' and not in_s:
+            in_d = not in_d
+            i += 1
+            continue
+        if c == "$" and not in_d:
+            m = _D67_ANYVAR.match(text, i)
+            if m:
+                out.append(m.group(1))
+        i += 1
+    return out
+
+
+def _d13_resolvers(text):
+    """{变量: [(行号, 形态, 是否**真的**展开符号链接)]} —— 本文件的解析赋值。"""
+    out = {}
+    for i, raw in enumerate(text.splitlines(), 1):
+        s = _d67_strip_comment(raw)
+        m = _D67_ASSIGN.search(s)
+        if not m:
+            continue
+        var = m.group(1)
+        rhs = _d67_unquote(m.group(2).strip())
+        mm = re.match(r"^\$\(\s*(readlink|realpath|pwd)\b([^)]*)", rhs)
+        if not mm:
+            continue
+        cmd, args = mm.group(1), mm.group(2)
+        if cmd in ("readlink", "realpath"):
+            ok = _d67_direct(rhs)                 # 复用 ⑫ 的**命令形态**判定，不另写正则
+        else:
+            ok = bool(re.search(r"(?:^|\s)-[A-Za-z]*P", args))    # 只有 `pwd -P` 解析物理路径
+        out.setdefault(var, []).append((i, (cmd + args).strip(), ok))
+    return out
+
+
+# ★ 操作数**整段**就是一个变量引用（含 `"$V"` / `"${V}"` / `"${V:-…}"`）。
+#   ★★ 为何必须「整段」，不能「出现过」：`"$R/out"` 里 `$R` 未展开**无害**（内核跟随中间
+#     分量）—— 把它算进来就是**假红**，而假红守卫会被关掉（见本节的「前提共享≠危险共享」）。
+_D13_WHOLE = re.compile(r"\$\{?([A-Za-z_][A-Za-z_0-9]*)(?::-[^}]*)?\}?")
+
+
+def _d13_whole_operands(args):
+    """参数串里**整段等于一个变量引用**的操作数变量名。"""
+    out = []
+    for tok in args.split():
+        if tok.startswith("-"):
+            continue
+        t = tok.strip("\"'")
+        m = _D13_WHOLE.fullmatch(t)
+        if m:
+            out.append(m.group(1))
+    return out
+
+
+def _d13_scan_text(text):
+    """**唯一**的破坏性站点判定器。真实树与自测共用 ⇒ 自测测的就是真跑的那段代码。
+
+    返回 `(sites, viol_a, viol_b)`：
+      sites  = [(行, 命令, 参数串)]   —— 普查口径 = 行 × 命令名 去重
+      viol_a = 操作数**整段**是一个由**不展开**的解析赋值的变量（`rm -rf "$V"`）
+      viol_b = 参数串里出现**未加引号**的变量
+    """
+    resolvers = _d13_resolvers(text)
+    bad_res = {v for v, lst in resolvers.items() if any(not ok for (_l, _f, ok) in lst)}
+    sites, viol_a, viol_b, seen = [], [], [], set()
+    for i, raw in enumerate(text.splitlines(), 1):
+        for cm, args in _d13_destr(raw):
+            if (i, cm) not in seen:
+                seen.add((i, cm))
+                sites.append((i, cm, args))
+            seq = cm in _D13_SEQ or (cm == "rsync" and re.search(r"--delete\b", args))
+            if seq:
+                hit = [v for v in _d13_whole_operands(args) if v in bad_res]
+                if hit:
+                    viol_a.append((i, cm, hit, [resolvers[v] for v in hit]))
+            uq = _d13_unquoted(args)
+            if uq:
+                viol_b.append((i, cm, uq))
+    return sites, viol_a, viol_b
+
+
+# ★ 未加引号处的**书面豁免**（每项必须给理由；陈旧 ⇒ ⑬b 红，同 `⑫d` 的纪律）。
+#   ★★ 为何按 (文件, 行) 而不是按变量名：行号会漂 ⇒ 漂了就红 ⇒ 逼人重看那一处。
+#     按变量名豁免的话，「同一个变量在**别的**地方也漏了引号」会被静默放过。
+_D13_UQ_WL = {
+    ("_p135_44_test.sh", 12): "测试夹具：`cp -f $T $BK/…` 的引用全取自同文件 :8 的**字面量**"
+                              "（`T=evidence/table.md` / `BK=/mnt/sgmn/p135_44_backup`）⇒ "
+                              "构造上不含空格；夹具刻意保持单行以与 `P135-44` 卡片原文逐字对照"
+                              "（加引号会让该对照失效）",
+    ("_p135_44_test.sh", 35): "同上（`:8` 同一组字面量）。★ 其中 `rm -rf $PROBE` 是**删除**，"
+                              "`PROBE=revolve/DIR-999` 无空格 ⇒ 今日无害；但若将来把 `PROBE` "
+                              "参数化，**必须**同时加引号 —— 届时行号会漂 ⇒ ⑬b 红会把人叫回来",
+}
+
+# ★ ★ 冻结实测值。`resolve_assign` 与 `callsite` **必须分开报**（差 3）：
+#   `find "$(readlink -f "$1")"` / 一个 `die` 消息 / 一个 `say` 消息里的 `readlink`
+#   **不落在赋值里**（内联）⇒ 只报一个数会让人以为「13 个变量被解析」。
+_D13_CENSUS = {"resolve_assign": 10, "callsite": 13, "res_nonexpand": 0,
+               "destr_seq": 24, "destr_all": 53,
+               "by_file": {"blind_copy.sh": 5, "rebuild_full.sh": 3,
+                           "reconcile_workspace.sh": 1, "restore_out.sh": 1}}
+
+_d13_callsite = 0
+for _f0 in sorted(_D67_DIR.glob("*.sh")):
+    try:
+        _t0 = _f0.read_text(encoding="utf-8", errors="replace")
+    except OSError:
+        continue
+    for _raw0 in _t0.splitlines():
+        _s0 = _d67_strip_comment(_raw0)
+        _d13_callsite += len(re.findall(r"\b(?:readlink|realpath)\b", _s0))
+        _d13_callsite += len(re.findall(r"\bpwd\s+-[A-Za-z]*P", _s0))
+
+_d13_sites_all, _d13_va_all, _d13_vb_all = [], [], []
+_d13_res_all, _d13_nonexp = {}, 0
+for _f in sorted(_D67_DIR.glob("*.sh")):
+    try:
+        _t = _f.read_text(encoding="utf-8", errors="replace")
+    except OSError:
+        continue
+    _rr = _d13_resolvers(_t)
+    if _rr:
+        _d13_res_all[_f.name] = sum(len(v) for v in _rr.values())
+    _d13_nonexp += sum(1 for v in _rr.values() for x in v if not x[2])
+    _s, _va, _vb = _d13_scan_text(_t)
+    _d13_sites_all += [(_f.name,) + x for x in _s]
+    _d13_va_all += [(_f.name,) + x for x in _va]
+    _d13_vb_all += [(_f.name,) + x for x in _vb]
+
+section("⑬", "破坏性操作的目标路径（P135-73）")
+
+# ⑬a 删除/移动的操作数若**整段**是一个「不展开」解析出来的变量 ⇒ 危险
+check(not _d13_va_all,
+      f"⑬a 删除/移动的操作数**整段**是一个由**不展开**的解析赋值的变量："
+      f"{_d13_va_all or '违规 无'}"
+      f"——★ 射程 = {_D13_SEQ} + `rsync --delete` 的目标（**不含** `cp`：它不使源消失，"
+      f"且 53 个站点里 30+ 是打包时的常规拷贝，纳入会让守卫被关掉而不是维护）"
+      f"· 「不展开」由**命令形态**判定（`realpath -s`/`--strip`/`--no-symlinks`/`readlink` 无 "
+      f"`-f`/`pwd` 无 `-P`），复用 `⑫` 的 `_d67_direct` 而**不**另写正则"
+      f"· ★★ 派生形态（`rm -rf \"$R/out\"`）**故意不报**：中间分量的链接内核会跟随，"
+      f"与展开后**同一结果** —— 见 `P135-73` §4「前提共享 ≠ 危险共享」")
+
+# ⑬b 未加引号处必须逐处有理由（白名单非陈旧、非缺失）
+_d13_vb_keys = {(f, ln) for f, ln, _c, _u in _d13_vb_all}
+_d13_wl_missing = sorted(_d13_vb_keys - set(_D13_UQ_WL))
+_d13_wl_stale = sorted(set(_D13_UQ_WL) - _d13_vb_keys)
+check(not _d13_wl_missing and not _d13_wl_stale,
+      f"⑬b 破坏性命令里**未加引号**的变量须逐处有书面理由：无理由 {_d13_wl_missing or '无'}"
+      f" · 陈旧豁免 {_d13_wl_stale or '无'}"
+      f" · 实得未加引号站点 **{len(_d13_vb_keys)}** 处 / 豁免 **{len(_D13_UQ_WL)}** 处"
+      f"——★ 为何 `rm -rf $V` 比普通命令严重一个量级：含空格时得到**多个操作数** ⇒ **多删**，"
+      f"方向与安全相反；陈旧即红 ⇒ 行号漂了就必须重看那一处")
+
+# ⑬c 普查冻结（树变了就红 —— 那是**预期**，须重新普查并升 revision）
+_d13_census = {"resolve_assign": sum(_d13_res_all.values()),
+               "callsite": _d13_callsite,
+               "res_nonexpand": _d13_nonexp,
+               "destr_seq": sum(1 for _f, _l, _c, _a in _d13_sites_all
+                                if _c in _D13_SEQ or (_c == "rsync" and re.search(r"--delete\b", _a))),
+               "destr_all": len(_d13_sites_all),
+               "by_file": _d13_res_all}
+check(_d13_census == _D13_CENSUS,
+      f"⑬c 解析调用点与破坏性站点须与**冻结实测值**逐数相同：实得 {_d13_census}"
+      f" / 冻结 {_D13_CENSUS}"
+      f"——★ `resolve_assign`=落在**赋值**里的解析点（逐文件见 `by_file`）· `callsite`=**全部**"
+      f"出现点（含内联 3 处，故比前者大 3 —— 两个数分开报才不会让人以为"
+      f"「13 个变量被解析」）· `res_nonexpand`=其中**不**展开链接者（⑬a 的种子数）· "
+      f"`destr_seq`=`rm`/`mv`/`rsync --delete` 站点数 · `destr_all`=含 `cp` 的全部站点数"
+      f"（口径=行 × 命令名）。树一变本项**会红**，须按实况重新普查并升 revision")
+
+# ★★★ ⑬d：**两侧**自测 —— 用**字面量片段**，不读文件系统 ⇒ 不随语料漂移，
+#   但**会因实现退化而红**（与 `⑫g`/`⑫h`/`⑫j` 同一族）。
+#   ★ 为何必须两侧：只测「该红的红」挡不住 `realpath -s` 被重新放行（**假绿**）；
+#     只测「该绿的绿」挡不住守卫把一切 `rm` 都判红（**假红** = 守卫会被关掉）。
+#   ★★ 为何必须有「派生形态不报」这个**阳性**用例：它正是本卡**推翻自己第一版设计**的地方
+#     —— 第一版做污点传递闭包，会把 `rm -rf "$R/out"` 判红，而那是**无害**的
+#     （中间分量的链接内核会跟随）。这条用例是那次的**墓志铭**：谁把闭包加回来，它立刻红。
+_D13_SELFTEST = {
+    "非展开+整操作数":     ('V=$(realpath -s "$RAW")\nrm -rf "$V"\n', "a", 1),
+    "★阳性展开+整操作数":  ('V=$(readlink -f "$RAW")\nrm -rf "$V"\n', "a", 0),
+    "★阳性派生复合操作数": ('R=$(realpath -s "$RAW")\nrm -rf "$R/out"\n', "a", 0),
+    "★阳性派生间接":       ('R=$(realpath -s "$RAW")\nD="$R/out"\nrm -rf "$D"\n', "a", 0),
+    "★阳性find归⑫不归⑬": ('V=$(realpath -s "$RAW")\nfind "$V" -type f\n', "a", 0),
+    "mv 也在射程内":       ('V=$(realpath --strip "$RAW")\nmv "$V" /tmp/\n', "a", 1),
+    "未加引号+删除":       ('V=/x\nrm -rf $V\n', "b", 1),
+    "★阳性已加引号":       ('V=/x\nrm -rf "$V"\n', "b", 0),
+    "trap 体内站点":       ("trap 'rm -rf $TD' EXIT\n", "b", 1),
+    "★阳性trap已加引号":   ('trap \'rm -rf "$TD"\' EXIT\n', "b", 0),
+    "★阳性散文里的rm":     ('say "fail-fast 在 rm -rf 暂存区之前"\n', "b", 0),
+    "cp 在引号面但不在删除面": ('cp -f $A $B\n', "b", 1),
+}
+_d13_st_bad, _d13_st_pos = [], 0
+for _nm, (_body, _kind, _want) in _D13_SELFTEST.items():
+    _s, _va, _vb = _d13_scan_text(_body)
+    _got = len(_va) if _kind == "a" else len(_vb)
+    if _want == 0:
+        _d13_st_pos += 1
+    if _got != _want:
+        _d13_st_bad.append(f"{_nm}(得{_got}/应{_want})")
+check(not _d13_st_bad,
+      f"⑬d 破坏性目标守卫自测（两侧）：{_d13_st_bad or '全部符合'}"
+      f" · 阳性对照 **{_d13_st_pos}** 例必须**不**报"
+      f"——★ 含 `realpath -s`+`rm`（必须红，否则是**假绿**）· `trap` 体内站点（普查盲区）"
+      f"· 散文里的 `rm`（必须不报，否则普查虚高）· ★ 派生形态 `rm -rf \"$R/out\"`（复合操作数）与 `D=\"$R/out\"; rm -rf \"$D\"`（间接）必须**都****不**报"
+      f"（内核跟随中间分量的链接）——把污点闭包加回来，本例立刻红")
+
 _CHECK_BUDGET = {"①": 2, "②": 1, "③": 1, "④": 7, "⑤": 6,
-                 "⑥": 3, "⑦": 2, "⑧": 11, "⑨": 5, "⑩": 3, "⑫": 11}
+                 "⑥": 3, "⑦": 2, "⑧": 11, "⑨": 5, "⑩": 3, "⑫": 11, "⑬": 4}
 # ★★ 先**快照**：⑪ 自己的断言也会经 check() 计数 ⇒ 若不快照，⑪ 会把自己算进 ⑩ 的桶
 #   并把总数抬高（实测：总数从 41 变 43、⑩ 从 3 变 4）。快照后 ⑪ 只断言**它之前**的实况。
 _ran_snapshot = dict(ran)
@@ -1291,7 +1567,7 @@ _n_site_snapshot = len(_sites)
 
 section("⑪", "自盘存（审计有没有跑全；P135-17）")
 _miss_item = [k for k in _CHECK_BUDGET if k not in _ran_snapshot]
-check(not _miss_item, f"⑪a 十一项必须**全部**执行到：未执行 {_miss_item or '无'}（实际跑了 {sorted(_ran_snapshot)}）")
+check(not _miss_item, f"⑪a 十二项必须**全部**执行到：未执行 {_miss_item or '无'}（实际跑了 {sorted(_ran_snapshot)}）")
 _diff_budget = {k: (_ran_snapshot.get(k, 0), _CHECK_BUDGET[k]) for k in _CHECK_BUDGET
                 if _ran_snapshot.get(k, 0) != _CHECK_BUDGET[k]}
 check(not _diff_budget,
@@ -1309,7 +1585,7 @@ check(_total == _budget_sum,
 # ★★★ ⑪d（P135-18 新增）：**站点数**——同一事实的第二个独立来源。
 #   ⑪c 数调用 ⇒ 随语料漂移；⑪d 数**调用者行号** ⇒ 与循环次数无关。
 #   两者**必须分开报**：⑪c 变动未必是覆盖丢失，⑪d 变动必然是「某个 check 不再执行」。
-_SITE_BUDGET = 46
+_SITE_BUDGET = 50
 _n_site = _n_site_snapshot
 check(_n_site == _SITE_BUDGET,
       f"⑪d 已执行 check 的**站点**数 = {_n_site}（冻结 {_SITE_BUDGET}）"

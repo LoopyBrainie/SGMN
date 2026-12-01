@@ -750,6 +750,14 @@ declare -a _SCRIPT_EXCLUDE=(
   finalize_d25.py make_d25_snippet.py parse_formal.py fill_verdict.py     # 单轮（D-25 / formal）专用，判据已入 VERDICT
   assert_round.sh test_d56_resume.py test_perm_derangement.py            # 轮次内部自测（已被 ⑧/⑩ 与 check_cards --selftest 取代）
   test_signature_consistency.py test_static_lint.py                      # 同上
+  _p135_44_test.sh                                                       # 单轮（P135-44 ⑦正对照）专用：
+                                                                         #   运行期会改写 evidence/table.md 与
+                                                                         #   DIRECTION-REGISTER.md，且备份路径
+                                                                         #   绑定 /mnt/sgmn/p135_44_backup ⇒ 带环境
+                                                                         #   依赖的破坏性脚手架，不入包；文件本身
+                                                                         #   在 git 里留档（提交 2a0a986）。
+                                                                         #   ★ 判据②的常设版已由 ⑦/⑩ 与
+                                                                         #   `check_cards --selftest` 承担
   COMPACTION_DIR17-DIR20.md                                              # 文档：已归 02/03 台账，不属脚本层
 )
 _missing_scripts=""
