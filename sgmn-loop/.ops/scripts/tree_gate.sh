@@ -36,14 +36,17 @@
 #        的 `LEDGER_SCOPE`），并**另立一道严格相等闸门**（`cmp --ledger-strict`，rc=21）：
 #        方向2/3 仍只报告（`P135-33` 不变），但台账域**内容不等即阻断** —— 因为台账的权威
 #        不含糊（本机编辑后 push，trainer 是镜像），两边不同**一定是缺陷**。
-#     **根级**台账 / 文档散件（`DIRECTION-REGISTER.md` · `revisions.md` · `COVERAGE-v24.md` ·
-#        `CARD-CHECKLIST.md` · `SUMMARY.md` · `REPORT.md` 等）仍**未覆盖**。
+#     ★★★ `P135-76`（Cycle 325）：**根级 `*.md` 文档**（`DIRECTION-REGISTER.md` · `COVERAGE-v24.md` ·
+#        `CARD-CHECKLIST.md` · `SUMMARY.md` · `REPORT.md` · `revisions.md` · `LOOP-MECHANISM.md` ·
+#        `LOOP_REPORT_DIR04-DIR17.md` · `LOOP-STATE.md`）已逐件纳入（`ROOT_DOC_SCOPE`），
+#        同样受 ④ 严格闸门约束。`MANIFEST.md` **显式不比**（每次打包重生成）。
+#     ⇒ 仍未覆盖的只剩**根级非文档散件**（`*.log` · `*.json` · `*.py` · `*.zip` 等）。
 #
 # 用法
 #   .ops/scripts/tree_gate.sh              # 重建参照 + ship + 比对（默认）
 #   .ops/scripts/tree_gate.sh --ship-only  # 只重建 + ship（随后由 repack.sh 自带闸门比对）
 #   .ops/scripts/tree_gate.sh --check-only # 不 ship，只比对 trainer 上现有的参照（会报告参照 HEAD）
-# 退出码：0 绿 · 20 有归档缺口 · 21 台账严格相等失败 · 2 无法判定/用法错 · 3 IO/环境错
+# 退出码：0 绿 · 20 有归档缺口 · 21 严格相等失败 · 2 无法判定/用法错 · 3 IO/环境错
 set -uo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -135,21 +138,23 @@ case "$rc" in
   *)  say "✗ 异常退出 rc=$rc" ;;
 esac
 
-# ---- ④ ★★★ 台账严格相等闸门（`P135-75`）
+# ---- ④ ★★★ 严格相等闸门（台账域 + 根级文档域；`P135-75` / `P135-76`）
 # ★ 为什么**独立于** ③：`P135-33` 定「方向2/3 只报告不阻断」（它们是「谁是权威」的判断），
-#   而**台账域的权威不含糊**（本机编辑后 push，trainer 是镜像）⇒ 两边不同**一定是缺陷**。
+#   而**这两个域的权威不含糊**（本机编辑后 push，trainer 是镜像）⇒ 两边不同**一定是缺陷**。
 #   ⇒ 方向2/3 一字未动，另问一句「这两份一样吗」。
 # ★★ 为什么**不早退**：若 ③ 红了就 exit，④ 永远不会跑 ⇒ 两处同时坏时只能看见一处。
 #   故先让两道闸门都报完，最后再一次性退出（优先报 ③ 的 20）。
+# ★★★ 本段**不再手写件名/件数**（`P135-76`）：件清单由 `tree_census.py` 从判定表生成并打印，
+#   这里再写一遍就又是一份射程（`P135-32`/`P135-42` 吃过的亏）。
 LEDGER_CMD="cd $DEST_ROOT && $REMOTE_PY .ops/scripts/tree_census.py cmp \
   --ref $STATE/git-tree-manifest.txt --cur $STATE/tree-manifest.txt --ledger-strict"
 bash "$SCRIPT_DIR/run_on_trainer.sh" "$LEDGER_CMD"
 rc_led=$?
-echo "[tree_gate] ledger rc=$rc_led"
+echo "[tree_gate] strict rc=$rc_led"
 case "$rc_led" in
-  0)  say "✓ 台账绿：evidence/table.md · evidence/ledger.md · decisions/DECISIONS.md 逐字节相等" ;;
-  21) say "✗ 红：**台账严格相等失败**（已逐件点名 MISSING/DIFF/EXTRA）⇒ 台账是本 loop 的唯一可带走产物" ;;
-  *)  say "✗ 台账闸门无法判定（rc=$rc_led）—— 不可判定 ≠ 通过" ;;
+  0)  say "✓ 严格相等绿：台账 + 根级文档逐字节相等（件清单见上行『台账严格相等域』与『根级文档域』）" ;;
+  21) say "✗ 红：**严格相等失败**（已逐件点名 MISSING/DIFF/EXTRA/ABSENT）⇒ 台账是唯一可带走产物、根级六件被 audit 直接读、COVERAGE-v24.md 是终止判据载体 ⇒ 不得带病打包" ;;
+  *)  say "✗ 严格相等闸门无法判定（rc=$rc_led）—— 不可判定 ≠ 通过" ;;
 esac
 
 if [ "$rc" = 0 ] && [ "$rc_led" = 0 ]; then

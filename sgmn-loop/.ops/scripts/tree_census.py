@@ -164,15 +164,75 @@ LEDGER_DIRS = ("evidence", "decisions")
 # `--ledger-strict` 的退出码：任一「比」的件不符即此值。
 RC_LEDGER_STRICT = 21
 
+# ★★★ `P135-76`（Cycle 325）：**根级文档域纳入射程，逐件判定**。
+#
+#   病根：`P135-75` 让 `evidence/`·`decisions/` 进了闸门，但 `tree_gate` 结尾仍打印
+#   「未覆盖：… 根级账簿/文档散件」。而根级那 10 件里：
+#     · `CARD-CHECKLIST.md` / `DIRECTION-REGISTER.md` / `LOOP-MECHANISM.md` /
+#       `LOOP_REPORT_DIR04-DIR17.md` / `LOOP-STATE.md` / `SUMMARY.md` ——
+#       **`audit_consistency.py` 在 trainer 上直接读它们** ⇒ 若 trainer 那份不同，
+#       「audit 全绿」判在**另一份文本**上。这是本卡最硬的理由（具体行号见卡片 §1.6）。
+#     · `COVERAGE-v24.md` —— `loop.md` 的 `## When to stop` 的**操作化载体**：
+#       「§7.1 五条全 已验证 且 §7.2 七行全 已足够」**就判在这份文件里** ⇒
+#       它若分叉，「终止条件是否成立」这个结论本身带一个未言明的前提。
+#     · `revisions.md` / `REPORT.md` —— 权威在归档侧的登记/报告。
+#
+#   ★★ 与 `P135-75` 的台账域**分表**，不合并：台账是「平的台账目录 + 唯一可带走产物」，
+#     其 `EXTRA`/`UNLISTED` 靠 `LEDGER_DIRS` 这个**容器**来算；根级没有这样的容器
+#     （容器就是根，根里几百个非文档件）⇒ 混进同一张表会让那两类判定无处安放。
+#     且理由也不同（一个是「唯一产物」，一个是「别的检查读它 / 它是结论的载体」）。
+#     `P135-59` 记过「顺手扩展射程」的教训。
+#
+#   ★★★ `MANIFEST.md` **显式列出并判 False** —— 比「不提及」强：每次打包都重生成
+#     （`repack.sh:310` / `rebuild_full.sh:343`）⇒ 两边必不同，纳入即**噪音**；
+#     「两次生成应逐字节一致」是 `P135-69` 的独立议题，不在本闸门。
+ROOT_DOC_SCOPE = (
+    ("CARD-CHECKLIST.md", True,
+     "`audit_consistency.py:426` 直接读（⑧ 开卡清单格式）⇒ 不同则⑧的绿判在另一份文本上"),
+    ("COVERAGE-v24.md", True,
+     "`loop.md` 终止判据的操作化载体（§7.1 五条 + §7.2 七行就判在这份文件里）"),
+    ("DIRECTION-REGISTER.md", True,
+     "`audit_consistency.py:248/:274/:402` 读（④c/④d 的 SUCCEEDED/DENOM 登记处）"),
+    ("LOOP-MECHANISM.md", True,
+     "`audit_consistency.py:103` LIVE / `:143` 逐字比对活文档"),
+    ("LOOP_REPORT_DIR04-DIR17.md", True,
+     "`audit_consistency.py:104` FROZEN / `:143` 冻结报告"),
+    ("LOOP-STATE.md", True,
+     "`audit_consistency.py:248` 读"),
+    ("REPORT.md", True,
+     "权威在归档侧的报告（结论载体）"),
+    ("revisions.md", True,
+     "权威在归档侧的修订登记（每版都留档）"),
+    ("SUMMARY.md", True,
+     "`audit_consistency.py:205/:224/:227` 从它读 SUCCEEDED ⇒ 不同则那个数不是归档的数"),
+    ("MANIFEST.md", False,
+     "每次打包重生成（repack.sh:310 / rebuild_full.sh:343）⇒ 两边必不同，纳入即噪音；"
+     "两次生成一致性由 `P135-69` 单独立卡"),
+)
+ROOT_DOC_INDEX = {n: inc for n, inc, _w in ROOT_DOC_SCOPE}
+
+# 严格相等域（`--ledger-strict`）= 台账域 ∪ 根级文档域。★ 仍是**同一道**闸门、同一个 rc。
+def strict_paths():
+    return LEDGER_SCOPE + tuple(n for n, inc, _w in ROOT_DOC_SCOPE if inc)
+
+
+def root_doc_scope_desc() -> str:
+    """根级文档域的**可读描述**，从 `ROOT_DOC_SCOPE` 生成 ⇒ 描述与判定不可能漂。"""
+    inc = [n for n, i, _w in ROOT_DOC_SCOPE if i]
+    exc = [n for n, i, _w in ROOT_DOC_SCOPE if not i]
+    return "根级文档域: %s（不比: %s）" % (" · ".join(inc), " · ".join(exc) or "无")
+
 # 未覆盖区域（必须在每次 cmp 的结尾**打印出来**，避免「绿 = 全都对」的误读）
 # ★ `P135-75`：`evidence/` 与 `decisions/` 已移出本清单（现由 `LEDGER_SCOPE` 逐件比较）。
 #   ★ 但**根级**台账（`DIRECTION-REGISTER.md` / `revisions.md` / `COVERAGE-v24.md` /
 #   `CARD-CHECKLIST.md` / `MANIFEST.md` …）仍在射程外 ⇒ 必须继续如实打印。
+# ★ `P135-76`：根级 **`*.md`** 文档已移出本清单（现由 `ROOT_DOC_SCOPE` 逐件比较）。
+#   ★ 但**非文档**的根级散件（`*.log` · `*.json` · `*.py` · `*.zip` 等）仍在射程外 ⇒ 必须继续如实打印。
 UNCOVERED = (
     ".ops/ 内的 state/ · archive/ · scratch/ · 根级 *.json（逐项理由见 OPS_SUBDOMAIN_SCOPE / "
     "OPS_ROOT_SCOPE）",
-    "根级账簿/文档散件（DIRECTION-REGISTER.md · revisions.md · COVERAGE-v24.md · "
-    "CARD-CHECKLIST.md · SUMMARY.md · REPORT.md 等；根级除 dir[0-9]*_* 之外的散件）",
+    "根级**非文档**散件（*.log · *.json · *.py · *.zip 等；根级除 dir[0-9]*_* 与 "
+    "`ROOT_DOC_SCOPE` 列出的 *.md 之外的散件）",
 )
 
 
@@ -211,7 +271,8 @@ def ops_scope_desc() -> str:
             " + .ops/{%s} + .ops/*{%s}" % (",".join(inc), ",".join(r_inc))
             + "（排除 __pycache__ · .ops/{%s} · .ops/*{%s} · 嵌套 .ops/）"
             % (",".join(exc), ",".join(r_exc))
-            + " + 台账域 {%s}" % ",".join(LEDGER_SCOPE))
+            + " + 台账域 {%s}" % ",".join(LEDGER_SCOPE)
+            + " + 根级文档域 {%s}" % ",".join(n for n, i, _w in ROOT_DOC_SCOPE if i))
 
 
 def dir_prunable(dirrel: str, name: str) -> bool:
@@ -243,6 +304,10 @@ def out_path(rel: str) -> bool:
         return ops_scope(rel)[0]             # ★ `.ops/` 逐子域白名单（`P135-74`）
     if rel in LEDGER_SCOPE:                  # ★ 台账域逐件（`P135-75`）
         return True
+    if rel in ROOT_DOC_INDEX:                # ★ 根级文档域逐件（`P135-76`）
+        #   ★ `MANIFEST.md` 在此**显式**返回 False（不是「没提到」）——
+        #   二者对手后读代码的人意义完全不同：一个是判定，一个是遗漏。
+        return ROOT_DOC_INDEX[rel]
     if first in RECURSIVE_SCOPE:
         return True
     if DIR_SCOPE_GLOB.match(first):
@@ -347,10 +412,17 @@ def cmd_gen(args) -> int:
     rows = {}
     seen_ops_subs = None      # 走树时**实测**到的 `.ops/` 子域（用于反向覆盖断言）
     seen_ledgers = []         # 走树时**实测**到的台账域文件（用于反向覆盖断言，`P135-75`）
+    seen_root_md = []         # 走树时**实测**到的根级 `*.md`（`P135-76`，**只计数不阻断**）
     for rel_dir, dirnames, filenames in os.walk(root):
         rel_dir_rel = os.path.relpath(rel_dir, root).replace(os.sep, "/")
         if rel_dir_rel == ".":
             rel_dir_rel = ""
+        if rel_dir_rel == "":
+            # ★ `P135-76`：根级 `*.md` 全量取样（**在 `out_path` 过滤之前**）。
+            #   ★★ 这里**不阻断**，只计数：trainer 根级是长期工作区，累积了 17 件目录重组前的
+            #     历史交付物（卡片 §1.3），它们**没有 ref 对应物** ⇒ 在那侧阻断就是**假红**。
+            #   ★ 硬失败的反向断言在**创作侧**（`cmd_gitgen`）—— 那里 git 才是权威。
+            seen_root_md = sorted(n for n in filenames if n.endswith(".md"))
         if rel_dir_rel == ".ops":
             # ★ 必须在 `dirnames` 被裁剪**之前**取，否则被排除的子域也会跟着消失
             #   ⇒ 反向断言就永远看不到它们，白名单就退化成「新东西默认隐身」。
@@ -405,6 +477,11 @@ def cmd_gen(args) -> int:
             return 4
 
     # 根级 dir[0-9]*_* 由 os.walk 的第一层 filenames 自然覆盖（rel 无 '/'）⇒ out_path 已判。
+    # ★ `P135-76`：根级 `*.md` 的**域外件数**必须打印出来 —— 让「没看见」变成
+    #   「看见了但知道为什么不管」（`P135-74`/`P135-75` 的同一纪律）。
+    _md_cmp = [x for x in seen_root_md if ROOT_DOC_INDEX.get(x) is True]
+    _md_skip = [x for x in seen_root_md if x in ROOT_DOC_INDEX and not ROOT_DOC_INDEX[x]]
+    _md_out = [x for x in seen_root_md if x not in ROOT_DOC_INDEX]
     n = emit(rows, args.out, [
         "tree_census gen（文件系统清单，被检侧）",
         "root: %s" % root,
@@ -413,6 +490,10 @@ def cmd_gen(args) -> int:
         ".ops/ 实测子域: %s" % (",".join(seen_ops_subs) if seen_ops_subs else "（无 .ops/）"),
         "%s" % ledger_scope_desc(),
         "台账域实测件: %s" % (",".join(sorted(seen_ledgers)) if seen_ledgers else "（无）"),
+        "%s" % root_doc_scope_desc(),
+        "根级 *.md 实测 %d 件（比 %d / 判定表内不比 %s / 域外 %d%s）"
+        % (len(seen_root_md), len(_md_cmp), ",".join(_md_skip) or "无", len(_md_out),
+           "：" + ",".join(_md_out) if _md_out else ""),
         "排序: UTF-8 字节序",
     ])
     if args.out:
@@ -446,7 +527,10 @@ def git_paths(repo: str, subdir: str):
         raise RuntimeError("git ls-tree 失败: %s" % proc.stderr.decode("utf-8", "replace")[:300])
     allrel = [p for p in proc.stdout.decode("utf-8", "surrogateescape").split("\0") if p]
     rels = [r for r in allrel if out_path(r)]
-    return prefix, sorted(set(rels), key=norm_key)
+    # ★ `P135-76`：把**未过滤**的根级 `*.md` 一并交回 —— 反向断言必须看**全部**
+    #   根级文档（包括射程外的），否则「未提及 ⇒ 不比 ⇒ 新件自动隐身」。
+    root_md = sorted(r for r in allrel if "/" not in r and r.endswith(".md"))
+    return prefix, sorted(set(rels), key=norm_key), root_md
 
 
 def cmd_gitgen(args) -> int:
@@ -461,10 +545,24 @@ def cmd_gitgen(args) -> int:
     try:
         head = subprocess.run(["git", "-C", repo, "rev-parse", "HEAD"],
                               capture_output=True, check=True).stdout.decode().strip()
-        prefix, rels = git_paths(repo, args.subdir)
+        prefix, rels, root_md = git_paths(repo, args.subdir)
     except (RuntimeError, subprocess.CalledProcessError) as exc:
         sys.stderr.write("gitgen: %s\n" % exc)
         return 3
+    # ★★★ `P135-76` 反向覆盖断言（**创作侧**）。
+    #   `git` 是「根级应该有哪些文档」的权威：根级每新增一份 `*.md` 并提交，
+    #   就必须在 `ROOT_DOC_SCOPE` 里写明「比 / 不比」与理由。
+    #   ★ 为何**不**放在 `gen`（镜像侧）：trainer 根级是长期工作区，累积了 17 件目录
+    #     重组前的历史交付物（卡片 §1.3），它们**没有 ref 对应物** ⇒ 在那侧必然假红。
+    unknown_doc = [p for p in root_md if p not in ROOT_DOC_INDEX]
+    if unknown_doc:
+        sys.stderr.write(
+            "gitgen: ✗ 根级出现判定表未列的 .md ⇒ 无法判定是否该比 ⇒ 拒绝生成参照（非 0）：\n"
+            "       %s\n"
+            "     修法：在 tree_census.py 的 ROOT_DOC_SCOPE 里逐件写明「比 / 不比」与理由。\n"
+            "     ★ 不得默默当作「不比」—— 那正是 `P135-74`/`P135-75` 的病根（未提及 = 隐形）。\n"
+            % ", ".join(unknown_doc))
+        return 4
     # ★ md5 取 **HEAD 的 blob 内容**，不取工作树 —— 参照物是「已归档的内容」，
     #   这样工作树脏不脏都不影响参照侧（P135-30 用工作树是可行的，但那是靠 `git status` 为空）。
     rows = {}
@@ -494,6 +592,9 @@ def cmd_gitgen(args) -> int:
         "HEAD: %s" % head,
         "entries: %d" % len(rows),
         "射程: %s" % ops_scope_desc(),
+        "%s" % ledger_scope_desc(),
+        "%s" % root_doc_scope_desc(),
+        "根级 *.md 实测 %d 件（均在判定表内）" % len(root_md),
         "md5 来源: git HEAD 的 blob 内容（不读工作树）",
         "排序: UTF-8 字节序",
     ])
@@ -503,10 +604,10 @@ def cmd_gitgen(args) -> int:
 
 
 def _cmp_ledger_strict(ref, cur, args) -> int:
-    """台账域**严格相等**判定（`cmp --ledger-strict`）。
+    """严格相等判定（`cmp --ledger-strict`）—— 台账域 ∪ 根级文档域。
 
     为什么这是**独立闸门**而不是把方向3 做成阻断（`P135-33` 的边界）：
-      方向2/3 是「谁是权威」的判定，打包流程不应擅自处置；而**台账域的权威不含糊**
+      方向2/3 是「谁是权威」的判定，打包流程不应擅自处置；而**这两个域的权威不含糊**
       （本机/git 编辑后 push，trainer 是镜像）⇒ 两边不同**一定是缺陷**。
       故此处**不动**方向2/3 的任何输出与 rc，只另问一句「这两份一样吗」。
 
@@ -515,12 +616,18 @@ def _cmp_ledger_strict(ref, cur, args) -> int:
         EXTRA   = cur 有 / ref 无（trainer 上新写的台账未被归档）
         DIFF    = 都有但 md5 不同（静默分叉）
     这三种的**修法完全不同**，合并会让读者无从下手。
+
+    ★★ `P135-76`：域扩到根级文档，但 `EXTRA`/`UNLISTED` **仍只在 `LEDGER_DIRS` 上算** ——
+       根级没有「台账目录」那样的**容器**（容器就是根，根里几百个非文档件）。
+       把根级也纳入 `EXTRA` 的话，trainer 那 17 件目录重组前的历史交付物
+       会天天报假红（见卡片 §1.3）。
     """
     print("=" * 78)
-    print("tree_census cmp --ledger-strict（台账严格相等）")
+    print("tree_census cmp --ledger-strict（严格相等域：台账 + 根级文档）")
     print("  %s" % ledger_scope_desc())
+    print("  %s" % root_doc_scope_desc())
     bad = []
-    for p in LEDGER_SCOPE:
+    for p in strict_paths():
         if p in ref and p in cur:
             if ref[p] == cur[p]:
                 print("  ✓ %-24s ref=cur=%s" % (p, ref[p][:8]))
@@ -545,13 +652,14 @@ def _cmp_ledger_strict(ref, cur, args) -> int:
         bad.append(("UNLISTED", ", ".join(unlisted)))
     print("=" * 78)
     if bad:
-        print("判决：**红** —— 台账严格相等失败 %d 项（%s）"
+        print("判决：**红** —— 严格相等域失败 %d 项（%s）"
               % (len(bad), ", ".join("%s:%s" % (k, v) for k, v in bad)))
-        print("   台账是本 loop 的**唯一可带走产物** ⇒ 两边不同即缺陷，不得带病打包。")
+        print("   · 台账是本 loop 的**唯一可带走产物**；· 根级文档里，六件**被 audit 直接读**、")
+        print("     `COVERAGE-v24.md` 是**终止判据的载体** ⇒ 两边不同即缺陷，不得带病打包。")
         print("   修法：MISSING ⇒ 先 push；DIFF/EXTRA ⇒ 先定权威再 push，**不要把正本回退成副本**。")
         return RC_LEDGER_STRICT
-    print("判决：**绿** —— 台账 %d 件逐字节相等（方向2/3 语义未变，本闸门不问方向）"
-          % len(LEDGER_SCOPE))
+    print("判决：**绿** —— 严格相等域 %d 件逐字节相等（方向2/3 语义未变，本闸门不问方向）"
+          % len(strict_paths()))
     return 0
 
 
