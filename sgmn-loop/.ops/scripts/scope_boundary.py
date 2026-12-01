@@ -250,6 +250,33 @@ def load_prefixes(pkgdir, zip_path, rels, maxn):
                     _PFX[r] = fh.read(maxn)
 
 
+# ★★★ P135-49（Cycle 309 修 · DEF-149-AB）：本次运行**会产出的**构建产物，按名单无条件收录。
+#   —— 缺陷本体（实测，非推理）：`gen` 在 :352 跑（打包**前**）、`verify` 在 :676 跑（打包**后**），
+#   两侧都调 `compute($ROOT)`，而 `compute` 只枚举**当时磁盘上存在**的根级文件。
+#   于是：上一轮的 `SGMN_LOOP_full.zip` 还在 ⇒ 声明里有它 ⇒ 与重算一致 ⇒ 绿；
+#   **它不在** ⇒ 声明缺 2 件、重算（打包后）有 2 件 ⇒ 门A 恒红 `rc=14`。
+#   ★★ 为什么这不是「偶发」：`P135-45` 决定二百九十六 让**失败**的运行把产物改名存档
+#   （原名不保留）⇒ 构建失败一次之后，树里就没有全包了 ⇒ **此后每一次构建都 rc=14** ——
+#   两个各自正确的改动**咬死**成一个不可恢复的状态（实测：03:12:53 `rc=15` 之后，
+#   03:13:50 / 03:17:18 / 03:19:05 三次全部倒在同一处，直到人工造占位才恢复）。
+#   ★ 修法为什么是「常量名单」而不是「gen 时补造占位」：
+#     ① 产物的**名字**是确定的（本脚本 :614/:619/:626 写死的），不需要从磁盘发现；
+#     ② 造占位会写根级文件 ⇒ 污染 `SRC_DIGEST`（它只排除 `*.zip`，若占位不带 .zip 就会混进指纹 ⇒ 新假红）；
+#     ③ 若占位是 0 字节，会被 `compute` 的「内容已在包内」去重掉（空文件 md5 恒定）⇒ **占位无效**（实测踩过）。
+#   ★ 这不削弱门A：产物**缺没缺**由三条硬断言各管一段（`-f` 存在性、字节数 > 0、`全包 md5 复核`），
+#     门A 管的是「声明集合 == 重算集合」这件事本身，无权、也无须过问产物是否生成成功。
+ALWAYS_ARTIFACTS = ("SGMN_LOOP_full.zip", "LOOP_REPORT_full.zip")
+# ★★ 这两个产物的 `note` 必须**唯一**：无论 gen 时磁盘上有没有它们，写进 `00_SCOPE.md` 的那句话
+#   必须逐字相同。否则会出现一个极隐蔽的「假可复现性破坏」：
+#     zip 存在 ⇒ 走 `classify()` 的默认 artifact 文案；zip 不在（上一次构建失败后被 trap 撤走）
+#     ⇒ 走下面的常量行 ⇒ **两句话不同 ⇒ `00_SCOPE.md` 不同 ⇒ `00_MANIFEST.md` 连带不同 ⇒ 整包不同**。
+#   ★ 这个缺陷是**我修本缺陷时自己引入的**，靠「连续两个包逐件 diff」拓出来的（实测：032443 与 032549
+#     两个 rc=15 存档的 4 个产物包**完全相同**，却只有 `00_SCOPE.md`/`00_MANIFEST.md` 两件不同）。
+#   ⇒ 统一文案的唯一出处就是这里，两条路径都引用它。
+ALWAYS_ARTIFACT_NOTE = ("构建产物（本次运行产出）；按 ALWAYS_ARTIFACTS 名单无条件收录，"
+                        "★ 是否真的生成成功不归门A 管（见该常量的注释）")
+
+
 def compute(root, md5set, sizes, buckets, pkgdir=None, zip_path=None):
     """计算「源树根级中、内容不在包内」的完整集合 + 分类。"""
     # 第一遗：先算出哪些根级文件缺席（只读那个文件本身）
@@ -273,6 +300,21 @@ def compute(root, md5set, sizes, buckets, pkgdir=None, zip_path=None):
     for name, data, size, d in todo:
         cls, note = classify(root, name, data, size, buckets)
         absent.append({"name": name, "cls": cls, "size": size, "md5": d, "note": note})
+    # ★ P135-49：把「本次运行会产出的产物」按名单收录，且**文案统一**（见 ALWAYS_ARTIFACT_NOTE）。
+    #   已在 `absent` 里的不重复加，但**必须把 note 改写为常量文案** ——
+    #   否则「zip 事先在不在」会通过 note 文本泄漏进 `00_SCOPE.md`（自造的非确定性）。
+    _idx = {r["name"]: r for r in absent}
+    for _n in ALWAYS_ARTIFACTS:
+        _row = _idx.get(_n)
+        if _row is not None:
+            _row["note"] = ALWAYS_ARTIFACT_NOTE
+            continue
+        _full = os.path.join(root, _n)
+        _exists = os.path.isfile(_full)
+        absent.append({"name": _n, "cls": ARTIFACT_CLASS,
+                       "size": os.path.getsize(_full) if _exists else 0,
+                       "md5": md5_of(_full) if _exists else "",
+                       "note": ALWAYS_ARTIFACT_NOTE})
     absent.sort(key=lambda r: (r["cls"], r["name"]))
     return absent
 

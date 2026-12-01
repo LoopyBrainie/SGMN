@@ -139,7 +139,7 @@ for _pair in $_BUNDLE_DIRS; do
   # ★ 先算出要打的文件清单；**空清单 ⇒ 中止**（正面堵住「静默空包」）
   _lst=$(find "$ROOT/$_src" -type f \
            ! -path "*__pycache__*" ! -name "*.pyc" \
-           ! -path "*/.ops/*" ! -path "*/_stale_restore_copies/*" 2>/dev/null | sort)
+           ! -path "*/.ops/*" ! -path "*/_stale_restore_copies/*" 2>/dev/null | LC_ALL=C sort)
   _n=$(printf '%s\n' "$_lst" | grep -c . || true)
   if [ "${_n:-0}" -eq 0 ]; then
     say "★★ 产物包枚举到 0 件：$_src ⇒ 中止（不得产出空包）"; exit 18
@@ -148,7 +148,22 @@ for _pair in $_BUNDLE_DIRS; do
   # ★ 用 zip 的 **-@**（从 stdin 读清单）而不是命令行展开：文件数无上限、无 glob 漏配。
   #   ★ 保留 2>/dev/null 只为吞 zip 对 __pycache__ 的告警，**不**再吞「文件不存在」
   #   （清单由 find 现取，不可能点到不存在的名字 —— 这正是原缺陷的根因）。
-  ( cd "$ROOT/$_src" && printf '%s\n' "$_lst" | sed "s|^$ROOT/$_src/||" | zip -q -@ "$ROOT/${_tag}_artifacts.zip" ) \
+  # ★★★ 两个参数各堵一个「包字节随环境变、而 SRC_DIGEST 看不见」的源（P135-48 · 决定二百九十七）：
+#   `-X`      —— 剥 `UT`(0x5455)/`ux`(0x7875) 扩展字段。`UT` 里带 **atime** ⇒ 不加 -X 时，
+#                包的字节取决于成员文件「上次被读/被改的时刻」。实测：`cmp -l` 差异 153 B
+#                = 51 成员 × 3 B，打开看就是 `UT` 里那 4 字节 atime 的低 3 字节在变（mtime 那半完全相同）。
+#                ★ 顶点包 `rebuild_full.sh:619` 本来就有 `-X`，所以只有这 4 个包带病；而顶点包**包含**它们 ⇒ 继承。
+#                ★ 字段级已核实：`-X` 只改 `extra`，成员名字/顺序/CRC/大小/DOS 时间/**权限位**
+#                （在 `external_attr`，不在 extra 里）全部不变；剥掉的 `ux` 是 uid/gid=1000/1000，
+#                全管线**无任何一环**读 uid/gid ⇒ 不丢证据。
+#   `LC_ALL=C` —— 让成员**顺序**不吃 locale。不锁时 `sort` 的 collation 随环境变
+#                （实测：C 与 en_US.UTF-8 对同一批名字给出不同顺序）⇒ 包字节变。
+#                ★ 而 `SRC_DIGEST`（rebuild_full.sh:704）用的是 `LC_ALL=C sort` ⇒ 指纹侧镇了、包侧没镇。
+#   ★ 为什么不需要担心 TZ：**已经锁了** —— 本脚本 `:29` 与 `rebuild_full.sh:93` 都有 `export TZ=UTC`。
+#     实测确认 TZ 确实会改 zip 字节（UTC/Tokyo/New_York 三种 DOS 时间），但那是**裸命令**的行为；
+#     管线早已免疫 ⇒ 此处**不再重复**设 TZ（多写一行只会制造「两个地方要同步改」的债）。
+#   ★ 双重免疫已实测：`-X` + `LC_ALL=C` 下，4 种 (TZ, locale) 组合 md5 全同。
+( cd "$ROOT/$_src" && printf '%s\n' "$_lst" | sed "s|^$ROOT/$_src/||" | zip -q -X -@ "$ROOT/${_tag}_artifacts.zip" ) \
     || { say "★★ 产物包构建失败：${_tag}_artifacts.zip ⇒ 中止"; exit 18; }
   say "${_tag}_artifacts.zip = $(stat -c%s "$ROOT/${_tag}_artifacts.zip") B（$_n 件，自动枚举）"
 done
