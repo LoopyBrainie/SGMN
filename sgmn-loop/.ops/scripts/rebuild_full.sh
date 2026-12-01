@@ -49,9 +49,19 @@ say() { echo "[$(date -u +%H:%M:%S)] $*" | tee -a "$LOG"; }
 #       才跳过；否则「两次打包同 md5」会被自己打乱。
 _BUILD_OK=0
 _STALE_DIR=$ROOT/.ops/archive
+# ★★★ P135-53（Cycle 313）：**精确例外口** —— 本次中止**证明性地没碰任何产物**时，
+#   不得搬走上一轮仍完好的交付包。★ 事由（实测到的、我自己引入的缺陷）：
+#   `:108` 的 `SGMN_BUILD_LOG` 自指拦截是 **fail-fast**，在 `rm -rf "$PKG"` 之前就 `exit 16` ⇒
+#   此时根级 `SGMN_LOOP_full.zip` 仍是**上一轮的有效包**；而本 trap 的假设（`P135-45`）是
+#   「非零退出 ⇒ 本次可能污染了产物」—— 该假设在 fail-fast 路径上**不成立**。
+#   实测后果：`SGMN_BUILD_LOG` 写错就把上一轮的包搬进 `.ops/archive/*.stale-rc16-*`
+#   ⇒ **配置错误销毁交付包**。
+# ★ 纪律：只有**在任何写操作之前**中止的站点才得设此标志，并由它自己承担举证责任。
+_ABORT_KEEP_ARTIFACTS=0
 _p135_45_abort() {
   _rc=$?
   [ "${_BUILD_OK:-0}" = "1" ] && return 0
+  [ "${_ABORT_KEEP_ARTIFACTS:-0}" = "1" ] && { echo "[abort] rc=$_rc 但本次未碰任何产物 ⇒ **保留**既有交付包"; return 0; }
   for _z in "$ROOT/SGMN_LOOP_full.zip" "$ROOT/LOOP_REPORT_full.zip"; do
     [ -f "$_z" ] || continue
     mkdir -p "$_STALE_DIR" 2>/dev/null || true
@@ -91,6 +101,41 @@ _SGMN_ANCHOR=$( { md5sum < "$ROOT/evidence/table.md"; md5sum < "$ROOT/decisions/
 # ★ TZ 必须固定：`zip -X` 去掉 UT 扩展字段后只剩 **DOS 本地时间** ⇒
 #   若不钉住 TZ，同一份内容在不同时区/不同 TZ 下产出不同字节（一个极易漏的第三根因）。
 export TZ=UTC
+
+# ══════════════════════════════════════════════════════════════════════════════
+# ★★★ P135-53（Cycle 313 · 决定三百〇二）· **fail-fast 段**：解析并校验 `SGMN_BUILD_LOG`
+#
+# ★ 为何放在这里（`:93` 之后、`rm -rf "$PKG"`（`:98`）之前）：
+#   若把校验留在台账那一段（`:758` 附近），一次**配置错误**会先把暂存区清空、花 ~64 s
+#   重打包，**然后**才报一个与打包毫无关系的错。参数校验必须在**任何破坏性操作之前**。
+# ★★ 自指防护（`§5-5`）：共享台账若落在**源树内**且不在 `.ops/state`/`.ops/archive` 下，
+#   它就会被 `find . -type f` 扫进下一次 `_SRC_DIGEST` ⇒
+#   **闸门的状态改变了闸门要测的内容**（自指）。必须**硬拦**，不能只写在文档里。
+#   ★ 只放行 `.ops/state/` 与 `.ops/archive/` —— 这两个已被指纹计算**显式排除**。
+# ★★ `SGMN_BUILD_LOG` **未设**时，本段只做一次赋值与两次 `[ -n ]` 判断，
+#   **不改变任何单树行为**（判据①）；后续 `_SHARED_BL` 为空 ⇒ 跨树整块跳过。
+# ══════════════════════════════════════════════════════════════════════════════
+_SHARED_BL=${SGMN_BUILD_LOG:-}
+_shared_w=0
+_tag_out=
+if [ -n "$_SHARED_BL" ]; then
+  _ROOT_TAG=${ROOT%/}
+  _bl_abs=$(readlink -f "$_SHARED_BL" 2>/dev/null || printf '%s' "$_SHARED_BL")
+  _root_abs=$(readlink -f "$ROOT" 2>/dev/null || printf '%s' "$ROOT")
+  case "$_bl_abs" in
+    "$_root_abs"/.ops/state/*|"$_root_abs"/.ops/archive/*) : ;;   # 放行（指纹已排除）
+    "$_root_abs"/*)
+      say "★★★ 共享台账位于源树内且不在 .ops/state|.ops/archive 下：$_SHARED_BL"
+      say "    ⇒ 它会被算进下一次 _SRC_DIGEST（自指：闸门的状态改变闸门要测的内容）"
+      say "    ⇒ 拒写。请把 SGMN_BUILD_LOG 指到源树之外，或指到 .ops/state/ 下。"
+      say "    ★ 本次未做任何破坏性操作（fail-fast 在 rm -rf 暂存区之前）"
+      say "    ★ 故**保留**既有交付包：置 _ABORT_KEEP_ARTIFACTS=1，EXIT trap 不搬走它"
+      _ABORT_KEEP_ARTIFACTS=1
+      exit 16 ;;
+  esac
+  _tag_out=${_ROOT_TAG:-?}
+  say "跨树比对已启用：SGMN_BUILD_LOG=$_SHARED_BL（严格模式=${SGMN_REPRO_STRICT:-1}，0=豁免）"
+fi
 
 say "===== 完整包重建（自足版 · 暂存区 $PKG）====="
 
@@ -729,6 +774,77 @@ _SRC_DIGEST=$(printf '%s\n' "$_SRC_DIGEST" | md5sum | cut -d' ' -f1)
 _ZIP_MD5=$(md5sum "$ROOT/SGMN_LOOP_full.zip" | cut -d' ' -f1)
 _ZIP_BYTES=$(stat -c%s "$ROOT/SGMN_LOOP_full.zip")
 _UTC_NOW=$(date -u "+%Y-%m-%d %H:%M:%S")
+
+# ══════════════════════════════════════════════════════════════════════════════
+# ★★★ P135-53（Cycle 313 · 决定三百〇二）跨树比对 —— 让 Cycle 300 那道闸门**真正生效**
+#
+# ★★ 为什么需要它（不是加功能，是补一个从未被用上的能力）：`P135-52` 做阳性对照时实测到
+#   `_SRC_DIGEST` **相同**（c3f8b6a4…）而 zip md5 **不同**（5eece328… vs af78671d…）——
+#   **这正是「不可复现」的症状**，正是本闸门本来要抓的东西。它没抓到，是因为它只在
+#   `$ROOT/.ops/state/build-log.tsv` 这**一棵树自己的私有台账**里查上一次 ⇒
+#   跨机 / 跨副本 / 「文件被删后重建」这三类场景**一次都抓不到**（那天只打了「首次记录」）。
+# ★ 支点（必须原样保留）：闸门的**键** = 源树指纹（`:720-728` 用 `LC_ALL=C sort` ⇒ 对创建序**免疫**，
+#   构造性而非巧合）；**值** = zip md5（对创建序**敏感**）。这个不对称正是检测力所在。
+#
+# ★★★ 为什么不改变单树语义（硬要求，判据①）`SGMN_BUILD_LOG` **未设**时，下面整块**一条命令都不执行**
+#   （首行 `[ -n "$_SHARED_BL" ] || … ` 直接跳过）⇒ 与 `Cycle 300` 的实现**逐字一致**。
+# ★★★ 为什么放在**本树比对之前**（`§3.2`）：本树核对只报「同树两次」，跨树核对是**更强**的判据。
+#   若放在后面，输出会出现「✓ 可复现性断言通过」紧跟「★★★ 跨树不可复现」——**自相矛盾**。
+#
+# ★ 诚实边界（写进代码，不只是写进文档）：
+#   ① 只解决「跨树可比」，**不**解决「发现休眠点」—— 若某处 readdir 依赖在本文件集下不活跃，
+#      它仍不产生差异 ⇒ 本闸门**仍然看不见**（与 `P135-52` §8-1 同一个洞）。
+#   ② **跨 epoch 一律不比**：同内容 + 不同 epoch 打出的包本来就不同（`FIXED_EPOCH` 直接进 zip 字节），
+#      与「顺序依赖」**不可区分** ⇒ 主动放弃该区间。**不得**把「跨 epoch 没报红」读成「没问题」。
+#   ③ 共享台账是**信任输入**：若被伪造/手工编辑，红绿都没有意义。本机制**不做**台账签名。
+#   ④ `_SRC_DIGEST` 算法**一个字都不改** —— 它对序免疫正是支点。
+# ══════════════════════════════════════════════════════════════════════════════
+# ★ `_SHARED_BL` / `_shared_w` / `_tag_out` / `_ROOT_TAG` 已在 `:108` 附近的 **fail-fast 段**
+#   解析并校验完毕（自指拦截在那里就 `exit 16` 了）⇒ 此处**只做比对与写入**，不重复解析。
+if [ -n "$_SHARED_BL" ]; then
+  # ★ 可写性：文件存在 ⇒ 判文件本身；不存在 ⇒ 判父目录（只 `mkdir -p` 父级，不预先建文件）。
+  if [ -e "$_SHARED_BL" ]; then
+    [ -w "$_SHARED_BL" ] && _shared_w=1
+  else
+    mkdir -p "$(dirname "$_SHARED_BL")" 2>/dev/null
+    [ -w "$(dirname "$_SHARED_BL")" ] && _shared_w=1
+  fi
+  # ★★ 合并读两份台账：本树 `_BL` + 共享 `_SHARED_BL`。
+  #   为何本树也要读：若同一棵树换过 `SGMN_ROOT` 路径重打，它的旧行只在本树台账里。
+  # ★ 用 awk 双文件**流式**读，不落任何临时文件（避免在磁盘上留中间态）。
+  _xtree=$(awk -F'\t' -v d="$_SRC_DIGEST" -v e="$FIXED_EPOCH" -v z="$_ZIP_MD5" \
+             '$5==d && $6==e && $2!=z' "$_BL" "$_SHARED_BL" 2>/dev/null)
+  _tag_out=${_ROOT_TAG:-?}
+  if [ -n "$_xtree" ]; then    _xt_n=$(printf '%s\n' "$_xtree" | grep -c .)
+    # ★ 第一条冲突的 md5 单独取出：下面的 `while` 在管道里跑（**子 shell**），
+    #   循环内变量传不出来 ⇒ 豁免标记必须在此处先取到。
+    _xt_first_m=$(printf '%s\n' "$_xtree" | head -1 | cut -f2)
+    say "★★★ 跨树不可复现：**源树指纹与 epoch 都相同**，但 zip md5 不同"
+    say "      本次 = $_ZIP_MD5（$_ZIP_BYTES B / 非目录 $_NDIR）树 = ${_ROOT_TAG:-?}"
+    say "      指纹 = $_SRC_DIGEST   epoch = $FIXED_EPOCH   冲突记录 = $_xt_n 条"
+    printf '%s\n' "$_xtree" | head -5 | while IFS=$'\t' read -r _t _m _b _n _d _e _tag; do
+      say "      对方 = ${_m}（${_b} B / 非目录 ${_n}）@ ${_t} 树 = ${_tag:-(未标注)}"
+    done
+    [ "$_xt_n" -gt 5 ] && say "      …另有 $((_xt_n - 5)) 条未列出（只列前 5 条，总数见上）"
+    say "    ⇒ 同一份内容在不同树上打出不同的包 ⇒ **顺序/环境依赖**（P135-31 判据①的跨树版）"
+    if [ "${SGMN_REPRO_STRICT:-1}" = "0" ]; then
+      # ★★ 豁免：**必须留可见痕迹**（`§3.4`）—— 控制台显眼 + 台账第 7 列打标，不得静默。
+      say "★★★★ 已豁免（SGMN_REPRO_STRICT=0）：继续打包，但**该冲突已记入共享台账**"
+      say "         豁免不是放过：第 7 列会写成 [WAIVED vs <对方前8位>]，可 grep 审计"
+      _tag_out="${_ROOT_TAG:-?} [WAIVED vs ${_xt_first_m:0:8}]"
+    else
+      printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\n' "$_UTC_NOW" "$_ZIP_MD5" "$_ZIP_BYTES" "$_NDIR" "$_SRC_DIGEST" "$FIXED_EPOCH" "${_ROOT_TAG:-?}" >> "$_BL" 2>/dev/null
+      [ "$_shared_w" = "1" ] && printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\n' "$_UTC_NOW" "$_ZIP_MD5" "$_ZIP_BYTES" "$_NDIR" "$_SRC_DIGEST" "$FIXED_EPOCH" "${_ROOT_TAG:-?}" >> "$_SHARED_BL" 2>/dev/null
+      say "★★ 中止，**不打印成功横幅**（EXIT trap 会撤走本次产物）"; exit 15
+    fi
+  else
+    say "✓ 跨树比对通过：源树指纹 $_SRC_DIGEST + epoch $FIXED_EPOCH 下，历史台账中无 zip md5 冲突"
+    [ "$_shared_w" = "1" ] || say "★★ 共享台账不可写（$_SHARED_BL）⇒ 本次**未做跨树写入**（降级，非静默跳过）"
+    _tag_out=${_ROOT_TAG:-?}
+  fi
+  # ★ 写入延后到本树判据之后（与本树行一起落），避免本树红时留下「跨树已过」的孤立行。
+fi
+
 # ★★ 指纹的**键**是 (源树指纹, mtime 归一值)：`SOURCE_DATE_EPOCH` 变了会**合法地**
 #   改变 zip 字节，此时不该判"不可复现"。实测（Cycle 300）：只按源树指纹比对时，
 #   把 epoch 从 946684800 改成 1234567890 立刻触发**假红**。
@@ -740,6 +856,11 @@ if [ -n "$_prev_zip" ] && [ "$_prev_zip" != "$_ZIP_MD5" ]; then
   say "      本次 = $_ZIP_MD5（$_ZIP_BYTES B / 非目录 $_NDIR）"
   say "    ⇒ 同一份内容打出不同的包 ⇒ **不可复现**（P135-31 判据①）"
   printf '%s\t%s\t%s\t%s\t%s\t%s\n' "$_UTC_NOW" "$_ZIP_MD5" "$_ZIP_BYTES" "$_NDIR" "$_SRC_DIGEST" "$FIXED_EPOCH" >> "$_BL"
+  # ★ P135-53：本树红的分支也写共享台账 —— 否则共享台账会**漏掉失败记录**（只留成功行）。
+  if [ -n "$_SHARED_BL" ] && [ "${_shared_w:-0}" = "1" ]; then
+    printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\n' "$_UTC_NOW" "$_ZIP_MD5" "$_ZIP_BYTES" "$_NDIR" \
+      "$_SRC_DIGEST" "$FIXED_EPOCH" "${_tag_out:-(${_ROOT_TAG:-?})}" >> "$_SHARED_BL" 2>/dev/null
+  fi
   say "    ★ 本次实测已记入包外台账 .ops/state/build-log.tsv（不入包、不进 MANIFEST，故不自指）"
   say "★★ 中止，**不打印成功横幅**"; exit 15
 elif [ -n "$_prev_zip" ]; then
@@ -749,6 +870,14 @@ else
 fi
 # ★ 保留「这个包是什么时候打的」：写进**包外**台账（判据 (a) 的硬要求）
 printf '%s\t%s\t%s\t%s\t%s\t%s\n' "$_UTC_NOW" "$_ZIP_MD5" "$_ZIP_BYTES" "$_NDIR" "$_SRC_DIGEST" "$FIXED_EPOCH" >> "$_BL"
+# ★★ P135-53：共享台账在这里**一起落**（第 7 列 = 树标签；豁免时带 `[WAIVED vs …]` 标记）。
+#   ★ 为何延到这里：本树与跨树的结论都已定 ⇒ 一行同时携带两者，不会出现
+#     「跨树已过、本树却红」的孤立行（本树红的分支 `exit 15` 已在上面，走不到这里）。
+if [ -n "$_SHARED_BL" ] && [ "${_shared_w:-0}" = "1" ]; then
+  printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\n' "$_UTC_NOW" "$_ZIP_MD5" "$_ZIP_BYTES" "$_NDIR" \
+    "$_SRC_DIGEST" "$FIXED_EPOCH" "${_tag_out:-${_ROOT_TAG:-?}}" >> "$_SHARED_BL" 2>/dev/null \
+    && say "跨树台账已追加：$_SHARED_BL（树 = ${_tag_out:-${_ROOT_TAG:-?}}）"
+fi
 say "打包时刻已记入包外台账：.ops/state/build-log.tsv（$_UTC_NOW UTC）"
 
 say "===== 完整包重建结束（校验通过）====="
