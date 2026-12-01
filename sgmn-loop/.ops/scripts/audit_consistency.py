@@ -797,49 +797,117 @@ def _d67_scan():
     return out
 
 
-def _d67_proved(fname, var, upto):
-    """`var` 在 `fname` 里、且赋值行号 < `upto` 时，是否可证已解析。
-    (a) 直接：`VAR=$(readlink -f …)` / `$(realpath …)`（允许 `local VAR; ` 同行前缀）
-    (a′) 同上，`VAR=` 不在行首 —— 用 `\\bVAR=` 覆盖
-    (b) 传递一层：`VAR="$UP/…"` 且 `UP` 满足 (a)
-    ★ (a′) 与 (b) 都是**实测踩出来的**：第一版只认行首 `VAR=`，对
-      `local d_real; d_real=$(readlink -f "$d")` 与 `dst="$ROOT_REAL/$d/out"` 都报「无解析」
-      ⇒ 会把两个**安全**站点判红（违反 `T4`）。"""
-    try:
-        lines = ( _D67_DIR / fname).read_text(encoding="utf-8", errors="replace").splitlines()
-    except OSError:
-        return False
-    # ★ 必须容许**行首空白**：`      dst="$ROOT_REAL/$d/out"` 是缩进赋值，
-    #   而 `local d_real; d_real=$(…)` 的 `=` 在 `;` 之后 ⇒ 两个位置都要认。
-    #   实测踩中：不容行首空白 ⇒ `restore_out.sh:246/269` 被误判红（违反 `T4`）。
-    # ★★★ 收集「本文件里所有已被解析的变量」，**不是**只收集 `var` 自己。
-    #   实测缺陷（本卡自查）：第一版把 `re.escape(var)` 编进 `assign` ，
-    #   于是这个循环只在找 `var` 的赋值 ⇒ `proved_direct` 永远装不进上游变量
-    #   ⇒ 下面 (b) 的传递证明**在结构上不可能成功**（恒假断言，与「恒真」同族）。
-    #   实测症状：`restore_out.sh:246/269 ($dst)` 恒报「未解析」，而其上游 `ROOT_REAL`
-    #   在 `:66` 明明已被 `readlink -f` 解析。
+def _d67_unquote(rhs):
+    """剥掉**一层**成对的外层双引号。`dst="$(readlink -f x)"` 也要能被认出。"""
+    if len(rhs) >= 2 and rhs[0] == rhs[-1] == '"':
+        return rhs[1:-1].strip()
+    return rhs
+
+
+# ★ 直接解析：`$(readlink -f …)` / `$(realpath …)` —— 全路径每一段都被解开 ⇒ **终段非链接**。
+_D67_DL = re.compile(r"^\$\(\s*(?:readlink\s+-f|realpath)\b")
+# ★ 前导分量：rhs 必须**以变量引用开头**（`"$UP/…"` / `"${UP}/…"` / `"$UP"`）。
+#   ★★★ 为何必须是**前导**、不能是「rhs 里出现过」：`MSG="see $ROOT below"` 里 `$ROOT`
+#     已解析，但 `MSG` 是一句话、不是路径 ⇒ 用「出现过」会把它判成已解析，
+#     将来 `find "$MSG"` 就被**静默放行**。那是**假绿**，比假红危险得多
+#     （`P135-67` §9.3 已立纪律：判据宁可假红不可假绿）。
+#   ★ 实测核对（本卡 `T2`）：真实树 5 个裸站点上，本规则与旧规则（`findall` 任意位置）
+#     **逐站点判定完全相同** ⇒ 这是**证明能力**的变化，不是 `⑫a` 语义的变化。
+_D67_LEAD = re.compile(r"^\$\{?([A-Za-z_][A-Za-z_0-9]*)")
+
+
+def _d67_graph(text, upto):
+    """从**脚本文本**解析赋值图。返回 `(seeds, edges)`；与文件系统无关 ⇒ 可自测（⑫g/⑫h）。
+
+    `seeds`: {变量: (行号, rhs)}  —— `VAR=$(readlink -f …)` / `$(realpath …)`
+    `edges`: {变量: [(行号, rhs, 前导上游变量)]} —— `VAR="$UP/…"`
+    ★ 只收**行号 < upto** 的赋值：证明只能用**站点之前**的行（同旧实现）。
+    """
     assign_any = re.compile(r"(?:^|[;\s])\s*(?:local\s+|declare\s+)?([A-Za-z_][A-Za-z_0-9]*)=(.*)$")
-    dl = re.compile(r"^\$\(\s*(?:readlink\s+-f|realpath)\b")
-    proved_direct, rhs_of = set(), {}
-    for i, raw in enumerate(lines, 1):
+    seeds, edges = {}, {}
+    for i, raw in enumerate(text.splitlines(), 1):
         if i >= upto:
             break
         s = _d67_strip_comment(raw)
         mm = assign_any.search(s)
         if not mm:
             continue
-        name, rhs = mm.group(1), mm.group(2).strip()
-        rhs_of.setdefault(name, []).append(rhs)
-        if dl.match(rhs):
-            proved_direct.add(name)
-    if var in proved_direct:
-        return True
-    # (b) 传递**一层**：`VAR="$UP/…"` 且 `UP` 本身已被解析
-    for rhs in rhs_of.get(var, []):
-        for up in re.findall(r"\$\{?([A-Za-z_][A-Za-z_0-9]*)", rhs):
-            if up in proved_direct:
-                return True
-    return False
+        name, rhs = mm.group(1), _d67_unquote(mm.group(2).strip())
+        if _D67_DL.match(rhs):
+            seeds.setdefault(name, (i, rhs))
+            continue
+        lm = _D67_LEAD.match(rhs)
+        if lm and lm.group(1) != name:            # `A="$A/x"` 不是证明
+            edges.setdefault(name, []).append((i, rhs, lm.group(1)))
+    return seeds, edges
+
+
+def _d67_chain(proved, var):
+    """沿 `parent` 走到底，返回 [(变量, 行号, rhs)] —— 列表**末尾是种子**。"""
+    out, cur, guard = [], var, 0
+    while cur is not None:
+        rec = proved.get(cur)
+        if rec is None:
+            return None
+        out.append((cur, rec[0], rec[1]))
+        cur = rec[2]
+        guard += 1
+        assert guard <= len(proved) + 2, "证明链出现环 ⇒ `parent` 不是严格后退的（实现错误）"
+    return out
+
+
+def _d67_solve(graph, var):
+    """**最小不动点**：从 `seeds` 出发反复传播 `edges`，直到无新增。
+
+    返回 `(是否可证, 证明链 | None, 迭代轮数)`。
+
+    ★★★ 为何是**不动点**而不是「传递一层」：可证性是 `edges` 上的**传递闭包**，
+      一层近似是**按构造就错**的 —— 它在今天的树上碰巧够用，只是因为最深链恰好是 1。
+      实测（本卡 `T1`）：两层链 `ROOT←readlink; BASE="$ROOT/x"; dst="$BASE/y"` 旧实现返回
+      **False** ⇒ 假红，且**当前树上无此站点** ⇒ 「现在不响、将来必然响」。
+    ★★★ 为何**必须**从 `seeds` 单调生长、不预设任何「可证」：环 `A="$B/x"; B="$A/y"`
+      **没有**最小不动点意义上的解（互相要求对方先成立）⇒ 从空集出发得到的答案就是
+      「不可证」，而且**按构造终止**：`proved` 只增不减、名字有限 ⇒ 每轮至少 +1，
+      最多 `len(名字)+1` 轮就无变化。
+    ★★★ 为何**不用**「跑 N 轮就停」：N 是魔数，遇到比 N 更深的链会**静默漏判**
+      （同「第三类算残差」那族假守卫）。下面的 `assert` 是**上界的证明**而非兜底截断：
+      触发它说明实现有 bug（`proved` 不减了），不是「树太深」。
+    """
+    seeds, edges = graph
+    proved = {k: (ln, rhs, None) for k, (ln, rhs) in seeds.items()}
+    names = set(seeds) | set(edges)
+    iters = 0
+    while True:
+        iters += 1
+        changed = False
+        for name, lst in edges.items():
+            if name in proved:
+                continue
+            for (ln, rhs, up) in lst:
+                if up in proved:
+                    proved[name] = (ln, rhs, up)
+                    changed = True
+                    break
+        if not changed:
+            break
+        assert iters <= len(names) + 1, (
+            f"不动点迭代超过上界 {len(names) + 1} 轮 —— 上界是证明过的"
+            f"（proved 只增、名字有限），触发即实现错误，不是「树太深」")
+    return (var in proved), _d67_chain(proved, var), iters
+
+
+def _d67_prove(fname, var, upto):
+    """文件版封装：读 `fname`，只用到第 `upto` 行。返回 `(是否可证, 链, 轮数)`。"""
+    try:
+        text = (_D67_DIR / fname).read_text(encoding="utf-8", errors="replace")
+    except OSError:
+        return False, None, 0
+    return _d67_solve(_d67_graph(text, upto), var)
+
+
+def _d67_proved(fname, var, upto):
+    """兼容旧签名：只回答「是否可证」。"""
+    return _d67_prove(fname, var, upto)[0]
 
 
 # 白名单：**只允许**「静态判据看不见、但有运行期背书」的情形。每条必须给
@@ -859,14 +927,20 @@ _D67_WHITELIST = {
 _d67_rows = _d67_scan()
 _d67_bare = [(f, ln, v) for f, ln, v, k in _d67_rows if k == "bare"]
 _d67_n_all = len(_d67_rows)
-_d67_bad, _d67_ok, _d67_wl_used = [], [], set()
+# ★ `_d67_detail` 是 ⑫a 与 ⑫i 的**唯一**数据来源（同 `_d67_scan` 的理由：
+#   同一事实不得有两个定义点）。每项 = (文件, 行号, 变量, 是否可证, 证明链|None)
+_d67_detail, _d67_bad, _d67_ok, _d67_wl_used = [], [], [], set()
 for _f, _ln, _v in _d67_bare:
-    if _d67_proved(_f, _v, _ln):
+    _okp, _ch, _it = _d67_prove(_f, _v, _ln)
+    if _okp:
+        _d67_detail.append((_f, _ln, _v, True, _ch))
         _d67_ok.append(f"{_f}:{_ln}(${_v})")
     elif (_f, _v) in _D67_WHITELIST:
+        _d67_detail.append((_f, _ln, _v, "W", None))
         _d67_wl_used.add((_f, _v))
         _d67_ok.append(f"{_f}:{_ln}(${_v}:白名单)")
     else:
+        _d67_detail.append((_f, _ln, _v, False, None))
         _d67_bad.append(f"{_f}:{_ln}(${_v})")
 check(not _d67_bad,
       f"⑫a 起点为裸变量的 `find` 必须可证已解析（同文件 `readlink -f`/`realpath`，或白名单）："
@@ -875,9 +949,17 @@ check(not _d67_bad,
       f"（已证 {len([x for x in _d67_ok if '白名单' not in x])} / 白名单 {len(_d67_wl_used)}）"
       f"· `find` 站点总数 {_d67_n_all}")
 
-check(len(_D67_WHITELIST) <= 2,
-      f"⑫b 白名单条目数 = {len(_D67_WHITELIST)}（上限 2）"
-      f"——★ 条数一多就说明规则选窄了或改法选错了；白名单是**例外账本**，不是常态")
+# ★★★ REV2（`P135-70`，Cycle 320）：上限 **2 → 1**。
+#   `P135-67` §5 冻结的是 2；本轮把证明能力从「一层传递」提到**不动点**（`_d67_solve`）
+#   ⇒ 假红的唯一已知来源消失了 ⇒ 上限可以、也应该收紧。
+#   ★ 为何不是 0：`rebuild_full.sh:810 ($PKG)` 的 `PKG=${SGMN_PKG:-$(dirname "$ROOT")/.pkg/…}`
+#     前导变量是 `SGMN_PKG`（用户可传任意路径，含链接）而 `ROOT` 在 `rebuild_full.sh` 里本身
+#     未解析 ⇒ **静态永远证不出来**，这不是「规则选窄了」，是这条事实本身不可静态判定。
+#   ★ 收紧的意义：若将来出现第 2 条豁免请求，**必须**先改证明引擎或改代码，不能再加白名单
+#     —— 否则就会走上「假红 ⇒ 加白名单 ⇒ 上限涨到 3 ⇒ 判据失效」的滑坡（本卡派生理由原文）。
+check(len(_D67_WHITELIST) <= 1,
+      f"⑫b 白名单条目数 = {len(_D67_WHITELIST)}（上限 **1**，REV2 由 2 收紧）"
+      f"——★ 条数一多就说明证明引擎或改法有问题；白名单是**例外账本**，不是常态")
 
 _d67_wl_bad = [f"{k}" for k, v in _D67_WHITELIST.items() if not v[0].strip()]
 check(not _d67_wl_bad, f"⑫c 白名单理由不得为空：{_d67_wl_bad or '全部非空'}")
@@ -924,8 +1006,86 @@ check(_d67_py_n > 0,
       f"⑫f Python 枚举必须真的看到文件（`ROOT` 未解析但 Python **跟随**起点符号链接）："
       f"`Path(ROOT).rglob('*')` 得 **{_d67_py_n}** 件"
       f"——★ 0 意味着「什么都没看」而不是「没有文件」")
+# ★★★ ⑫g/⑫h（`P135-70`）：**引擎自测**。这两条测的是 `_d67_solve` 的**性质**，
+#   用的是**字面量脚本片段**（不读文件系统）⇒ 与真实树无关、不会随语料漂移，
+#   但**能因实现退化而变红** —— 这是它们与「打印一条链」的根本区别。
+#   ★ 为何必须自测：`P135-67` 的 ⑫a 在**旧实现**下对两层链返回 False（假红）。
+#     假红不会让任何人发现，直到有人真的写出两层链 ⇒ 于是「证明能力」必须被**当场验证**，
+#     而不是等它出错时再看。判据条目：把 `_d67_solve` 换回「传递一层」，本条立刻红。
+_D67_SELFTEST = {
+    "一层": ('A=$(readlink -f "$RAW")\nB="$A/x"\n', "B", True),
+    "两层": ('A=$(readlink -f "$RAW")\nB="$A/x"\nC="$B/y"\n', "C", True),
+    "三层": ('A=$(readlink -f "$RAW")\nB="$A/x"\nC="$B/y"\nD="$C/z"\n', "D", True),
+    "realpath": ('A=$(realpath "$RAW")\nB="$A/q"\n', "B", True),
+}
+_d67_st_bad = []
+for _nm, (_body, _var, _want) in _D67_SELFTEST.items():
+    _got, _ch, _ = _d67_solve(_d67_graph(_body, 999), _var)
+    if _got != _want:
+        _d67_st_bad.append(f"{_nm}(得{_got}/应{_want})")
+check(not _d67_st_bad,
+      f"⑫g 传递闭包自测：一层/两层/三层/`realpath` 都必须**可证** —— {_d67_st_bad or '全部可证'}"
+      f"——★ 旧实现（传递一层）在「两层/三层」上是 **False = 假红**（`P135-70` `T1` 实测）；"
+      f"本项把「证明能力」变成**当场可验**的，而不是等有人写出深链才发现")
+
+# ★ ⑫h：环必须**不可证**且**必须终止**。
+#   ★ 为何「不可证」是对的：`A="$B/x"; B="$A/y"` 互相要求对方先成立，
+#     在「从已解析变量单调生长」的语义下**没有解** ⇒ 判不可证 = 诚实（假绿才是灾难）。
+#   ★ 为何还要断言终止：不动点迭代遇到环最容易写成死循环。上界 `len(名字)+1` 是**证明过的**
+#     （proved 只增、名字有限），`_d67_solve` 里以 `assert` 形式守着。
+_D67_CYCLE = {
+    "纯环": ('A="$B/x"\nB="$A/y"\n', "A", False),
+    "自引用": ('A="$A/x"\n', "A", False),
+    "环接种子": ('R=$(readlink -f "$RAW")\nA="$B/x"\nB="$R/y"\n', "A", True),
+}
+_d67_cy_bad, _d67_cy_iters = [], []
+for _nm, (_body, _var, _want) in _D67_CYCLE.items():
+    try:
+        _got, _ch, _it = _d67_solve(_d67_graph(_body, 999), _var)
+    except AssertionError as _e:                       # 上界被撞破 = 实现错误
+        _d67_cy_bad.append(f"{_nm}(撞上界:{_e})")
+        continue
+    _d67_cy_iters.append(_it)
+    if _got != _want:
+        _d67_cy_bad.append(f"{_nm}(得{_got}/应{_want})")
+check(not _d67_cy_bad,
+      f"⑫h 环与自引用必须**不可证**、且迭代必须**在证明过的上界内**终止 —— "
+      f"{_d67_cy_bad or '全部符合'}（实测轮数 {_d67_cy_iters}，"
+      f"上界 = `len(变量名)+1`，不是魔数）"
+      f"——★ 「环接种子」`A⇐B⇐R` **必须可证**：否则收紧过头，把合法深链也判死")
+
+# ★★★ ⑫i：**证明链逐站点可见** + 证明类别冻结。
+#   类别：`R` = 由 `readlink -f`/`realpath` 直接解析（**终段必非链接**，结论是硬的）；
+#         `D` = 由前导分量传递而来（**启发式**：父目录已解析，但终段是否链接**未被证明**）；
+#         `W` = 白名单（静态不可判，靠运行期背书）。
+#   ★ 为何要冻结计数：`D` 类越多，这条判据就越依赖启发式。让这个数字**可见且冻结**，
+#     将来它变了就会红 —— 而不是悄悄地从「2 个 D」长成「8 个 D」而没人察觉。
+#   ★ 为何冻结值不是「恒真断言」：它随**真实树**变（改脚本、加站点）⇒ 能取到另一个值。
+_D67_KIND = {"R": 2, "D": 2, "W": 1}
+_d67_kind_got, _d67_chain_bad = {}, []
+for _f, _ln, _v, _ok, _ch in _d67_detail:
+    if _ok == "W":
+        _k = "W"
+    elif _ok:
+        _k = "R" if len(_ch) == 1 else "D"
+    else:
+        _k = "-"
+    _d67_kind_got[_k] = _d67_kind_got.get(_k, 0) + 1
+    # 链的**方向**必须能从站点走到种子：首项是站点变量、末项必须有行号
+    if _k in ("R", "D") and (_ch[0][0] != _v or any(c[0] == "" for c in _ch)):
+        _d67_chain_bad.append(f"{_f}:{_ln}(${_v})")
+_d67_chains_txt = "; ".join(
+    f"{_f}:{_ln}({_v}) " + "⇐".join(f"${c}@{l}" for c, l, _r in _ch)
+    for _f, _ln, _v, _ok, _ch in _d67_detail if _ch)
+check(_d67_kind_got == _D67_KIND and not _d67_chain_bad,
+      f"⑫i 证明链逐站点可见、且证明类别冻结：实得 {_d67_kind_got} / 冻结 {_D67_KIND}"
+      f"（链异常 {_d67_chain_bad or '无'}）"
+      f"\n       链：{_d67_chains_txt or '（无）'}"
+      f"\n       ——★ `R`=直接解析（硬结论）· `D`=前导分量传递（**启发式**：终段是否链接未被证明）"
+      f"· `W`=白名单。`D` 计数上涨即「判据更依赖启发式」⇒ 本项会红，那是**预期**")
+
 _CHECK_BUDGET = {"①": 2, "②": 1, "③": 1, "④": 7, "⑤": 6,
-                 "⑥": 3, "⑦": 2, "⑧": 11, "⑨": 5, "⑩": 3, "⑫": 6}
+                 "⑥": 3, "⑦": 2, "⑧": 11, "⑨": 5, "⑩": 3, "⑫": 9}
 # ★★ 先**快照**：⑪ 自己的断言也会经 check() 计数 ⇒ 若不快照，⑪ 会把自己算进 ⑩ 的桶
 #   并把总数抬高（实测：总数从 41 变 43、⑩ 从 3 变 4）。快照后 ⑪ 只断言**它之前**的实况。
 _ran_snapshot = dict(ran)
@@ -954,7 +1114,7 @@ check(_total == _budget_sum,
 # ★★★ ⑪d（P135-18 新增）：**站点数**——同一事实的第二个独立来源。
 #   ⑪c 数调用 ⇒ 随语料漂移；⑪d 数**调用者行号** ⇒ 与循环次数无关。
 #   两者**必须分开报**：⑪c 变动未必是覆盖丢失，⑪d 变动必然是「某个 check 不再执行」。
-_SITE_BUDGET = 41
+_SITE_BUDGET = 44
 _n_site = _n_site_snapshot
 check(_n_site == _SITE_BUDGET,
       f"⑪d 已执行 check 的**站点**数 = {_n_site}（冻结 {_SITE_BUDGET}）"
