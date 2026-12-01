@@ -804,8 +804,6 @@ def _d67_unquote(rhs):
     return rhs
 
 
-# ★ 直接解析：`$(readlink -f …)` / `$(realpath …)` —— 全路径每一段都被解开 ⇒ **终段非链接**。
-_D67_DL = re.compile(r"^\$\(\s*(?:readlink\s+-f|realpath)\b")
 # ★ 前导分量：rhs 必须**以变量引用开头**（`"$UP/…"` / `"${UP}/…"` / `"$UP"`）。
 #   ★★★ 为何必须是**前导**、不能是「rhs 里出现过」：`MSG="see $ROOT below"` 里 `$ROOT`
 #     已解析，但 `MSG` 是一句话、不是路径 ⇒ 用「出现过」会把它判成已解析，
@@ -814,6 +812,35 @@ _D67_DL = re.compile(r"^\$\(\s*(?:readlink\s+-f|realpath)\b")
 #   ★ 实测核对（本卡 `T2`）：真实树 5 个裸站点上，本规则与旧规则（`findall` 任意位置）
 #     **逐站点判定完全相同** ⇒ 这是**证明能力**的变化，不是 `⑫a` 语义的变化。
 _D67_LEAD = re.compile(r"^\$\{?([A-Za-z_][A-Za-z_0-9]*)")
+# ★ 直接解析的**命令形态**（`P135-72`）：见 `_d67_direct()` —— 不能只做子串测试。
+_D67_CMD = re.compile(r"^\$\(\s*(readlink|realpath)\b([^)]*)")
+_D67_NOSYM = re.compile(r"(?:--no-symlinks|--strip)\b")
+_D67_RSHORT = re.compile(r"(?:^|\s)-[A-Za-z]*s")
+
+
+def _d67_direct(rhs):
+    r"""rhs 是否是**真的解开符号链接**的直接解析（`readlink -f` / `realpath`）。
+
+    ★★★ 为何不能只写 `re.match(r"\$\(\s*(?:readlink\s+-f|realpath)\b")`：
+      `realpath\b` 这个子串测试对**任何** realpath 开关都成立，包括
+      `realpath -s` / `--strip` / `--no-symlinks` —— 而它们的意思是
+      **“don't expand symlinks”**，正是本守卫要保证的那个性质的**否定**。
+      ⇒ 那条正则会把「明确不解析符号链接」的命令当成**种子（硬结论）** = **假绿**。
+    ★ 这是**从诊断功能反推出来**的缺陷（`P135-72`）：写「为什么证不出来」必须先枚举
+      「什么算证出来了」；一枚举就发现接受面比声称的**宽**。
+    ★ 另：本判定对 `realpath -m`/`-e`/`-L`/`--relative-to` 一律**接受** —— `-m` 只影响
+      「不存在的分量」，存在分量仍被解开，不存在的分量**不可能是链接** ⇒ 安全。
+    ★ 但 `readlink` 必须带 `f`：`readlink -e` 不认 ⇒ 假红（已知边界，方向是安全的）。
+    """
+    m = _D67_CMD.match(rhs)
+    if not m:
+        return False
+    cmd, args = m.group(1), m.group(2)
+    if _D67_NOSYM.search(args) or _D67_RSHORT.search(args):
+        return False                          # -s / --strip / --no-symlinks：不展开
+    if cmd == "readlink":
+        return bool(re.search(r"(?:^|\s)-[A-Za-z]*f", args))
+    return True                               # realpath（默认 -P，展开符号链接）
 
 
 def _d67_graph(text, upto):
@@ -823,17 +850,16 @@ def _d67_graph(text, upto):
     `edges`: {变量: [(行号, rhs, 前导上游变量)]} —— `VAR="$UP/…"`
     ★ 只收**行号 < upto** 的赋值：证明只能用**站点之前**的行（同旧实现）。
     """
-    assign_any = re.compile(r"(?:^|[;\s])\s*(?:local\s+|declare\s+)?([A-Za-z_][A-Za-z_0-9]*)=(.*)$")
     seeds, edges = {}, {}
     for i, raw in enumerate(text.splitlines(), 1):
         if i >= upto:
             break
         s = _d67_strip_comment(raw)
-        mm = assign_any.search(s)
+        mm = _D67_ASSIGN.search(s)
         if not mm:
             continue
         name, rhs = mm.group(1), _d67_unquote(mm.group(2).strip())
-        if _D67_DL.match(rhs):
+        if _d67_direct(rhs):
             seeds.setdefault(name, (i, rhs))
             continue
         lm = _D67_LEAD.match(rhs)
@@ -910,6 +936,94 @@ def _d67_proved(fname, var, upto):
     return _d67_prove(fname, var, upto)[0]
 
 
+# ★★★ `P135-72`（Cycle 321，决定三百一十）：**为什么证不出来**。
+#   ★ 这一节的唯一职责是**解释**，不参与判决：`⑫a` 的通过/不通过完全由 `_d67_solve` 决定，
+#     本节的输出只出现在**报红的消息**里。⇒ 加诊断不会让任何站点由红转绿（`⑫k` 守着）。
+#   ★★★ 为何必须复刻 `_d67_solve` 的**候选顺序**：`_d67_graph` 对同名变量的**每一次**赋值
+#     都记一条边，`_d67_solve` 逐个尝试、取**第一个**上游已成立的。
+#     ⇒ 若诊断图省事只看「最后一次赋值」，它会对 `V=$A/x`(行5) + `V=$B/y`(行9)
+#       这种情形**自信地报错原因**，而实际上站点早已可证。
+#     诊断与判决一旦各说各话，守卫就会在「红着但理由错」的状态里腐烂。
+#   ★ 赋值正则**提到模块级**：诊断与解析器必须用同一个正则（同一事实不得有两个定义点，
+#     同 `_d67_scan` 的纪律）。
+_D67_ASSIGN = re.compile(r"(?:^|[;\s])\s*(?:local\s+|declare\s+)?([A-Za-z_][A-Za-z_0-9]*)=(.*)$")
+_D67_ANYVAR = re.compile(r"\$\{?([A-Za-z_][A-Za-z_0-9]*)")
+_D67_CMDSUB = re.compile(r"\$\(([^)]*)\)")
+
+
+def _d67_assigns(text, var):
+    """某变量的**全部**赋值行 `[(行号, rhs)]` —— 与 `_d67_graph` 共用 `_D67_ASSIGN`。"""
+    out = []
+    for i, raw in enumerate(text.splitlines(), 1):
+        mm = _D67_ASSIGN.search(_d67_strip_comment(raw))
+        if mm and mm.group(1) == var:
+            out.append((i, _d67_unquote(mm.group(2).strip())))
+    return out
+
+
+def _d67_why_text(text, var, upto, path=()):
+    """返回「证不出来的理由」；**可证则返回 `""`**（与 `_d67_solve` 同判据、同候选序）。
+
+    四类理由，对应 `P135-70` §8 的三条边界：
+      ① 变量在**中段**（只认前导分量）· ② 命令**不在**直接解析白名单
+      ③ 赋值在**站点之后** / 本文件**无赋值**（跨文件）· ④ **环**（无解）
+    """
+    trail = " ⇐ ".join(f"${p}" for p in path + (var,))
+    if var in path:
+        return f"{trail} ⇒ **环**（互相引用；从空集出发无解，故不可证 —— 这是语义选择）"
+    asg = _d67_assigns(text, var)
+    before = [(i, r) for i, r in asg if i < upto]
+    after = [(i, r) for i, r in asg if i >= upto]
+    if not before:
+        if after:
+            return (f"{trail} ⇒ 赋值在**站点之后**（赋值 @"
+                    f"{','.join(str(i) for i, _ in after)}，站点 @{upto}；"
+                    f"静态只认站点**之前**的行）")
+        return (f"{trail} ⇒ 本文件里**无赋值**（跨文件解析、或来自环境/父脚本；"
+                f"静态只认**本文件**）")
+    reasons = []
+    for ln, rhs in before:                        # ★ 与 `_d67_solve` 同序：先命中先成立
+        if _d67_direct(rhs):
+            return ""                            # 种子 ⇒ 本就该可证（不该走到这里）
+        lm = _D67_LEAD.match(rhs)
+        if lm and lm.group(1) != var:              # 前导分量 ⇒ 递归到上游
+            if _d67_why_text(text, lm.group(1), upto, path + (var,)) == "":
+                return ""
+            reasons.append(_d67_why_text(text, lm.group(1), upto, path + (var,)))
+            continue
+        mc = _D67_CMDSUB.search(rhs)
+        if mc:
+            cmd = (mc.group(1).split() or ["?"])[0]
+            if cmd == "realpath" and not _d67_direct(rhs):
+                reasons.append(f"{trail}@{ln} ⇒ `$({mc.group(1).strip()[:40]})` 带了"
+                               f"**不展开符号链接**的开关（`-s`/`--strip`/`--no-symlinks`）"
+                               f"⇒ 不是直接解析")
+                continue
+            reasons.append(f"{trail}@{ln} ⇒ 用 `$({mc.group(1).strip()[:32]})` 解析，"
+                           f"而命令 `{cmd}` **不在**直接解析白名单"
+                           f"（只认 `readlink -f` / `realpath`）")
+            continue
+        mv = _D67_ANYVAR.search(rhs)
+        if mv and not lm:
+            reasons.append(f"{trail}@{ln} ⇒ `{rhs[:36]}` 里 `${mv.group(1)}` 出现在**中段"
+                           f"**（只认**前导分量**：只有路径前缀才传递已解析性）")
+            continue
+        if lm:                                     # 前导分量指向自己
+            reasons.append(f"{trail}@{ln} ⇒ **自引用** `{rhs[:36]}`")
+            continue
+        reasons.append(f"{trail}@{ln} ⇒ rhs 是**字面量/非路径** `{rhs[:36]}`")
+    return reasons[0] if reasons else f"{trail} ⇒ 未找到可用的赋值"
+
+
+def _d67_why(fname, var, upto):
+    """文件版：读 `fname` 并给出理由（可证则 `""`）。"""
+    try:
+        text = (_D67_DIR / fname).read_text(encoding="utf-8", errors="replace")
+    except OSError:
+        return f"${var} ⇒ 文件 {fname} 读不到"
+    return _d67_why_text(text, var, upto)
+
+
 # 白名单：**只允许**「静态判据看不见、但有运行期背书」的情形。每条必须给
 #   (理由, 背书所在文件, 背书原文片段) —— 三者缺一即红，且背书片段必须在文件里**真的存在**。
 #   ★ 为何要「背书原文必须存在」：否则白名单会腐烂成一张过期的豁免表
@@ -930,8 +1044,11 @@ _d67_n_all = len(_d67_rows)
 # ★ `_d67_detail` 是 ⑫a 与 ⑫i 的**唯一**数据来源（同 `_d67_scan` 的理由：
 #   同一事实不得有两个定义点）。每项 = (文件, 行号, 变量, 是否可证, 证明链|None)
 _d67_detail, _d67_bad, _d67_ok, _d67_wl_used = [], [], [], set()
+# ★ `P135-72`：每个裸站点的「为何证不出来」——**只用于解释**，不参与 `_okp` 的求值
+_d67_why_all = {}
 for _f, _ln, _v in _d67_bare:
     _okp, _ch, _it = _d67_prove(_f, _v, _ln)
+    _d67_why_all[f"{_f}:{_ln}(${_v})"] = _d67_why(_f, _v, _ln)
     if _okp:
         _d67_detail.append((_f, _ln, _v, True, _ch))
         _d67_ok.append(f"{_f}:{_ln}(${_v})")
@@ -942,12 +1059,19 @@ for _f, _ln, _v in _d67_bare:
     else:
         _d67_detail.append((_f, _ln, _v, False, None))
         _d67_bad.append(f"{_f}:{_ln}(${_v})")
+# ★★★ 报红时必须**说明理由**：三种假红各自的诊断行必须可见且互不混淆（`P135-72` 判据①）。
+#   ★ 为何这不是「把错误信息写详细一点」而已：白名单上限已收紧到 **1**（REV2），
+#     所以「证不出来」时已经没有「再加一条豁免」这条路。若不给理由，
+#     下一个人只有两个选择：**改松判据** 或 **让审计一直红着** —— 两者都坏。
+_d67_why_bad = [f"\n         · {k} ⇒ {_d67_why_all[k]}" for k in _d67_bad]
 check(not _d67_bad,
       f"⑫a 起点为裸变量的 `find` 必须可证已解析（同文件 `readlink -f`/`realpath`，或白名单）："
       f"违规 {_d67_bad or '无'}"
       f" · ★ 实测核对 **{len(_d67_bare)}** 个裸变量站点"
       f"（已证 {len([x for x in _d67_ok if '白名单' not in x])} / 白名单 {len(_d67_wl_used)}）"
-      f"· `find` 站点总数 {_d67_n_all}")
+      f"· `find` 站点总数 {_d67_n_all}"
+      + ("\n       ★ 证不出来的**具体理由**（逐站点）：" + "".join(_d67_why_bad)
+         if _d67_why_bad else ""))
 
 # ★★★ REV2（`P135-70`，Cycle 320）：上限 **2 → 1**。
 #   `P135-67` §5 冻结的是 2；本轮把证明能力从「一层传递」提到**不动点**（`_d67_solve`）
@@ -1084,8 +1208,79 @@ check(_d67_kind_got == _D67_KIND and not _d67_chain_bad,
       f"\n       ——★ `R`=直接解析（硬结论）· `D`=前导分量传递（**启发式**：终段是否链接未被证明）"
       f"· `W`=白名单。`D` 计数上涨即「判据更依赖启发式」⇒ 本项会红，那是**预期**")
 
+# ★★★ ⑫j（`P135-72`）：**诊断自测** —— 三种假红各自的理由必须**可见、正确、且互不混淆**。
+#   ★ 为何要自测：诊断是一条**新造的**输出路径，它自身可以是假的 ——
+#     写成「一律返回『不可证』」也能让 `⑫a` 报红时看起来很有道理。
+#     ⇒ 必须有**字面量片段**进、**理由关键词**出的断言，而且**阳性对照**（可证）必须返回空串。
+#   ★ 用的是**同一棵树无关**的合成片段 ⇒ 不随语料漂移，但**会因实现退化而红**。
+#   ★★★ 为何四种而不是三种：`P135-70` §8 的第三条边界（跨文件/赋值在站点之后）
+#     有两种在诊断上**完全不同的**成因（有赋值但晚了 vs 根本没赋值），
+#     合并成一条会让下一个人查错方向。
+#   ★★★ 为何还必须有 `kw == ""` 的**阳性**用例：单侧测试（只测「必须报错」）
+#     挡不住一个「一律报不可证」的假诊断；同理，只测「必须接受」也挡不住阈值放宽。
+#     ⇒ 两侧都测：该报的必须报且带对的关键词，该静的必须**一个字也不说**。
+_D67_DIAG = {
+    "①中段分量": ('UP=$(readlink -f "$RAW")\nV=x$UP/y\n', "V", 999, "中段"),
+    "★阳性realpath-m-单": ('V=$(realpath -m "$RAW")\n', "V", 999, ""),
+    "②readlink-e": ('V=$(readlink -e "$RAW")\n', "V", 999, "不在"),
+    "②cd-pwd": ('V=$(cd "$ROOT" && pwd -P)\n', "V", 999, "不在"),
+    "★②realpath-s不展开": ('V=$(realpath -s "$RAW")\n', "V", 999, "不展开"),
+    "★②--no-symlinks": ('V=$(realpath --no-symlinks "$RAW")\n', "V", 999, "不展开"),
+    "③赋值在站点之后": ('find "$V"\nV=$(readlink -f "$RAW")\n', "V", 1, "站点之后"),
+    "③跨文件无赋值": ('', "W", 999, "无赋值"),
+    "④纯环": ('A="$B/x"\nB="$A/y"\n', "A", 999, "环"),
+    "④自引用": ('A="$A/x"\n', "A", 999, "自引用"),
+    # ── 阳性对照：**必须闭嘴**（`kw == ""`）──
+    "★阳性一层": ('A=$(readlink -f "$RAW")\nB="$A/x"\n', "B", 999, ""),
+    "★阳性realpath-m": ('A=$(realpath -m "$RAW")\nB="$A/x"\n', "B", 999, ""),
+    "★阳性多赋值": ('A="foo"\nB=$(readlink -f "$RAW")\nV="$A/x"\nV="$B/y"\n', "V", 999, ""),
+}
+_d67_dg_bad, _d67_dg_seen, _d67_dg_pos = [], [], 0
+for _nm, (_body, _var, _upto, _kw) in _D67_DIAG.items():
+    _r = _d67_why_text(_body, _var, _upto)
+    if _kw == "":                              # 阳性：必须**没有**抱怨
+        _d67_dg_pos += 1
+        if _r:
+            _d67_dg_bad.append(f"{_nm}(应闭嘴却抱怨:{_r[:60]})")
+        continue
+    _d67_dg_seen.append(_r)
+    if not _r:
+        _d67_dg_bad.append(f"{_nm}(得空串/应含「{_kw}」)")
+    elif _kw not in _r:
+        _d67_dg_bad.append(f"{_nm}(理由里无「{_kw}」：{_r[:60]})")
+# ★ 互不混淆：每条理由必须两两不同（合并成因会让下一个人查错方向）
+if len(set(_d67_dg_seen)) != len(_d67_dg_seen):
+    _d67_dg_bad.append("多种成因的理由有重复（诊断不可区分）")
+check(not _d67_dg_bad,
+      f"⑫j 诊断必须可见、正确、互不混淆：{_d67_dg_bad or f'{len(_d67_dg_seen)} 类成因全部可区分'}"
+      f" · 阳性对照 **{_d67_dg_pos}** 例可证 ⇒ 全部闭嘴"
+      f"——★ 两侧都测：只测「必须报错」挡不住「一律报不可证」的假诊断；"
+      f"只测「必须接受」挡不住阈值放宽。本项含 `realpath -s`/`--no-symlinks`"
+      f"（它们的意思是 **不展开符号链接**，必须被拒——否则是**假绿**）")
+
+# ★★★ ⑫k（`P135-72`）：**诊断与判决必须一致** —— 两条**独立**路径互相对账。
+#   `_d67_solve` 走「文本 → 赋值图 → 不动点」；`_d67_why_text` 走「直接递归文本」。
+#   两者在同一站点上必须得出**同一个可证性**：可证 ⇔ 没有抱怨。
+#   ★ 为何这一条不是空话：若诊断写成「只看最后一次赋值」，
+#     它对 `V=$A/x`(行5)+`V=$B/y`(行9) 这类**多赋值**站点会报错原因而站点其实可证 ——
+#     本项就是那个错误的探测器（诊断**不许**成为第二份意见）。
+#   ★ 边界（诚实）：两条路径共享同一份**赋值正则**与**种子规则**，所以本项证明的是
+#     「**遍历/组合**一致」，**不是**「判据本身正确」。判据正确性由 `⑫a` + `⑫g`/`⑫h` 承担。
+_d67_kk_bad = []
+for _f, _ln, _v, _ok, _ch in _d67_detail:
+    _prov = bool(_ok is True)                     # W 与失败都算「判不出来」
+    _why = _d67_why_all[f"{_f}:{_ln}(${_v})"]
+    if _prov and _why:
+        _d67_kk_bad.append(f"{_f}:{_ln}(${_v}) 已证却给了理由「{_why[:48]}」")
+    elif not _prov and not _why:
+        _d67_kk_bad.append(f"{_f}:{_ln}(${_v}) 判不出来却**没有理由**（诊断空白）")
+check(not _d67_kk_bad,
+      f"⑫k 诊断与判决必须逐站点一致（可证 ⇔ 无理由）：{_d67_kk_bad or '全部一致'}"
+      f" · 已核对 **{len(_d67_detail)}** 个裸站点"
+      f"——★ 两条路径独立（不动点 vs 直接递归文本）：诊断**不许**成为第二份意见")
+
 _CHECK_BUDGET = {"①": 2, "②": 1, "③": 1, "④": 7, "⑤": 6,
-                 "⑥": 3, "⑦": 2, "⑧": 11, "⑨": 5, "⑩": 3, "⑫": 9}
+                 "⑥": 3, "⑦": 2, "⑧": 11, "⑨": 5, "⑩": 3, "⑫": 11}
 # ★★ 先**快照**：⑪ 自己的断言也会经 check() 计数 ⇒ 若不快照，⑪ 会把自己算进 ⑩ 的桶
 #   并把总数抬高（实测：总数从 41 变 43、⑩ 从 3 变 4）。快照后 ⑪ 只断言**它之前**的实况。
 _ran_snapshot = dict(ran)
@@ -1114,7 +1309,7 @@ check(_total == _budget_sum,
 # ★★★ ⑪d（P135-18 新增）：**站点数**——同一事实的第二个独立来源。
 #   ⑪c 数调用 ⇒ 随语料漂移；⑪d 数**调用者行号** ⇒ 与循环次数无关。
 #   两者**必须分开报**：⑪c 变动未必是覆盖丢失，⑪d 变动必然是「某个 check 不再执行」。
-_SITE_BUDGET = 44
+_SITE_BUDGET = 46
 _n_site = _n_site_snapshot
 check(_n_site == _SITE_BUDGET,
       f"⑪d 已执行 check 的**站点**数 = {_n_site}（冻结 {_SITE_BUDGET}）"
