@@ -610,8 +610,10 @@ done
 #     把它们逐条写进 `_must` 会把清单变成维护负担、收益远低于成本 ⇒ 故意不覆盖，见
 #     `revolve/P135-19-WHITELIST-COVERAGE.md` 的「故意不补」一节。
 _unmust_md=""
+_n_unmust=0
 for _m in "$ROOT"/.ops/*.md; do
   [ -f "$_m" ] || continue
+  _n_unmust=$((_n_unmust+1))
   _mb=${_m##*/}
   _hit=0
   for _must in "${_MUST[@]}"; do [ "$_must" = "06_CONTINUITY/$_mb" ] && { _hit=1; break; }; done
@@ -622,7 +624,7 @@ done
   say '★★ `.ops/` 顶层 .md 未列入归档必需品 ⇒'"$_unmust_md"'（新增 .md 须同时加进上方 _must）⇒ 中止'
   exit 10
 }
-say "归档必需品齐备：DECISIONS.md + CARD-CHECKLIST.md + COMPLIANCE-BASELINE.md + ENV-NOTES.md + 七脚本（rebuild_full / repack / audit_consistency / check_cards / blind_copy / restore_out / sync_check）"
+say "归档必需品齐备：DECISIONS.md + CARD-CHECKLIST.md + COMPLIANCE-BASELINE.md + ENV-NOTES.md + 七脚本（rebuild_full / repack / audit_consistency / check_cards / blind_copy / restore_out / sync_check）（.ops/ 顶层 .md 实测 ${_n_unmust} 件，全部已在 _must）"
 
 # ★★ P135-20（Cycle 283）：`_must` 的**入包侧**完整性断言 —— 消灭「`.ops/` 顶层普通文件
 #   拷贝失败而无人报红」。★ 与上一条（`.md ⊆ _MUST`）方向**相反**、**互补**：
@@ -637,8 +639,10 @@ say "归档必需品齐备：DECISIONS.md + CARD-CHECKLIST.md + COMPLIANCE-BASEL
 #   ★ 只比「**普通文件**」：`.ops/archive`、`.ops/scripts`、`.ops/scratch` 是目录，
 #     `cp -f` 无 `-r` 本就不拷（`DEF-26P-12` 已记），故不得计入。
 _topmiss=""
+_n_top=0
 for _p in "$ROOT"/.ops/*; do
   [ -f "$_p" ] || continue
+  _n_top=$((_n_top+1))
   _pb=${_p##*/}
   [ -f "$PKG/06_CONTINUITY/$_pb" ] || _topmiss="$_topmiss $_pb"
 done
@@ -646,7 +650,11 @@ done
   say '★★ `.ops/` 顶层普通文件未入包 ⇒'"$_topmiss"'（通配拷贝静默失败：查权限/磁盘/文件名）⇒ 中止'
   exit 11
 }
-
+say ".ops/ 顶层普通文件核对通过：实测 ${_n_top} 件，全部在包内"
+# ★ P135-62（Cycle 317）：本条与上一条的判据都是**全称量化**（「对 S 中每个 x，P(x)」），
+#   空集时**空真**是正确逻辑、不是被掩盖的失败 ⇒ 故意**不加**「必须非空」断言（那会误报）。
+#   但空真必须**可见**：把实测件数印进通过消息，`0 件` 与「全部在包内」同屏 ⇒ 人一眼看得出。
+#   真正的兜底是下方 599 行的 `_must`（`[ -s "$PKG/$_must" ]`）
 # ★★ P134-14e（Cycle 265）：入包**差集**核对 —— 消灭「新增 `.ops/scripts/*` 静默漏包」。
 #   动机（Cycle 264 **实测**，不是假想）：新增 `test_audit_k27judge.py` 后，上方入包白名单
 #   （`for _s in …`）未同步，而本文件的注释自己早就写着「新增审计脚本时必须同步加到这里与下方

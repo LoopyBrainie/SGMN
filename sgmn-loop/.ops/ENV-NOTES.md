@@ -792,3 +792,68 @@ say '…（`revolve/` …）'"$_var"'…'    # ✔ 需要反引号时：单引�
 
 `_p135_44_test.sh` 在 git 但**不在 trainer**（`P135-57` 反向缺口）⇒ 本地枚举 152 站点、trainer **150**。
 ⇒ 交付相关普查一律在 trainer 上跑，并把结果取回留档。
+
+## 交付入口只有 `repack.sh`；改 → push → 核 md5（`P135-62`，Cycle 317）
+
+### 一、唯一受支持的交付入口是 `repack.sh`
+
+`$PKG` 是**持久化**暂存目录：`${SGMN_PKG:-$(dirname "$ROOT")/.pkg/SGMN_LOOP_PACKAGE}`。
+`03_LEDGERS/MANIFEST.md` / `00_README.md` / `00_SCOPE.md` 等**不是源树文件**，由
+**`repack.sh`（约 306-320 行）**从源树**生成**进 `$PKG`。
+
+⇒ **直接 `bash .ops/scripts/rebuild_full.sh` 不会重生成它们** ⇒ 上一轮遗留的**陈旧生成物**
+会被打进新包，而 zip 其余字节都是当前的 ⇒ **同源树指纹、不同 zip md5** ⇒ 复现闸门 **rc=15**。
+
+```bash
+# ✘ 错：为拿真 rc 而直接调（会把陈旧 manifest 带进包）
+bash .ops/scripts/rebuild_full.sh
+
+# ✔ 对：只经 repack.sh；真 rc 从日志/存档名读
+bash .ops/scripts/repack.sh > /tmp/b.log 2>&1; echo rc=$?
+grep -oE 'MANIFEST 校验：OK=[0-9]+ +FAILED=[0-9]+' /tmp/b.log | tail -1
+ls -1t .ops/archive/*.stale-rc*.zip | head -3     # 内部 rc 在文件名里（stale-rcN-）
+```
+
+★ **实测证据（Cycle 317）**：台账同时存在
+`498983d9… 55071247 指纹22dd13a8…`（陈旧 manifest）与 `3aed720e… 55071315 指纹22dd13a8…`（正确）
+⇒ 闸门 rc=15；逐成员比对唯一差异是 `03_LEDGERS/MANIFEST.md` +140 B。
+★ 被污染的台账行**不删**（一切皆留档）；源树一变指纹就变、冲突自然解除。
+
+### 二、改完必须立刻 push，并**立刻核 md5**
+
+同一个坑已复发多次：**本地改了 ≠ trainer 改了**。漏推的后果是「跑的是旧版，而日志看起来正常」。
+
+```bash
+# 固定的三步，缺一不可
+$EDITOR .ops/scripts/xxx.sh
+.ops/scripts/push52.sh .ops/scripts/xxx.sh
+bash .ops/scripts/run_on_trainer_stdin.sh 'md5sum /home/ec2-user/sgmn-loop/.ops/scripts/xxx.sh' | cut -c1-32
+md5sum .ops/scripts/xxx.sh | cut -c1-32        # 两者必须相同
+```
+
+★ **包内核实必须比 md5，不能只比「文件存在」** —— 存在但不新鲜的件是最难发现的一类。
+
+### 三、反引号在双引号内会被**命令替换**（已第四次复发）⇒ 用机械检视
+
+```bash
+# 凡 say "…" 里出现未转义反引号，那次 say 会执行命令并把输出吞掉
+awk '/^[[:space:]]*say "/ && /`/ {printf "%d: %s
+", NR, $0}' .ops/scripts/*.sh
+```
+
+★ **为什么必须机械检视**：被吞掉之后消息**仍然读起来合理**
+（实测渲染成「（ 顶层 .md 实测 2 件」—— `.ops/` 消失而句子照样通顺）
+⇒ **人眼复核不可靠**，必须靠 `grep`/`awk` 数到 0。
+★ 需要反引号时用单引号跳出：`say '… `x` …'"$_var"'…'`。
+
+### 四、全称量化的「空真」不是缺陷，但必须可见
+
+`[ -z "$acc" ]` 里 `acc` 来自「对集合 S 穷举」时，**S 为空则该命题为真**——正确逻辑。
+★ **不要**给它加「集合必须非空」断言：那会让合法空集**报红**（误报），且不增加任何覆盖。
+★ **要**把件数印进通过消息（`实测 N 件`），让「什么都没查」与「全都对」**同屏可辨**。
+
+### 五、块级证据必须标明级别
+
+从真脚本**逐字抽取**行区间并喂受控输入 = **块级端到端**，它证明「这段逻辑在给定输入下会红且指名」，
+**不**证明「整脚本在真树上会走到这段」。凡结论依赖块级，必须在边界的**第 1 条**写明。
+★ 抽取的行号要**运行时求得**（`grep -n` / `awk`），不得硬编码 —— 本卡加 2 行就让 4 处行号位移。
