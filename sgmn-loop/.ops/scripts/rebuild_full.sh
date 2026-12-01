@@ -23,6 +23,54 @@ PKGDIR=$(dirname "$PKG")
 MIN_FILES_ABS=${MIN_FILES_ABS:-0}   # ★ 相对判据为主（入包 ≥ 源文件数）；绝对下限可选
 say() { echo "[$(date -u +%H:%M:%S)] $*" | tee -a "$LOG"; }
 
+# ★★★ P135-45（Cycle 308 · 决定二百九十六）：**中止时不留「看起来正常的」交付包**
+#
+#   病灶（改前实测，trainer）：
+#     · `rm -f` 旧包在 :566、`zip` 生成在 :571 ⇒ **:566 之前有 25 个 `exit` 站点**
+#       （全文共 35 个站点、15 个退出码），每一条都把**上一轮**的包留在原名上。
+#       实测：注入使 :201 以 rc=7 中止（16:48:40），而 zip 的 md5 与 mtime
+#       （06:46:10）**一字未变**、**无任何标记** ⇒ 一份「看起来正常、实际已过期」的交付包。
+#     · `:571` 之后还有 9 个失败站点，留下的是**本次新生成、mtime 新鲜、但该次运行未通过**的包。
+#       实测：注入使 :674 以 rc=15 中止，zip 的 mtime 是 **16:49:42**（新鲜），
+#       而 md5 与上一轮**完全相同**（打包可复现 ⇒ 源树未变即同串字节）。
+#       ★★ 于是「md5 对得上」这个最常用的自检手段在此**完全失效** —— 它不能区分
+#          「这次跑成功了」与「这次跑失败了但树没变」。唯一可靠量是 mtime，而它恰是新鲜的。
+#
+#   ⇒ 处置：**EXIT trap 一处覆盖全部站点**。
+#     ★ 为什么不是「在 34 个 `exit` 前各加一句 `rm`」：那是 34 次重复，且**以后新增站点必漏**
+#       （同族于 `P135-22`「没行 = 永远绿」）。trap **不在**站点清单里 ⇒ **不可能漏掉一个站点**，
+#       连脚本没枚举到的路径（`set -u` 触发、被 INT/TERM 打断、bash 自己报错退出）也覆盖。
+#     ★ 为什么是「改名存档」而不是「删除」：`repack.sh` §⓪ 会先把旧包快照进 `.ops/archive/`，
+#       但**直接**跑本脚本时没有那层保护 ⇒ 删除会丢掉唯一一份完好包，违反用户规则「一切皆留档」。
+#       改名两头都满足：**原名不在了**（拿不到、不可能被误用）、**字节还在**（存档带 rc 与时刻）。
+#     ★★ 存档名必须以 `.zip` 结尾：`SRC_DIGEST` 的 `find` 用 `! -name "*.zip"` 排除打包产物
+#       ⇒ 若叫 `….zip.STALE` 就会**混进源树指纹**，下次打包凭空多一项 ⇒ 假红。
+#     ★★ 成功路径必须**完全不受影响**（`P135-31` 判据 (b)）：只有走到最后一行的 `_BUILD_OK=1`
+#       才跳过；否则「两次打包同 md5」会被自己打乱。
+_BUILD_OK=0
+_STALE_DIR=$ROOT/.ops/archive
+_p135_45_abort() {
+  _rc=$?
+  [ "${_BUILD_OK:-0}" = "1" ] && return 0
+  for _z in "$ROOT/SGMN_LOOP_full.zip" "$ROOT/LOOP_REPORT_full.zip"; do
+    [ -f "$_z" ] || continue
+    mkdir -p "$_STALE_DIR" 2>/dev/null || true
+    _dst="$_STALE_DIR/${_z##*/}"; _dst="${_dst%.zip}.stale-rc${_rc}-$(date -u +%Y%m%dT%H%M%SZ).zip"
+    if mv -f "$_z" "$_dst" 2>/dev/null; then
+      say "★★ 构建未通过（rc=$_rc）⇒ 包已改名存档，原名不保留：${_dst#$ROOT/}"
+    else
+      rm -f "$_z" 2>/dev/null || true
+      say "★★ 构建未通过（rc=$_rc）⇒ 无法改名存档，已删除原名：${_z#$ROOT/}"
+    fi
+  done
+  return 0
+}
+trap _p135_45_abort EXIT
+# ★ 把 INT/TERM 也接进来：默认行为是「进程直接死」，**EXIT trap 不会跑** ⇒ 会被 Ctrl-C 绕过。
+#   改为先 `exit 130/143` ⇒ 触发 EXIT trap ⇒ 同样不留包。退出码保持惯例值（130=SIGINT、143=SIGTERM）。
+trap 'exit 130' INT
+trap 'exit 143' TERM
+
 # ★★★ P135-31（Cycle 300 · 决定二百八十八）：**确定性生成锚点**
 #   病灶：本脚本把 `$(date -u "+%Y-%m-%d %H:%M:%S")` 内嵌进包内文档 ⇒ 每打一次包，
 #   包内就有文档内容不同（实测 4 件：01_FRAMEWORK/00_PROVENANCE.md、03_LEDGERS/MANIFEST.md、
@@ -682,4 +730,7 @@ printf '%s\t%s\t%s\t%s\t%s\t%s\n' "$_UTC_NOW" "$_ZIP_MD5" "$_ZIP_BYTES" "$_NDIR"
 say "打包时刻已记入包外台账：.ops/state/build-log.tsv（$_UTC_NOW UTC）"
 
 say "===== 完整包重建结束（校验通过）====="
+# ★ P135-45：走到这里才算**通过** ⇒ 置成功标志，EXIT trap 才放过这两个包。
+#   ★ 必须在**最后一行 say 之后**：若那句 say 自己失败（rc≠0），仍应撤走产物。
+_BUILD_OK=1
 exit 0
