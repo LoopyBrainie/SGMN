@@ -85,9 +85,24 @@ do_pin() {   # $1 = tag
   esac
   [ -f "$_p_root" ] || { say "★★ 无根级全量包可钉（$_p_root 不存在）⇒ **钉住失败**（不得把「没钉」记作「已钉」）"; return 17; }
   mkdir -p "$_p_dir" || { say "★★ 无法创建 $_p_dir ⇒ 钉住失败"; return 17; }
-  _p_cur=$(md5sum "$_p_root" | cut -d' ' -f1)
+  # ★★★ P135-60（Cycle 316）：**任何比较之前先判非空**。
+  #   病灶（本轮实测确认，端到端）：若两路 `md5sum` 都取不到值（盘错/半写/权限灾），
+  #   则 `_p_cur` 与 `_p_old` **都是空串** ⇒ `[ "" = "" ]` **成立**
+  #   ⇒ 打印「已存在且内容相同」并 `return 0` ⇒ **静默certify 一个坏基线**。
+  #   ★ 这与本机制要防的事**恰好同型**（「没有任何日志说它变了」），只是在更前面一层：
+  #     不是「静默替换」，而是「**静默宣布没变**」。
+  #   ⇒ 空值**不可判定**，一律判红（`loop.md`：判据从未被计算不得记作 PASS/FAIL）。
+  _p_cur=$(md5sum "$_p_root" 2>/dev/null | cut -d' ' -f1)
+  case "$_p_cur" in
+    [0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f]*) : ;;
+    *) say "★★ 无法计算根包 md5（'$_p_cur' 不是 32 位十六进制）⇒ **钉住失败**（不得把「没测到」记作「已钉」）"; return 17 ;;
+  esac
   if [ -e "$_p_dst" ]; then
-    _p_old=$(md5sum "$_p_dst" | cut -d' ' -f1)
+    _p_old=$(md5sum "$_p_dst" 2>/dev/null | cut -d' ' -f1)
+    case "$_p_old" in
+      [0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f]*) : ;;
+      *) say "★★ 无法计算既有钉住件 md5（'$_p_old'）⇒ **钉住失败**（既有基线是否相同**无法判定**，既不能幂等也不能覆盖）"; return 17 ;;
+    esac
     if [ "$_p_old" = "$_p_cur" ]; then
       say "钉住（幂等）：$(basename "$_p_dst") 已存在且内容相同（$_p_cur）⇒ 不重复复制"
       return 0
@@ -364,8 +379,26 @@ _mf_rec=$(mktemp)   || { say "★★ mktemp 失败 ⇒ 中止"; exit 7; }
   done
 ) | LC_ALL=C sort -u > "$_mf_truth"
 grep -E "^[0-9a-f]{32}  " "$ROOT/MANIFEST.md" | sed 's/^[0-9a-f]\{32\}  //' | LC_ALL=C sort -u > "$_mf_rec"
+# ★★★ P135-60（Cycle 316）：**先证明「枚举到了东西」，再接受「缺口 0」**。
+#   病灶（机制已实测）：`comm -23 <<空真值>> <<有记录>>` 输出**空** ⇒ `[ -z "$_miss_mf" ]` 成立
+#   ⇒ 打印「覆盖核对通过（缺口 0）」。即 **「没枚举到任何文件」与「枚举到的都记全了」
+#   在这一行上不可区分** —— 一次测量没有发生，而检查把它读成了「干净」。
+#   ★ 为什么必须有这条：这是交付路径上的**覆盖率**断言。它假绿 = 后面所有
+#     「MANIFEST 逐文件 md5 复核」都在为一个**没被覆盖**的集合背书。
+#   ⇒ 三重前置：真值非空、记录非空、缺口为空，三者**各自成立**才允许打印「通过」。
+_mf_truth_n=$(wc -l < "$_mf_truth" 2>/dev/null || echo 0)
+_mf_rec_n=$(wc -l < "$_mf_rec" 2>/dev/null || echo 0)
 _miss_mf=$(LC_ALL=C comm -23 "$_mf_truth" "$_mf_rec" | tr '\n' ' ')
 rm -f "$_mf_truth" "$_mf_rec"
+if [ "${_mf_truth_n:-0}" -le 0 ]; then
+  say "★★ MANIFEST 覆盖核对**不可判定**：独立枚举产出 0 个文件（预期应 ≥ 1）⇒ 中止"
+  say "   ★ 「枚举到 0 个」不等于「没有漏记」—— 前者是**测量没发生**，后者才是结论。"
+  exit 12
+fi
+if [ "${_mf_rec_n:-0}" -le 0 ]; then
+  say "★★ MANIFEST 覆盖核对**不可判定**：MANIFEST 里解析出 0 条 md5 记录 ⇒ 中止（格式变了或文件缺失）"
+  exit 12
+fi
 [ -z "$_miss_mf" ] || {
   # ★ P135-27（Cycle 289）：本条自 Cycle 289 起覆盖**三个**范围（`revolve/` 整树 + `dir*/` 整树
   #   + **根级 `dirNN_*` 散件**）。原文只写前两个 ⇒ 根级文件报红时**指错地方**（会把人引去
@@ -373,7 +406,7 @@ rm -f "$_mf_truth" "$_mf_rec"
   say "★★ MANIFEST 漏记 ⇒$_miss_mf（"'`revolve/`、`dir*/` 或**根级 `dirNN_*`**'" 的常规文件没有逐文件 md5 记录）⇒ 中止"
   exit 12
 }
-say 'MANIFEST 覆盖核对通过：`revolve/`+`dir*/` 常规文件全部有 md5 记录（缺口 0）'
+say "MANIFEST 覆盖核对通过：独立枚举 ${_mf_truth_n} 件 / MANIFEST 记录 ${_mf_rec_n} 条 / 缺口 0（revolve/ + dir*/ + 根级 dirNN_* 的常规文件全部有 md5 记录）"
 
 # ---------- ③c ★★★ P 类陈旧副本不变量（陈旧副本仍是正本的**前缀**）----------
 # ★ 动机（`P135-38`，由 `P135-36` §6 的根级普查派生）：`P135-28` 判根级 `DECISIONS.md` /

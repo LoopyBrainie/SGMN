@@ -356,7 +356,7 @@ mkdir -p "$PKG/06_CONTINUITY/.ops/scripts"
 #   若它自己不在包里，则归档中「闸门存在」与「闸门可执行」不可复核（同 P134-14d 的道理）。
 for _s in rebuild_full.sh repack.sh tree_census.py tree_gate.sh audit_consistency.py audit_counts.py test_audit_counts.py \
           test_audit_boundary9.py test_audit_k27judge.py check_cards.py blind_copy.sh restore_out.sh \
-          sync_check.sh scope_boundary.py; do
+          sync_check.sh scope_boundary.py empty_match_census.py; do
   cp -f "$ROOT/.ops/scripts/$_s" "$PKG/06_CONTINUITY/.ops/scripts/$_s" \
     || { say "★★ 打包脚本入包失败：$_s ⇒ 中止"; exit 7; }
 done
@@ -588,6 +588,7 @@ declare -a _MUST=(
              "06_CONTINUITY/.ops/scripts/scope_boundary.py"
              "06_CONTINUITY/.ops/scripts/tree_census.py"
              "06_CONTINUITY/.ops/scripts/tree_gate.sh"
+             "06_CONTINUITY/.ops/scripts/empty_match_census.py"
 )
 # ★★ P135-43（Cycle 305）：`-f` → `-s`。**注入实测**：把 `evidence/table.md` 置成 0 字节
 #   （文件仍在）⇒ `-f` 判据**照样绿**，而包内证据表是空的。当时会被门A 连带抓到（rc=14），
