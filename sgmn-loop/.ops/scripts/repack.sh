@@ -449,6 +449,38 @@ md5sum -c /tmp/_mf.txt > /tmp/_mf_check.txt 2>&1
 OK=$(grep -c ": OK$" /tmp/_mf_check.txt)
 BAD=$(grep -c ": FAILED$" /tmp/_mf_check.txt)   # ★ 只匹配行尾的 FAILED（文件名里含 "FAILED" 不算失败）
 say "MANIFEST 校验：OK=$OK  FAILED=$BAD"
+# ★★★ P135-71（Cycle 326 · 决定三百一十五）：把 `OK=` 的**口径**写在它旁边。
+#
+#   为什么必须多打这一行（④ 的核心理由）：
+#   本脚本同一屏上还有一行 `MANIFEST.md = 3927 行`（③，**总行数**），
+#   而 `rebuild_full.sh` 又会打 `zip 非目录条目 = N+1`（**包内文件数**）。
+#   三个数都在、都正确、**口径全不同**：
+#     · 3927 = MANIFEST.md 的**全部行**（含标题/空行/散文）
+#     · 3645 → 3496 = **记录行**（`^[0-9a-f]{32}  `），这才是 `OK=` 的分子
+#     · 3496 = **唯一路径**（同一文件被两个扫描域各收一次时，记录行会比它大）
+#     · 3519/3520 = **包内**文件数（★ 与上面**不可互校**：MANIFEST 记**源树路径**
+#       `./dir100/R1.py`，包内是**重新分桶**的 `02_ROUNDS/dir100/R1.py`
+#       ⇒ 实测两集合的差集各为 3520 / 3496，即近乎全不相交。见 `P135-71` §1.4）
+#   ⇒ 下一个人若拿 `OK=` 与「非目录」互相当交叉验证，会得到一个**假信号**（差 125）。
+#     消不掉的是命名空间差异，能消的是行数/重复口径 —— 所以至少要让口径**看得见**。
+#
+#   ★ 原行 `MANIFEST 校验：OK=…  FAILED=…` **一字不改**：`.ops/ENV-NOTES.md` 里
+#     记着 `grep -oE 'MANIFEST 校验：OK=[0-9]+ +FAILED=[0-9]+'` 这个取数法，改格式就是改契约。
+_MF_TOT=$(wc -l < "$ROOT/MANIFEST.md")
+_MF_REC=$(grep -cE "^[0-9a-f]{32}  " "$ROOT/MANIFEST.md")
+read -r _MF_UNIQ _MF_DUP _MF_DIV <<EOF
+$(grep -E "^[0-9a-f]{32}  " "$ROOT/MANIFEST.md" | LC_ALL=C sort -k2,2 | awk '
+  { h=$1; p=substr($0,35); n[p]++;
+    if (p in _first) { if (_first[p] != h) _div[p]=1 } else _first[p]=h }
+  END { dup=0; ndiv=0
+        for (p in n) { if (p in _div) ndiv++; else dup += n[p]-1 }
+        printf "%d %d %d\n", length(n), dup, ndiv }')
+EOF
+say "MANIFEST 口径：总行=${_MF_TOT} 记录行=${_MF_REC}（★ 行数口径，非文件数） 唯一路径=${_MF_UNIQ} 重复行=${_MF_DUP} 同路径不同md5=${_MF_DIV}（真分叉）"
+say "  ★ 上列各数与「包内非目录 / zip 非目录条目」**不可互校**：前者记源树路径，后者是包内重新分桶的路径（差集近乎全不相交）"
+if [ "${_MF_DUP:-1}" != "0" ] || [ "${_MF_DIV:-1}" != "0" ]; then
+  say "★★ MANIFEST 重复行=${_MF_DUP} / 真分叉=${_MF_DIV} ⇒ **不为这份 MANIFEST 背书**（★ 生成侧 gen_manifest.sh 本应先拦住，此处为第二道）"
+fi
 # ★★★ P135-17（Cycle 280）：原实现**只报告不阻断** —— `FAILED>0` 时仅打印，随后照旧
 #   走到末尾打印「打包结束（全部校验通过）」并 exit 0 ⇒ **包已损坏却宣告全部通过**。
 #   这正是本脚本 line 146 自己记载的 `DEF-26P-10`「假成功」同型缺陷，当时只修了
