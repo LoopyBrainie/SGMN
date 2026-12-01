@@ -1,6 +1,6 @@
 # MANIFEST · SGMN Loop（`revolve/DIR-*` 目录 126 个〔非方向总数〕；SUCCEEDED = 57 / 57）
 
-> 生成：内容锚点 10deb2538cf3（= md5(evidence/table.md + decisions/DECISIONS.md) 前 12 位；★ 非打包时刻，打包时刻见源树 .ops/state/build-log.tsv）
+> 生成：内容锚点 f6594e9da2c2（= md5(evidence/table.md + decisions/DECISIONS.md) 前 12 位；★ 非打包时刻，打包时刻见源树 .ops/state/build-log.tsv）
 > 校验：逐文件 md5（`md5sum -c`）
 
 ## 核心台账
@@ -31,7 +31,7 @@ d627feb14f3641bb9f095cadd06ec026  ./REPORT.md
 a70ff3b1cf42a268d1c17a4f5a977acf  ./SUMMARY.md
 d80efc637d5205fea9946aea6c05bd05  ./VERDICT-SCAFFOLD.md
 b1dd66c311fcc3100c1e8de2d922c1ca  ./VERDICT.md
-8718588e08971ff1185cafc63ad7b0bf  ./decisions/DECISIONS.md
+c3cc29fe3df68e992bccae9860dfc9c5  ./decisions/DECISIONS.md
 48ac8d6b8914f8ac0026ed6df746e934  ./framework/SGMN_v2.4_架构设计.md
 517295bd03e83b9f20fe4278496dc40b  ./ledger.md
 469f5596908f386a6017db24ee9e9eff  ./revisions.md
@@ -654,7 +654,7 @@ fc17a38aeab74a3868fc5660be36b3e1  ./revolve/P135-62-RESIDUAL-CLASS.md
 caccc8d10dd52ff90fc116243ad4a5a9  ./revolve/P135-7/probe_p135_7_expressibility.py
 484acb5504f9bc97b61d7262e3361a6c  ./revolve/P135-7/probe_p135_7_mechanism.py
 78950eb0fdd7a5b05ca4fd5023d60ec0  ./revolve/P135-70-PROOF-CHAIN.md
-3d5792bc78be784d8324ccb59c927d8d  ./revolve/P135-71-MANIFEST-DUP.md
+1e4a45ef977307414a1064bb2fe16d1b  ./revolve/P135-71-MANIFEST-DUP.md
 974a9342cf09fc403e90a86d2748ec2b  ./revolve/P135-72-FALSE-RED-DIAGNOSIS.md
 ec035d87ed24fc0eced0531be764346e  ./revolve/P135-73-DESTRUCTIVE-PATH.md
 73000e7aa6d7c740fe873d5da336d1fa  ./revolve/P135-74-TREEGATE-OPS-BLIND.md
