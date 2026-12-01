@@ -38,6 +38,8 @@
 退出码
 ------
   0 绿（方向1 为空） · 20 红（方向1 非空） · 2 用法/输入错误 · 3 IO 错误
+  4 **射程判定表未覆盖**（`.ops/` 出现 `OPS_SUBDOMAIN_SCOPE` 未列的子域）⇒ 拒绝生成清单
+    （★ 新增于 `P135-74`：不得默默当作「不比」—— 那正是「未提及 = 隐形」的病根）
 
 ★★ 「从未被计算不得记作 PASS」：清单为空 / 缺失 / 无法解析 ⇒ 一律 **非 0**，
    绝不返回「绿」。空清单会让方向1 平凡为空（vacuous green），这是本工具最需要防的坑。
@@ -70,28 +72,127 @@ ROOT_LEVEL_GLOB = re.compile(r"^dir[0-9].*_.*$")   # shell 的 dir[0-9]*_*
 #   ★ 实测（Cycle 304）：`git ls-tree` 的一级项里以 `dir` 开头者**只有** `dir[0-9]…`
 #     （147 项 = 134 目录 + 13 根级文件），没有 `dir` 前缀的其他拼法 ⇒ 该 glob 精确。
 DIR_SCOPE_GLOB = re.compile(r"^dir[0-9][^/]*$")
-# ★ 与 repack.sh 的枚举保持一致的排除项：
-#   `-not -path "*__pycache__*"` 与 `-not -path "*.ops/*"`。
-#   实测（P135-32）revolve/ 与 framework/ 下**没有** `.ops` 目录 ⇒ 当前两条定义等价；
-#   但排除项仍写上，以免日后有人把 `.ops` 放进 revolve/ 时口径悄悄分叉。
-EXCLUDE_SUBSTR = ("__pycache__", ".ops/")
+
+# ★★★ `P135-74`（Cycle 323）：**`.ops/` 不再整目录排除**，改为**逐子域白名单**。
+#
+#   旧口径：`EXCLUDE_SUBSTR = ("__pycache__", ".ops/")` —— 任何含 `.ops/` 的路径一律出射程。
+#   病根（一句话）：**`.ops/scripts/` 里装的正是全部守卫脚本本身**。若 trainer 上那份
+#   `audit_consistency.py` 与 git 里的不同，则：
+#       · `tree_gate` 仍报「方向1 = 0 · 绿」      （它不去看 `.ops/`）
+#       · 审计照旧按 **trainer 那份** 跑、照旧打印「★ 全部通过」
+#   ⇒ 两者都"看起来正常"，而**所有「审计全过」的结论都带着一个未言明的前提**：
+#     「trainer 上的守卫脚本 == git 里的守卫脚本」。本 loop 过去几十轮的结论都建立在它上面。
+#
+#   ★ 病根不是「缺参照」：`.ops/` 在 git 里**有 64 件**（52 脚本 + 12 根级）⇒ 参照一直在，
+#     只是闸门不去看它。**与 `P135-42`（`dir*/` 2816 件在射程外）同一个病**：射程少写一段。
+#
+#   判据（不是我的心意，是这条）：**代码与文档必须两边一致；在 trainer 上产生的数据
+#   允许两边不同。** 下面每一项都是它的实例，且各自写明理由。
+#
+#   ★ 为什么不「默认纳入」而要白名单：`.ops/archive/` 有 73 个 zip 共 3.7 GB。默认纳入会
+#     让**每次**闸门都对 3.7 GB 做全量 md5；而它是二进制、按「一切皆留档」只增不减、两边
+#     本就不该相同 ⇒ 闸门会从"慢"变成"被关掉"。同 `⑬a` 排除 `cp` 的理由（`P135-73`）。
+EXCLUDE_SUBSTR = ("__pycache__",)
+# 非根级出现的 `.ops/` 仍排除（`P135-32` 的顾虑：revolve/ 或 framework/ 下若有人放一个
+# `.ops/`，那是局部私有物，不是本闸门的对象）。★ 用 `/.ops/` 而不是 `.ops/`，
+# 正是为了把**根级** `.ops/` 与**嵌套** `.ops/` 区分开 —— 这是本次修法的关键一步。
+NESTED_OPS_EXCLUDE = "/.ops/"
+
+# `.ops/` 逐子域判定：(子域, 是否纳入比较, 理由)。★ 顺序即打印顺序。
+# ★★ 未列出的子域**不纳入**，但 `cmd_gen` 会**硬失败点名**（走树时实测到的子域必须全在表内）
+#    —— 否则「新建了一个子域」就会像旧口径那样**静默地不可见**，而那正是本卡的病根。
+OPS_SUBDOMAIN_SCOPE = (
+    ("scripts", True,
+     "★ 守卫脚本本身（audit/check/gate/manifest/blind_copy/...）：它们都按 trainer 那份跑 "
+     "⇒ 与 git 分歧即「审计全过」失去意义。本卡的主对象。"),
+    ("state", False,
+     "每轮重算的产物（build-log.tsv / tree-manifest.txt / git-tree-manifest.txt）；"
+     "清单文件若纳入会**自我引用**，且每轮必变 ⇒ 纳入即噪音源。"),
+    ("archive", False,
+     "73 个 zip 共 3.7 GB、二进制、按「一切皆留档」只增不减 ⇒ 全量 md5 不可接受，"
+     "两边本就不该相同。"),
+    ("scratch", False,
+     "临时草稿区，不进归档；纳入只会产生方向 2 噪音。"),
+)
+# 根级 `.ops/*`：按**扩展名**分判（同一条判据的另两个实例）。
+OPS_ROOT_SCOPE = (
+    (".md", True,
+     "文档（ENV-NOTES.md / COMPLIANCE-BASELINE.md）：本地编辑、push 到 trainer，"
+     "两边必须逐字节相同。"),
+    (".json", False,
+     "formal_incremental*.json = **正式轮次的运行参数**，由 trainer 上的正式轮写产生；"
+     "已入 git 的只是其中一部分 ⇒ 两边天然可不同（与 `.ops/state/` 同类）。"),
+)
 
 # 未覆盖区域（必须在每次 cmp 的结尾**打印出来**，避免「绿 = 全都对」的误读）
 UNCOVERED = (
     "evidence/",
     "decisions/",
-    ".ops/",
+    ".ops/ 内的 state/ · archive/ · scratch/ · 根级 *.json（逐项理由见 OPS_SUBDOMAIN_SCOPE / "
+    "OPS_ROOT_SCOPE）",
     "根级除 dir[0-9]*_* 之外的散件",
 )
 
 
+def ops_scope(rel: str):
+    """`.ops/…` 的纳入判定 → (是否纳入, 规则键)。★ `.ops/` 的判定**只在这里**。
+
+    规则键用于两件事：① 打印判定表；② `cmd_gen` 的**反向覆盖断言**（实测到的子域
+     / 扩展名必须在表内）—— 没有这个反向断言，白名单会退化成「新东西默认隐身」，
+     〞即本卡要修的那个病。
+    """
+    parts = rel.split("/")
+    if len(parts) == 2:                      # .ops/<file>
+        for ext, inc, _why in OPS_ROOT_SCOPE:
+            if parts[1].endswith(ext):
+                return inc, "root" + ext
+        return False, "root:<未列出扩展名>"
+    sub = parts[1]
+    for name, inc, _why in OPS_SUBDOMAIN_SCOPE:
+        if name == sub:
+            return inc, "sub/" + sub
+    return False, "sub/<未列出的子域>:" + sub
+
+
+def ops_scope_desc() -> str:
+    """射程的**可读描述**，从判定表生成 ⇒ 描述与判定不可能漂（旧版是两处手写文本）。"""
+    inc = [n + "/" for n, i, _w in OPS_SUBDOMAIN_SCOPE if i]
+    exc = [n + "/" for n, i, _w in OPS_SUBDOMAIN_SCOPE if not i]
+    r_inc = [e for e, i, _w in OPS_ROOT_SCOPE if i]
+    r_exc = [e for e, i, _w in OPS_ROOT_SCOPE if not i]
+    return ("递归 revolve/ + 递归 framework/ + 递归 dir[0-9]*/ + 根级 dir[0-9]*_*"
+            " + .ops/{%s} + .ops/*{%s}" % (",".join(inc), ",".join(r_inc))
+            + "（排除 __pycache__ · .ops/{%s} · .ops/*{%s} · 嵌套 .ops/）"
+            % (",".join(exc), ",".join(r_exc)))
+
+
+def dir_prunable(dirrel: str, name: str) -> bool:
+    """走树时是否**不必下钻**该子目录（它下面不可能有射程内文件）。
+
+    ★ 与 `out_path` **同源**：只为省 IO（`archive/` 3.7 GB），**不是**第二份射程定义。
+      否则就是 `P135-32`/`P135-42` 吃过的那个亏（射程写两遍、一处漏改、静默全漏）。
+    """
+    if name == "__pycache__":
+        return True
+    if name == ".ops" and dirrel:
+        return True                          # 嵌套 .ops/ ⇒ 恒排除，不必下钻
+    child = (dirrel + "/" + name) if dirrel else name
+    if child.startswith(".ops/") and child.count("/") == 1:
+        return not ops_scope(child + "/x")[0]
+    return False
+
+
 def out_path(rel: str) -> bool:
-    """射程内的相对路径？（两个调用方共用，保证 gen 与 gitgen 口径一致）"""
+    """射程内的相对路径？（`gen` 与 `gitgen` 共用，保证两侧口径一致）"""
     if not rel:
         return False
     if any(s in rel for s in EXCLUDE_SUBSTR):
         return False
+    if NESTED_OPS_EXCLUDE in rel:
+        return False
     first = rel.split("/", 1)[0]
+    if first == ".ops":
+        return ops_scope(rel)[0]             # ★ `.ops/` 逐子域白名单（`P135-74`）
     if first in RECURSIVE_SCOPE:
         return True
     if DIR_SCOPE_GLOB.match(first):
@@ -194,8 +295,16 @@ def cmd_gen(args) -> int:
         sys.stderr.write("gen: 根目录不存在: %s\n" % root)
         return 3
     rows = {}
+    seen_ops_subs = None      # 走树时**实测**到的 `.ops/` 子域（用于反向覆盖断言）
     for rel_dir, dirnames, filenames in os.walk(root):
-        dirnames[:] = [d for d in dirnames if d != "__pycache__" and d != ".ops"]
+        rel_dir_rel = os.path.relpath(rel_dir, root).replace(os.sep, "/")
+        if rel_dir_rel == ".":
+            rel_dir_rel = ""
+        if rel_dir_rel == ".ops":
+            # ★ 必须在 `dirnames` 被裁剪**之前**取，否则被排除的子域也会跟着消失
+            #   ⇒ 反向断言就永远看不到它们，白名单就退化成「新东西默认隐身」。
+            seen_ops_subs = sorted(dirnames)
+        dirnames[:] = [d for d in dirnames if not dir_prunable(rel_dir_rel, d)]
         for name in filenames:
             full = os.path.join(rel_dir, name)
             rel = os.path.relpath(full, root).replace(os.sep, "/")
@@ -209,12 +318,29 @@ def cmd_gen(args) -> int:
             except OSError as exc:
                 sys.stderr.write("gen: 读失败 %s: %s\n" % (rel, exc))
                 return 3
+
+    # ★★★ `P135-74` 反向覆盖断言：实测到的 `.ops/` 子域必须**全部**在判定表内。
+    #   没有这一条，白名单会退化成「新增子域默认隐身」—— 即本卡要修的那个病（只是换了个形状）。
+    #   同 `rebuild_full.sh` 的 `_SCRIPT_EXCLUDE` 反向核对（排除表每项必须真实存在）。
+    if seen_ops_subs is not None:
+        known = {n for n, _i, _w in OPS_SUBDOMAIN_SCOPE}
+        unknown = [s for s in seen_ops_subs if s not in known]
+        if unknown:
+            sys.stderr.write(
+                "gen: ✗ `.ops/` 出现判定表未列的子域 ⇒ 无法判定是否该比 ⇒ 拒绝生成清单（非 0）：\n"
+                "       %s\n"
+                "     修法：在 tree_census.py 的 OPS_SUBDOMAIN_SCOPE 里给每个子域写明「比 / 不比」与理由。\n"
+                "     ★ 不得默默当作「不比」—— 那正是 `P135-74` 的病根（未提及 = 隐形）。\n"
+                % ", ".join(unknown))
+            return 4
+
     # 根级 dir[0-9]*_* 由 os.walk 的第一层 filenames 自然覆盖（rel 无 '/'）⇒ out_path 已判。
     n = emit(rows, args.out, [
         "tree_census gen（文件系统清单，被检侧）",
         "root: %s" % root,
         "entries: %d" % len(rows),
-        "射程: 递归 revolve/ + 递归 framework/ + 递归 dir[0-9]*/ + 根级 dir[0-9]*_*（排除 __pycache__ / .ops）",
+        "射程: %s" % ops_scope_desc(),
+        ".ops/ 实测子域: %s" % (",".join(seen_ops_subs) if seen_ops_subs else "（无 .ops/）"),
         "排序: UTF-8 字节序",
     ])
     if args.out:
@@ -295,7 +421,7 @@ def cmd_gitgen(args) -> int:
         "repo: %s  subdir: %s" % (repo, args.subdir),
         "HEAD: %s" % head,
         "entries: %d" % len(rows),
-        "射程: 递归 revolve/ + 递归 framework/ + 递归 dir[0-9]*/ + 根级 dir[0-9]*_*（排除 __pycache__ / .ops）",
+        "射程: %s" % ops_scope_desc(),
         "md5 来源: git HEAD 的 blob 内容（不读工作树）",
         "排序: UTF-8 字节序",
     ])

@@ -20,11 +20,17 @@
 #   · 参照 = **git HEAD**。工作树里**未提交**的新文件**不在参照里** ⇒ 本闸门对它们
 #     **天然不可见**。脚本会主动列出射程内未提交/已改动文件并高声警告。
 #   · 射程 = 递归 `revolve/` + 递归 `framework/` + **递归 `dir[0-9]*/`** + 根级 `dir[0-9]*_*`
-#     （排除 `__pycache__` / `.ops`）。
+#     + **`.ops/scripts/`** + **`.ops/*.md`**（详见 `tree_census.py` 的 `OPS_SUBDOMAIN_SCOPE`）。
 #     ★★ `P135-42`（Cycle 304）：此前 `dir*/` 的 2816 件**完全在射程外**，而它们**本来就在
 #        git 里**（`git ls-tree -r HEAD:sgmn-loop` 实测 `dir*/` **2046 件** + 根级 `dir*` 13 件）
 #        ⇒ **参照一直存在，只是闸门不去看它**。补上射程后，方向1/方向3 立刻能看见 `dir*/` 的缺口与分叉。
-#     `evidence/`、`decisions/`、`.ops/`、根级除 `dir[0-9]*_*` 之外的散件仍**未覆盖**。
+#     ★★★ `P135-74`（Cycle 323）：此前**整个 `.ops/` 在射程外**，而 `.ops/scripts/` 装的正是
+#        **全部守卫脚本本身**（也是"参照一直在，闸门不看它"）。后果比 `dir*/` 那次更重：
+#        若 trainer 上那份 `audit_consistency.py` 与 git 不同，本闸门仍报绿、审计照旧按 trainer
+#        那份跑并打印「★ 全部通过」⇒ **两者都"看起来正常"**，而所有「审计全过」的结论都带着
+#        一个未言明的前提。现改为**逐子域白名单**：`scripts/` 与根级 `*.md` **必比**；
+#        `state/`·`archive/`·`scratch/`·根级 `*.json` **不比**（逐项理由见 `OPS_SUBDOMAIN_SCOPE`）。
+#     `evidence/`、`decisions/`、`.ops/` 内上述不比项、根级除 `dir[0-9]*_*` 之外的散件仍**未覆盖**。
 #
 # 用法
 #   .ops/scripts/tree_gate.sh              # 重建参照 + ship + 比对（默认）
@@ -65,7 +71,10 @@ HEAD_SHA="$(git -C "$REPO" rev-parse HEAD)" || die "读不到 HEAD"
 say "HEAD   = ${HEAD_SHA:0:8}"
 
 # ---- ① 主动暴露「参照看不见的东西」：射程内的未提交/已改动文件
-_dirty="$(git -C "$REPO" status --porcelain -- "$SUBDIR/revolve" "$SUBDIR/framework" 2>/dev/null)"
+# ★ `P135-74`：`.ops/scripts` 与 `.ops/*.md` 现在**在射程内** ⇒ 它们的未提交改动也必须
+#   高声警告，否则「新写的守卫脚本还没 commit」就会像旧口径那样静默地不被比。
+_dirty="$(git -C "$REPO" status --porcelain -- "$SUBDIR/revolve" "$SUBDIR/framework" \
+               "$SUBDIR/.ops/scripts" "$SUBDIR/.ops" 2>/dev/null)"
 _untracked_root="$(git -C "$REPO" status --porcelain --untracked-files=all -- "$SUBDIR" 2>/dev/null \
                    | grep -E '^\?\? .*/dir[0-9][^/]*_[^/]*$' || true)"
 if [ -n "$_dirty$_untracked_root" ]; then
