@@ -135,9 +135,15 @@ else
   #   ★ 实测 `evidence/` 现有 `*.md` 恰为 **2** 件（`ledger.md` / `table.md`）⇒ 泛化后与改前
   #     **逐件等价**（不是「近似等价」），故这一改**不改变**并集。
   #   ★ 排序用 LC_ALL=C 与本脚本其余各节一致；`md5sum -c` 与 §③b 的集合包含断言都不依赖行序。
-  find ./evidence -maxdepth 1 -type f -name '*.md' | LC_ALL=C sort | while read -r f; do
-    md5sum "$f"
-  done
+  #   ★ P135-71 修：原稿此处用 `find ./evidence`，会**新增一个 find 站点** ⇒ `audit_consistency.py`
+  #     的 `⑫e`（`find` 站点冻结普查 5+3+15=23）立刻报红。改用与下面「根级 `dirNN_*` 散件」
+  #     同款的 **glob + `[ -f ]` 守卫**惯用法：既**不新增** find 站点（冻结值一字不动），
+  #     也没有「find 打在符号链接路径上静默返回 0」那一类隐患。`export LC_ALL=C` 保证
+  #     glob 展开顺序确定（glob 的排序受 LC_COLLATE 影响，不显式钉住就不是逐字节可复现的）。
+  ( export LC_ALL=C; for _f in ./evidence/*.md; do
+      [ -f "$_f" ] || continue
+      md5sum "$_f"
+    done )
 } > "$DEST" || { echo "★★ 写入失败：$DEST" >&2; exit 1; }
 [ -s "$DEST" ] || { echo "★★ 生成了空文件：$DEST" >&2; exit 1; }
 fi
@@ -175,7 +181,7 @@ if [ "${_MF_DIV:-1}" != "0" ]; then
 fi
 if [ "${_MF_DUP:-1}" != "0" ]; then
   echo "★★ MANIFEST 出现 ${_MF_DUP} 行**重复路径**（同一文件被两个扫描域各收一次）⇒ 记录行 ${_MF_REC} != 唯一 ${_MF_UNIQ} ⇒ 不交付" >&2
-  echo "   处置：把重叠的那一节收窄，或把重复的那一节改成 find 该域（★ 不得删域，见 P135-22）" >&2
+  echo "   处置：把重叠的那一节收窄，或把重复的那一节改成「按该域枚举」（★ 不得删域，见 P135-22）" >&2
   exit 6
 fi
 exit 0
