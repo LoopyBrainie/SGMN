@@ -799,6 +799,14 @@ fi
 # ★ 必须在**所有**包内文件写完（含 08 的 00_SCOPE.md 与 ⑧ 的 00_MANIFEST.md）之后才归一。
 FIXED_EPOCH=${SOURCE_DATE_EPOCH:-946684800}
 case "$FIXED_EPOCH" in ''|*[!0-9]*) say "★★ SOURCE_DATE_EPOCH='$FIXED_EPOCH' 非非负整数 ⇒ 退回 946684800"; FIXED_EPOCH=946684800 ;; esac
+# ★★★ P135-67（Cycle 319）：`find` 默认（`-P`）**不跟随**命令行给出的**起点本身**。
+#   若 `$PKG` 是符号链接（换卷、或有人用 `SGMN_PKG` 传一条链接），下面这条 `find`
+#   会静默返回 **0 件、rc=0、无 stderr** ⇒ `touch -h` **一个文件都不会碰**,
+#   而 `rc=0` ⇒ mtime 归一"成功" ⇒ **可复现性断言变成靠运气**（同一指纹可能打出不同 zip）。
+#   ★ 为何静态判据不夠：`$PKG` 由 `:19` 的 `$(dirname "$ROOT")/.pkg/…` 构造，静态看不出
+#   它是否链接 ⇒ `audit_consistency.py ⑫` 对 `find "$PKG"` 只能靠**白名单 + 本条运行期背书**。
+#   ★ `-L` 对**不存在**路径也为真 ⇒ 本条在"首次构建、暂存区尚未建"时不会误红。
+[ ! -L "$PKG" ] || { say "★★ \$PKG 是**符号链接**（→ $(readlink "$PKG")）⇒ find 会静默 0 件、touch 一个不碰却 rc=0 ⇒ 中止"; exit 20; }
 if ! find "$PKG" -exec touch -h -d "@$FIXED_EPOCH" {} + ; then
   say "★★ mtime 归一失败 ⇒ 包不可能可复现 ⇒ 中止"; exit 16
 fi

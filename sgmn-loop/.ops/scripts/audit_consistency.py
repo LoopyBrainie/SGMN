@@ -732,8 +732,200 @@ else:
 #   造必然通过的断言（那是假守卫，同 `k17` 的结构性空）。
 # ★ 本项**钉的是当前库的实测值**（与 `-REC-29/30/31` 同性质）：新增/删除一个
 #   `check()` 或让某项的守卫条件变化 ⇒ **会红**，那是**预期**，改数须走新 revision。
+# ============================================================================
+# ⑫ `find` 起点为裸变量时须可证已解析（`P135-67`，Cycle 319，决定三百〇八）
+# ----------------------------------------------------------------------------
+# 缺陷：`find` 默认（`-P`）**不跟随命令行给出的起点本身**。若起点是符号链接，它返回
+#   **0 件、rc=0、无 stderr** ⇒ 计数为 0 而看起来成功。实测（本 cycle）：
+#   `find /home/ec2-user/sgmn-loop -type f` = 0；`find /home/ec2-user/sgmn-loop/` = 4004。
+#   ★ 而 `md5sum .../MANIFEST.md` **能**穿过同一链接 ⇒ 「逐件 md5 都对得上」**不能**证明
+#   「枚举到了东西」（两条代码路径不同）⇒ 这个错**不会被任何 md5 交叉核对发现**。
+# ★ 为何只有这条规则：安全性由**机制**决定，不是由写法决定。
+#   ① `find "$ROOT/$x"` —— 符号链接是**中间分量**，VFS 解析，`-P` 管不到 ⇒ 安全。
+#   ② `cd X && find .` / `find ./rel` —— 起点是相对路径，不涉及符号链接 ⇒ 安全。
+#   ③ `find "$VAR"`     —— 起点**就是**那条路径 ⇒ `VAR` 是链接时返回 0 ⇒ **本项只判这一种**。
+#   ⇒ `①`/`②` 两类**不入守卫**：对它们做静态 cwd 推导必然大量误报，而**误报的守卫会被
+#     加白名单加到失效**，比没有守卫更糟（`P135-67` §1.5-2）。
+# ★ Python 侧**另判**、不并入：实测 `os.walk`/`Path.rglob`/`os.scandir`/`glob.glob`
+#   **都跟随**起点符号链接（各返回 4004 件）⇒ `ROOT` 未解析在 Python 里**不是**缺陷。
+#   同一个「未解析的裸根」在两种枚举器里结论相反 ⇒ 不能统一「修」。
+# ★ 剔注释：本守卫扫**本仓脚本源码**，而本卡正文必然要提到反模式写法（`find "$ROOT"`）。
+#   不剔注释就会**自我引爆** —— `P135-63` 的守卫已实测踩过（rc=21 假红，报的是我自己注释里的示例）。
+#   已知局限：路径含「空格 + `#`」会被误剔（实测脚本树无此情形）；`${x#pat}` 不受影响（`#` 前无空白）。
+section("⑫", '`find` 起点为裸变量时须可证已解析（P135-67）')
+_D67_DIR = pathlib.Path(__file__).resolve().parent          # .ops/scripts（与 cwd 无关）
+
+
+def _d67_strip_comment(line):
+    """剔整行注释与行尾注释。只在 `#` **前有空白或在行首**时剔 —— 这样 `${x#"$ROOT"/}` 不被剔。"""
+    return re.sub(r"(^|\s)#.*$", r"\1", line)
+
+
+def _d67_scan():
+    """**唯一**的 `find` 站点分类器。返回 [(文件, 行号, 变量|None, 类别)]，类别 ∈ bare/suffix/other。
+
+    ★★★ 为什么必须是**唯一**一处：`⑫a`（判违规）与 `⑫e`（判普查覆盖）都要知道
+      「哪个站点是裸变量起点」。第一版让它们各自写了一遍分类逻辑，用语不同
+      （`find "$ROOT/$x"` 的斜杠在引号**内**、`find "$ROOT"/x` 的斜杠在引号**后**），
+      于是同一棵树被数出两个结果（bare 5 vs 0、suffix 1 vs 2）—— 而两者都"看起来正常"。
+      ⇒ 现在两者都从**同一次扫描**派生：「两处数字一致」不再是一条要验证的性质，
+        而是构造上不可能不一致（`P135-63` §8 已立此纪律：同一事实不得有两个定义点）。
+    """
+    out = []
+    for f in sorted(_D67_DIR.glob("*.sh")):
+        try:
+            lines = f.read_text(encoding="utf-8", errors="replace").splitlines()
+        except OSError:
+            continue
+        for i, raw in enumerate(lines, 1):
+            s = _d67_strip_comment(raw)
+            if not re.search(r"\bfind\s", s):
+                continue
+            m = re.search(r'\bfind\s+(?:-[HLP]\s+)?("[^"]*"|\S+)', s)
+            tok = m.group(1) if m else ""
+            nxt = s[m.end():m.end() + 1] if m else ""
+            # 形态 ① `"$VAR"`（引号后紧跟空格/行尾/续行符）
+            q_bare = re.fullmatch(r'"\$([A-Za-z_][A-Za-z_0-9]*)"', tok)
+            # 形态 ② `"$VAR/x…"`（斜杠在**引号内**）
+            q_suf = re.match(r'"\$([A-Za-z_][A-Za-z_0-9]*)/', tok)
+            if q_suf or (q_bare and nxt == "/"):
+                out.append((f.name, i, None, "suffix"))       # 符号链接是**中间分量** ⇒ 安全
+            elif q_bare and nxt in ("", " ", "\\", ";"):
+                out.append((f.name, i, q_bare.group(1), "bare"))
+            else:
+                out.append((f.name, i, None, "other"))         # `.` / `./x` / 字面名 / `$(…)` / 散文
+    return out
+
+
+def _d67_proved(fname, var, upto):
+    """`var` 在 `fname` 里、且赋值行号 < `upto` 时，是否可证已解析。
+    (a) 直接：`VAR=$(readlink -f …)` / `$(realpath …)`（允许 `local VAR; ` 同行前缀）
+    (a′) 同上，`VAR=` 不在行首 —— 用 `\\bVAR=` 覆盖
+    (b) 传递一层：`VAR="$UP/…"` 且 `UP` 满足 (a)
+    ★ (a′) 与 (b) 都是**实测踩出来的**：第一版只认行首 `VAR=`，对
+      `local d_real; d_real=$(readlink -f "$d")` 与 `dst="$ROOT_REAL/$d/out"` 都报「无解析」
+      ⇒ 会把两个**安全**站点判红（违反 `T4`）。"""
+    try:
+        lines = ( _D67_DIR / fname).read_text(encoding="utf-8", errors="replace").splitlines()
+    except OSError:
+        return False
+    # ★ 必须容许**行首空白**：`      dst="$ROOT_REAL/$d/out"` 是缩进赋值，
+    #   而 `local d_real; d_real=$(…)` 的 `=` 在 `;` 之后 ⇒ 两个位置都要认。
+    #   实测踩中：不容行首空白 ⇒ `restore_out.sh:246/269` 被误判红（违反 `T4`）。
+    # ★★★ 收集「本文件里所有已被解析的变量」，**不是**只收集 `var` 自己。
+    #   实测缺陷（本卡自查）：第一版把 `re.escape(var)` 编进 `assign` ，
+    #   于是这个循环只在找 `var` 的赋值 ⇒ `proved_direct` 永远装不进上游变量
+    #   ⇒ 下面 (b) 的传递证明**在结构上不可能成功**（恒假断言，与「恒真」同族）。
+    #   实测症状：`restore_out.sh:246/269 ($dst)` 恒报「未解析」，而其上游 `ROOT_REAL`
+    #   在 `:66` 明明已被 `readlink -f` 解析。
+    assign_any = re.compile(r"(?:^|[;\s])\s*(?:local\s+|declare\s+)?([A-Za-z_][A-Za-z_0-9]*)=(.*)$")
+    dl = re.compile(r"^\$\(\s*(?:readlink\s+-f|realpath)\b")
+    proved_direct, rhs_of = set(), {}
+    for i, raw in enumerate(lines, 1):
+        if i >= upto:
+            break
+        s = _d67_strip_comment(raw)
+        mm = assign_any.search(s)
+        if not mm:
+            continue
+        name, rhs = mm.group(1), mm.group(2).strip()
+        rhs_of.setdefault(name, []).append(rhs)
+        if dl.match(rhs):
+            proved_direct.add(name)
+    if var in proved_direct:
+        return True
+    # (b) 传递**一层**：`VAR="$UP/…"` 且 `UP` 本身已被解析
+    for rhs in rhs_of.get(var, []):
+        for up in re.findall(r"\$\{?([A-Za-z_][A-Za-z_0-9]*)", rhs):
+            if up in proved_direct:
+                return True
+    return False
+
+
+# 白名单：**只允许**「静态判据看不见、但有运行期背书」的情形。每条必须给
+#   (理由, 背书所在文件, 背书原文片段) —— 三者缺一即红，且背书片段必须在文件里**真的存在**。
+#   ★ 为何要「背书原文必须存在」：否则白名单会腐烂成一张过期的豁免表
+#     （同 `P135-38`/`P135-39`：索引不自动重生成，才不会丢掉「为什么豁免」这条唯一信息）。
+#   ★ 为何要 ≤ 2 条：白名单是**例外账本**，条数一多就说明规则选窄了或改法选错了。
+_D67_WHITELIST = {
+    ("rebuild_full.sh", "PKG"): (
+        "`:19` 由 `$(dirname \"$ROOT\")/.pkg/SGMN_LOOP_PACKAGE` 构造、由 `mkdir -p` 建出，"
+        "是**真实目录**而非符号链接；静态判据看不到这一点，故以运行期断言背书。",
+        "rebuild_full.sh",
+        '[ ! -L "$PKG" ]',
+    ),
+}
+
+_d67_rows = _d67_scan()
+_d67_bare = [(f, ln, v) for f, ln, v, k in _d67_rows if k == "bare"]
+_d67_n_all = len(_d67_rows)
+_d67_bad, _d67_ok, _d67_wl_used = [], [], set()
+for _f, _ln, _v in _d67_bare:
+    if _d67_proved(_f, _v, _ln):
+        _d67_ok.append(f"{_f}:{_ln}(${_v})")
+    elif (_f, _v) in _D67_WHITELIST:
+        _d67_wl_used.add((_f, _v))
+        _d67_ok.append(f"{_f}:{_ln}(${_v}:白名单)")
+    else:
+        _d67_bad.append(f"{_f}:{_ln}(${_v})")
+check(not _d67_bad,
+      f"⑫a 起点为裸变量的 `find` 必须可证已解析（同文件 `readlink -f`/`realpath`，或白名单）："
+      f"违规 {_d67_bad or '无'}"
+      f" · ★ 实测核对 **{len(_d67_bare)}** 个裸变量站点"
+      f"（已证 {len([x for x in _d67_ok if '白名单' not in x])} / 白名单 {len(_d67_wl_used)}）"
+      f"· `find` 站点总数 {_d67_n_all}")
+
+check(len(_D67_WHITELIST) <= 2,
+      f"⑫b 白名单条目数 = {len(_D67_WHITELIST)}（上限 2）"
+      f"——★ 条数一多就说明规则选窄了或改法选错了；白名单是**例外账本**，不是常态")
+
+_d67_wl_bad = [f"{k}" for k, v in _D67_WHITELIST.items() if not v[0].strip()]
+check(not _d67_wl_bad, f"⑫c 白名单理由不得为空：{_d67_wl_bad or '全部非空'}")
+
+# 陈旧 + 背书：白名单条目必须 ① 对应的裸站点仍存在 ② 背书片段在文件里真的存在
+_d67_wl_stale = []
+for (_wf, _wv), (_wreason, _bfile, _bsnip) in _D67_WHITELIST.items():
+    if (_wf, _wv) not in {(f, v) for f, _, v in _d67_bare}:
+        _d67_wl_stale.append(f"{_wf}:${_wv} 已不存在（陈旧）")
+        continue
+    try:
+        _btxt = (_D67_DIR / _bfile).read_text(encoding="utf-8", errors="replace")
+    except OSError:
+        _d67_wl_stale.append(f"{_wf}:${_wv} 的背书文件 {_bfile} 读不到")
+        continue
+    if _bsnip not in _btxt:
+        _d67_wl_stale.append(f"{_wf}:${_wv} 的背书片段在 {_bfile} 里**不存在**"
+                             f"（豁免已失去运行期依据）")
+check(not _d67_wl_stale, f"⑫d 白名单不得陈旧、且背书必须真实存在：{_d67_wl_stale or '全部有效'}")
+
+# 覆盖断言（本卡 `T1`/`T2` 的常设版）。
+# ★★★ 为何不能用「三类之和 == 总数」配一个**残差**类：那样第三类 = 总数 − 前两类，
+#   `sum == total` 恒真、**断言在数学上不可能失败** —— 那是本 loop 反复处理的「假守卫」形态
+#   （本卡自查时第一版正是这么写的，已改）。⇒ 改为：三类各自**独立**计数后与
+#   **本轮实测冻结值**逐数比对 —— 树变了就红，那是**预期**，改数须走新的 revision
+#   （与 `_CHECK_BUDGET` 同性质，`P135-17` 已立此纪律）。
+# ★ 计数**复用** `_d67_rows`（唯一分类器），不再扫第二遍 ⇒ ⑫a 与 ⑫e 不可能互相矛盾。
+_D67_CENSUS = {"bare": 5, "suffix": 3, "other": 15, "total": 23}
+_c67 = {k: sum(1 for r in _d67_rows if r[3] == k) for k in ("bare", "suffix", "other")}
+_c67["total"] = len(_d67_rows)
+check(_c67 == _D67_CENSUS,
+      f"⑫e 三类普查须与**冻结实测值**逐数相同：实得 {_c67} / 冻结 {_D67_CENSUS}"
+      f"——★ bare=`find \"$VAR\"` 起点（本项 ⑫a 判它）· suffix=`\"$VAR/x\"` 或 `\"$VAR\"/x`"
+      f"（符号链接是中间分量 ⇒ 安全）· other=`.`/`./x`/字面名/`$(…)`/字符串里的散文。"
+      f"树新增或删除 `find` 站点 ⇒ 本项**会红**，那是**预期**，须按实况重新普查并升 revision"
+      f"（`P135-67` §4：5+3+15=23）")
+
+# ⑫f Python 侧**另判**：显式断言「枚举真的看到了东西」。
+#   ★ 这一条不是形式主义：`ROOT` 里装的是**未解析**的符号链接，Python 跟随故安全 ——
+#     但「跟随」这件事本身必须被**每次实测**，不能靠本卡一句结论。
+#     `> 0` 是这里唯一有意义的阈值：0 意味着「什么都没看」（卷没挂、路径改名、权限）。
+_d67_py_n = sum(1 for _p in pathlib.Path(ROOT).rglob("*") if _p.is_file())
+check(_d67_py_n > 0,
+      f"⑫f Python 枚举必须真的看到文件（`ROOT` 未解析但 Python **跟随**起点符号链接）："
+      f"`Path(ROOT).rglob('*')` 得 **{_d67_py_n}** 件"
+      f"——★ 0 意味着「什么都没看」而不是「没有文件」")
 _CHECK_BUDGET = {"①": 2, "②": 1, "③": 1, "④": 7, "⑤": 6,
-                 "⑥": 3, "⑦": 2, "⑧": 11, "⑨": 5, "⑩": 3}
+                 "⑥": 3, "⑦": 2, "⑧": 11, "⑨": 5, "⑩": 3, "⑫": 6}
 # ★★ 先**快照**：⑪ 自己的断言也会经 check() 计数 ⇒ 若不快照，⑪ 会把自己算进 ⑩ 的桶
 #   并把总数抬高（实测：总数从 41 变 43、⑩ 从 3 变 4）。快照后 ⑪ 只断言**它之前**的实况。
 _ran_snapshot = dict(ran)
@@ -744,7 +936,7 @@ _n_site_snapshot = len(_sites)
 
 section("⑪", "自盘存（审计有没有跑全；P135-17）")
 _miss_item = [k for k in _CHECK_BUDGET if k not in _ran_snapshot]
-check(not _miss_item, f"⑪a 十项必须**全部**执行到：未执行 {_miss_item or '无'}（实际跑了 {sorted(_ran_snapshot)}）")
+check(not _miss_item, f"⑪a 十一项必须**全部**执行到：未执行 {_miss_item or '无'}（实际跑了 {sorted(_ran_snapshot)}）")
 _diff_budget = {k: (_ran_snapshot.get(k, 0), _CHECK_BUDGET[k]) for k in _CHECK_BUDGET
                 if _ran_snapshot.get(k, 0) != _CHECK_BUDGET[k]}
 check(not _diff_budget,
@@ -762,7 +954,7 @@ check(_total == _budget_sum,
 # ★★★ ⑪d（P135-18 新增）：**站点数**——同一事实的第二个独立来源。
 #   ⑪c 数调用 ⇒ 随语料漂移；⑪d 数**调用者行号** ⇒ 与循环次数无关。
 #   两者**必须分开报**：⑪c 变动未必是覆盖丢失，⑪d 变动必然是「某个 check 不再执行」。
-_SITE_BUDGET = 35
+_SITE_BUDGET = 41
 _n_site = _n_site_snapshot
 check(_n_site == _SITE_BUDGET,
       f"⑪d 已执行 check 的**站点**数 = {_n_site}（冻结 {_SITE_BUDGET}）"
