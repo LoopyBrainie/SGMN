@@ -201,6 +201,25 @@ rm -rf "$PKG"
 mkdir -p "$PKGDIR" || { say "★ 致命：暂存区父目录不可建（$PKGDIR）⇒ 中止，不产出空包"; exit 1; }
 mkdir -p "$PKG"/{01_FRAMEWORK,02_ROUNDS,03_LEDGERS,04_EVIDENCE,05_LOGS,06_CONTINUITY,07_BUNDLES} || { say "★ 致命：暂存区不可建（$PKG）⇒ 中止，不产出空包"; exit 1; }
 
+# ══════════════════════════════════════════════════════════════════════════════
+# ★★★ P135-63（Cycle 318 · 决定三百〇七）：**源树指纹排除集**的唯一定义点
+#
+#   危险集合 = 「被指纹排除（因为它是生成物）」∩「构建把它当输入读」
+#   处在这个交集里的文件：**对指纹不可见、却在输出字节里可见** ⇒ 同指纹不同 md5，
+#   而所有基于指纹的诊断（复现闸门）只能报症状、永远报不出成因。
+#
+#   ★ 为什么必须**只定义一次**：这个数组同时喂给
+#     （a）下方的「拷入件不得被排除」守卫，与（b）`_SRC_DIGEST` 的枚举。
+#     若两处各写一份 find 谓词，则修改其中一处就会让守卫与被守对象**脱钩** ——
+#     那正是本卡处理的缺陷的同一种形态（两份定义静默漂移）。
+# ══════════════════════════════════════════════════════════════════════════════
+_DIGEST_EXCL=(
+  ! -name "MANIFEST.md" ! -name "*.zip"
+  ! -path "./.ops_pack.log"
+  ! -path "./.ops/state/*" ! -path "./.ops/archive/*"
+  ! -path "*__pycache__*" ! -name "*.pyc"
+)
+
 # —— ① 01_FRAMEWORK：框架原文与上游附件（含 md5 与来源）——
 #   ★ 旧实现指向旧沙箱的 `/workspace/attachments/<hash>/` 子目录 ⇒ 现指向 `$ATT`（= `$ROOT/framework`）的**平铺**文件。
 cp -f "$ATT/SGMN_v2.4_架构设计.md" "$PKG/01_FRAMEWORK/" 2>/dev/null
@@ -314,7 +333,15 @@ cp -f "$ROOT/revisions.md"          "$PKG/03_LEDGERS/revisions.md"
 cp -f "$ROOT/COVERAGE-v24.md"        "$PKG/03_LEDGERS/COVERAGE-v24.md" \
   || { say "★★ COVERAGE-v24.md 入包失败 ⇒ 中止（终止判据依赖它）"; exit 7; }
 # ★ DEF-26P-10（补）：台账是交付物，复制失败不得静默吞掉
-cp -f "$ROOT/MANIFEST.md"           "$PKG/03_LEDGERS/MANIFEST.md" || { say "★★ MANIFEST.md 入包失败 ⇒ 中止"; exit 7; }
+# ★★★ P135-63（Cycle 318 · 决定三百〇七）：这里**不再 cp**，改为**就地生成**。
+#   病灶（实测）：`MANIFEST.md` 由 `repack.sh` 生成到**源树**，本脚本只把它拷进包 ⇒
+#   不走 `repack.sh` 而直接调本脚本时，拷进去的是**上一次 repack 的产物**。
+#   而 `_SRC_DIGEST`（:833）**刻意排除** `MANIFEST.md` 以避自指 ⇒ 这份陈旧
+#   **对指纹不可见、却在输出字节里可见** ⇒ 同指纹打出不同 zip（复现闸门 rc=15）。
+#   ★ 为什么是「生成」而不是「加一条新鲜度断言」：断言只能覆盖到它被写下的那几件，
+#     每加一件就多一条维护；生成则把「读入被指纹排除的源树文件」这条路**整类消掉**。
+bash "$ROOT/.ops/scripts/gen_manifest.sh" "$PKG/03_LEDGERS/MANIFEST.md" \
+  || { say "★★ MANIFEST.md 生成入包失败 ⇒ 中止"; exit 7; }
 cp -f "$ROOT/SUMMARY.md"            "$PKG/03_LEDGERS/SUMMARY.md"  || { say "★★ SUMMARY.md 入包失败 ⇒ 中止"; exit 7; }
 # ★ P130-1（Cycle 243）：`CARD-CHECKLIST.md`（开卡清单）是**治理文件** —— 它是纪律的唯一归档地
 #   （`handoff.md` 每轮被覆盖，规则只写在那里会随之丢失）。它不在 ② 的内容根
@@ -354,7 +381,7 @@ mkdir -p "$PKG/06_CONTINUITY/.ops/scripts"
 # ★★ P135-32（Cycle 293）：新增 `tree_census.py` —— trainer 树 ⟷ git 归档的双向差普查，
 #   现已是 `repack.sh` 的**硬闸门**。★★ 必须入包：它是「包会不会缺内容」的唯一守卫，
 #   若它自己不在包里，则归档中「闸门存在」与「闸门可执行」不可复核（同 P134-14d 的道理）。
-for _s in rebuild_full.sh repack.sh tree_census.py tree_gate.sh audit_consistency.py audit_counts.py test_audit_counts.py \
+for _s in rebuild_full.sh repack.sh gen_manifest.sh tree_census.py tree_gate.sh audit_consistency.py audit_counts.py test_audit_counts.py \
           test_audit_boundary9.py test_audit_k27judge.py check_cards.py blind_copy.sh restore_out.sh \
           sync_check.sh scope_boundary.py empty_match_census.py; do
   cp -f "$ROOT/.ops/scripts/$_s" "$PKG/06_CONTINUITY/.ops/scripts/$_s" \
@@ -362,6 +389,50 @@ for _s in rebuild_full.sh repack.sh tree_census.py tree_gate.sh audit_consistenc
 done
 cp -f "$ROOT"/.ops/* "$PKG/06_CONTINUITY/" 2>/dev/null
 cp -f "$ROOT"/revolve/DIR-18/.ops/*.sh "$ROOT"/revolve/DIR-18/.ops/*.py "$PKG/06_CONTINUITY/" 2>/dev/null
+# ══════════════════════════════════════════════════════════════════════════════
+# ★★★ P135-63 守卫：**从 $ROOT 拷入 $PKG 的文件，不得同时被源树指纹排除**
+#
+#   为什么需要（实测，不是设想）：`MANIFEST.md` 曾同时属于两个集合 ——
+#     · 被 `_DIGEST_EXCL` 排除（正确：否则生成它会让指纹自指）
+#     · 被本脚本 `cp -f "$ROOT/MANIFEST.md" "$PKG/…"` 当**输入**读
+#   ⇒ 它陈旧时**指纹不变、包字节变** ⇒ 复现闸门只能报「同指纹不同 md5」，报不出是谁。
+#   本卡已把这一件改为**就地生成**（危险集合清空）。本守卫的作用是：**守住「空」**。
+#
+#   ★ 作用域**由 `_DIGEST_EXCL` 推导**、不手写清单 ⇒ 将来新增一件被排除的生成物时，
+#     只要有任何入口把它 cp 进包，这里就会红，无需记得来加一条断言。
+#   ★ 只查**目的地是 `$PKG/`** 的 cp：`:759` 那句 `cp "$ROOT/SGMN_LOOP_full.zip"
+#     "$ROOT/LOOP_REPORT_full.zip"` 的目的地在源树、是**产物**不是输入，须放行
+#     （`*.zip` 同样在排除集里，不加此限制会误报）。
+# ══════════════════════════════════════════════════════════════════════════════
+# ★★ 必须**先剔掉注释**（本轮实测踩到，不是设想）：守卫读的是本脚本全文，而本段的
+#   注释里为了说明反模式，写了 `cp -f "$ROOT/MANIFEST.md" "$PKG/…"` 这句示例 ⇒
+#   守卫**被自己的注释引爆**、报 rc=21 假红（实测日志：
+#   `★★ 构建把**被源树指纹排除**的文件当输入拷进包 ⇒ MANIFEST.md`）。
+#   ⇒ 判据是：**注释里提到反模式不算实例**。剔法两道 —— 整行注释 + 行尾 `#` 之后。
+#   ★ 已知局限（写进卡 §8）：路径里若含空格加 `#`，会被误剔；实测本脚本无此情形。
+_viol=""
+_n_checked=0
+while IFS= read -r _line; do
+  case "$_line" in [[:space:]]*'#'*|'#'*) continue ;; esac      # 整行注释 ⇒ 跳过
+  _line=${_line%%[[:space:]]#*}                               # 行尾注释 ⇒ 截掉
+  case "$_line" in *'"$PKG/'*) ;; *) continue ;; esac          # 目的地在包外 ⇒ 不是输入
+  for _rel in $(printf '%s\n' "$_line" | grep -oE '"\$ROOT/[^"]*"' | tr -d '"' | sed 's|^\$ROOT/||'); do
+    case "$_rel" in *'*'*|*'$'*) continue ;; esac               # 通配/变量无法精确判定 ⇒ 跳过
+    [ -e "$ROOT/$_rel" ] || continue                           # 不存在 ⇒ 与本守卫无关
+    _n_checked=$((_n_checked+1))
+    # 用**同一个** `_DIGEST_EXCL` 判定：若被排除，`find` 不会打印它
+    if [ -z "$( cd "$ROOT" && find "./$_rel" -maxdepth 0 -type f "${_DIGEST_EXCL[@]}" 2>/dev/null )" ]; then
+      _viol="$_viol $_rel"
+    fi
+  done
+done < "$ROOT/.ops/scripts/rebuild_full.sh"
+if [ -n "$_viol" ]; then
+  # ★ 反引号若落在双引号里会被**命令替换**掉（本 loop 已复发 4 次）⇒ 此处用单引号拼接。
+  say '★★ 构建把**被源树指纹排除**的文件当输入拷进包 ⇒'"$_viol"'（排除集的成员一变，它们的陈旧对指纹就不可见 ⇒ 同指纹不同 zip）'
+  say '★★ 修法：让本脚本**就地生成**该件（参照 MANIFEST.md 与 gen_manifest.sh），而不是 cp 源树里的副本 ⇒ 中止'
+  exit 21   # ★ 21 在两脚本里均未被占用（rebuild_full 用 0/1/4-11/13-17/130/143；repack 用 0/1/2/7/10-14/18/19）
+fi
+say "指纹排除集 ⟷ 拷入件 不相交（实测核对 ${_n_checked} 个拷入源；被排除者零）"
 
 # —— ⑥ 07_BUNDLES：各方向的独立包 ——
 for z in "$ROOT"/DIR-*_artifacts.zip; do
@@ -587,6 +658,9 @@ declare -a _MUST=(
              "06_CONTINUITY/.ops/scripts/sync_check.sh"
              "06_CONTINUITY/.ops/scripts/scope_boundary.py"
              "06_CONTINUITY/.ops/scripts/tree_census.py"
+             # ★★ P135-63（Cycle 318）：MANIFEST 的**唯一生成实现**。它必须入包且非空 ——
+             #   归档里若没有它，「这个包的 MANIFEST 是怎么来的」就不可复现（同 P135-32 的道理）。
+             "06_CONTINUITY/.ops/scripts/gen_manifest.sh"
              "06_CONTINUITY/.ops/scripts/tree_gate.sh"
              "06_CONTINUITY/.ops/scripts/empty_match_census.py"
 )
@@ -624,7 +698,7 @@ done
   say '★★ `.ops/` 顶层 .md 未列入归档必需品 ⇒'"$_unmust_md"'（新增 .md 须同时加进上方 _must）⇒ 中止'
   exit 10
 }
-say "归档必需品齐备：DECISIONS.md + CARD-CHECKLIST.md + COMPLIANCE-BASELINE.md + ENV-NOTES.md + 七脚本（rebuild_full / repack / audit_consistency / check_cards / blind_copy / restore_out / sync_check）（.ops/ 顶层 .md 实测 ${_n_unmust} 件，全部已在 _must）"
+say "归档必需品齐备：DECISIONS.md + CARD-CHECKLIST.md + COMPLIANCE-BASELINE.md + ENV-NOTES.md + 八脚本（rebuild_full / repack / gen_manifest / audit_consistency / check_cards / blind_copy / restore_out / sync_check）（.ops/ 顶层 .md 实测 ${_n_unmust} 件，全部已在 _must）"
 
 # ★★ P135-20（Cycle 283）：`_must` 的**入包侧**完整性断言 —— 消灭「`.ops/` 顶层普通文件
 #   拷贝失败而无人报红」。★ 与上一条（`.md ⊆ _MUST`）方向**相反**、**互补**：
@@ -829,11 +903,9 @@ fi
 _BL=$ROOT/.ops/state/build-log.tsv
 mkdir -p "$ROOT/.ops/state" || { say "★★ 无法创建 .ops/state ⇒ 可复现性闸门无从留档"; exit 15; }
 _SRC_DIGEST=$(
-  cd "$ROOT" && find . -type f \
-    ! -name "MANIFEST.md" ! -name "*.zip" \
-    ! -path "./.ops_pack.log" \
-    ! -path "./.ops/state/*" ! -path "./.ops/archive/*" \
-    ! -path "*__pycache__*" ! -name "*.pyc" \
+  # ★★★ P135-63：谓词改为引用上方**唯一定义点** `_DIGEST_EXCL`（原先在此就地内联一份 ⇒
+  #   与守卫各写一份，任一处改动都会让「被守的对象」与「守卫」脱钩）。
+  cd "$ROOT" && find . -type f "${_DIGEST_EXCL[@]}" \
     | LC_ALL=C sort | while IFS= read -r _f; do md5sum "$_f"; done
 ) 
 _SRC_DIGEST=$(printf '%s\n' "$_SRC_DIGEST" | md5sum | cut -d' ' -f1)
