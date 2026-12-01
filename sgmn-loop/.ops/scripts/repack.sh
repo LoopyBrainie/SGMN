@@ -30,6 +30,90 @@ export TZ=UTC
 
 say "===== DIR-18 打包开始 ====="
 
+# ---------- ⓪-0 ★★★ SNAP_PIN：把「保留」与「验证」解耦（`P135-58` · Cycle 315 · 决定三百〇四）----------
+# ★★★ 动机（`P135-55` 实测踩到，不是设想）：该轮为判据 C1 连打 **41 次**包，而 §⓪ 的修剪
+#   只留 `SGMN_SNAP_KEEP`（默认 **5**）代 `SGMN_LOOP_full_g*.zip` ⇒ **上一轮交付包被剪掉**，
+#   做逐成员归因时**没有基线**，只好把树还原成上一轮状态重打一次才取回。
+#   ⇒ 根因**不是**「KEEP 太小」，而是：**任何「连跑 N 次」的判据都会消耗保留窗口**，
+#     而 **N 与 KEEP 之间没有任何关联机制** —— N>KEEP 时基线**必死**且**毫无提示**。
+#
+# ★★ 为什么解是「显式钉住」而**不是**「把 KEEP 调大」（任务书要求交代这条）：
+#   调大只是把临界点推远，`N` 仍是**无上界**的（"连跑 20 次"vs"连跑 200 次"没有原则区别）；
+#   而每份包 ≈ 55 MB、`/mnt/sgmn` 实测 **20 G**（`P135-55` 终态已用 22%）⇒ 不修剪约 160 次就打满卷。
+#   ⇒ 调大 = 把「必然发生」换成「晚点发生」，并让卷的余量**随验证强度**漂移。
+#   显式钉住则相反：**增长速率 = 人的决策速率**，而不是验证循环的转速。
+#
+# ★★ 为什么钉住件叫 `_pinned_*` 而不叫 `SGMN_LOOP_full_g*`：§⓪ 的修剪 glob 是
+#   `SGMN_LOOP_full_g*.zip` ⇒ `_pinned_` 前缀**天然在家族之外**。但这个「天然」必须被**显式守住**：
+#   若将来有人改了修剪前缀或钉住前缀，机制会把自己刚钉的基线**交给修剪器剪掉**，
+#   而它的输出长得**完全正常**（同 `P135-55` 的 A1/A3 教训：装置没在工作，输出与工作正常同形）。
+#   ⇒ 下面 `_do_pin` 里有一条**命名自检**：钉住件名一旦落进修剪家族就**拒绝**（rc=17）。
+#
+# ★★ 另两条语义（都不是审美）：
+#   · **同 tag 同内容 ⇒ 幂等 no-op**（不复制、不新建第二份）：连跑时反复钉同一份基线不该增殖。
+#   · **同 tag 不同内容 ⇒ 拒绝覆盖（rc=19）**：静默替换基线，与静默删除基线是**同一个失败模式**，
+#     只是更难发现 —— 事后 md5 变了，而**没有任何日志说它变了**。
+#
+# ★★ 为什么这一段放在**树差闸门之前**：钉住是**保存现状**的动作，它不该因为「git 参照清单过期」
+#   而被拒绝。把「留证据」挂在「检查」的后面，等于**在最需要留证据的时刻拒绝留证据**
+#   （同族：`P135-55` §7.7-④ 那次「fail-fast 把交付包撤走了」）。
+#   ⇒ `--pin-only` 因此能在**任何**树状态下工作。
+_pin_only=0
+_pin_arg=""
+_pin_tag_next=0
+for _a in "$@"; do
+  if [ "$_pin_tag_next" = "1" ]; then _pin_tag_next=0; _pin_arg=$_a; continue; fi
+  case "$_a" in
+    --pin-only)    _pin_only=1; _pin_tag_next=1 ;;   # ★ 空格式：`--pin-only <tag>`
+    --pin-only=*)  _pin_only=1; _pin_arg=${_a#--pin-only=} ;;
+    *) say "★★ 未知参数：$_a（本脚本只接受「--pin-only [<tag>]」或「--pin-only=<tag>」）"; exit 2 ;;
+  esac
+done
+
+do_pin() {   # $1 = tag
+  _p_tag=$1
+  case "$_p_tag" in
+    '') say "★★ 钉住需要 tag（「--pin-only=<tag>」或「SGMN_SNAP_PIN=<tag>」）⇒ 中止"; return 17 ;;
+        *[!A-Za-z0-9._-]*) say "★★ 非法 tag：'$_p_tag'（只允许 [A-Za-z0-9._-]）⇒ 中止"; return 17 ;;
+  esac
+  _p_dir=$ROOT/.ops/archive
+  _p_root=$ROOT/SGMN_LOOP_full.zip
+  _p_dst=$_p_dir/_pinned_$_p_tag.zip
+  # ★★ 命名自检（见本节注释）：钉住件绝不能落进 KEEP 的修剪家族
+  case "$(basename "$_p_dst")" in
+    SGMN_LOOP_full_g*) say "★★ 钉住件名会落进 KEEP 修剪家族 ⇒ **拒绝**（机制不得自毁）"; return 17 ;;
+  esac
+  [ -f "$_p_root" ] || { say "★★ 无根级全量包可钉（$_p_root 不存在）⇒ **钉住失败**（不得把「没钉」记作「已钉」）"; return 17; }
+  mkdir -p "$_p_dir" || { say "★★ 无法创建 $_p_dir ⇒ 钉住失败"; return 17; }
+  _p_cur=$(md5sum "$_p_root" | cut -d' ' -f1)
+  if [ -e "$_p_dst" ]; then
+    _p_old=$(md5sum "$_p_dst" | cut -d' ' -f1)
+    if [ "$_p_old" = "$_p_cur" ]; then
+      say "钉住（幂等）：$(basename "$_p_dst") 已存在且内容相同（$_p_cur）⇒ 不重复复制"
+      return 0
+    fi
+    say "★★ 钉住 tag 冲突：$(basename "$_p_dst") 已存在但**内容不同**"
+    say "     既有 = $_p_old"
+    say "     当前 = $_p_cur"
+    say "   ⇒ **拒绝覆盖**（基线被静默替换正是本机制要防的事）⇒ 换一个 tag，或先人工确认旧钉是否可弃"
+    return 19
+  fi
+  if cp -f "$_p_root" "$_p_dst"; then
+    say "✓ 钉住：$(basename "$_p_dst")（$_p_cur / $(stat -c%s "$_p_dst") B）★ 不受 SGMN_SNAP_KEEP=${SGMN_SNAP_KEEP:-5} 修剪"
+    say "   _pinned_ 家族现 $(ls -1 "$_p_dir"/_pinned_*.zip 2>/dev/null | wc -l) 份；archive 总计 $(du -sh "$_p_dir" 2>/dev/null | cut -f1)"
+    return 0
+  fi
+  say "★★ 钉住复制失败 ⇒ 钉住失败"; return 17
+}
+
+if [ "$_pin_only" = "1" ]; then
+  do_pin "${SGMN_SNAP_PIN:-$_pin_arg}"; exit $?
+fi
+# ★ 非 --pin-only 时，`SGMN_SNAP_PIN=<tag>` 也先钉一次（钉的是**本次打包之前**那一份 ⇒ 正是「基线」语义）
+if [ -n "${SGMN_SNAP_PIN:-}" ]; then
+  do_pin "$SGMN_SNAP_PIN" || { say "★★ SGMN_SNAP_PIN 指定但钉住失败 ⇒ 中止（不得带着「以为钉了」继续打包）"; exit 19; }
+fi
+
 # ---------- ⓪-树差 ★★★ trainer⟷git 树差闸门（Cycle 293 · `P135-32` · 决定二百八十一）----------
 # 动机（`P135-30`/决定二百八十）：该轮一次就查出 **5 件真缺口**，而它们对当时的
 #   **四条断言同时是绿的**：
@@ -83,7 +167,8 @@ esac
 #   唯一完好的全量快照抹掉 ⇒ 290 个深层 `out/` 文件**永久丢失**。
 #   ⇒ 每次 repack **先**把**现有**全量包存成一代快照（带 UTC 时间戳），只留最近 KEEP 代。
 #   这样「上一次覆盖前的状态」总是还在，事故当晚不会被第二次 repack 抹掉。
-# ★ 只修剪**本机制自己的家族**（前缀 `SGMN_LOOP_full_g`）：`_final_c163…c168.zip` 等
+# ★ 只修剪**本机制自己的家族**（前缀 `SGMN_LOOP_full_g`）：`_pinned_*.zip`（`P135-58` 钉住的基线）、
+#   `_final_c163…c168.zip` 等
 #   历史快照是**别的**机制留下的、也是某些深层文件的唯一来源 ⇒ **绝不能**被这里删掉。
 SNAP_DIR=$ROOT/.ops/archive
 KEEP=${SGMN_SNAP_KEEP:-5}
@@ -106,6 +191,15 @@ if [ -f "$ROOT/SGMN_LOOP_full.zip" ]; then
     | while IFS= read -r _old; do rm -f "$_old" && say "修剪旧快照：$(basename "$_old")"; done
   _n_after=$(ls -1 "$SNAP_DIR"/SGMN_LOOP_full_g*.zip 2>/dev/null | wc -l)
   say "快照代数：$_n_before → $_n_after（上限 $KEEP；★ 不改动 _final_* 历史快照与 /tmp 手动另存）"
+  # ★★★ P135-58：把 `N` 与 `KEEP` 的关系**变成可见的**（这才是原缺陷的病灶）。
+  #   原实现里两族完全互不提及 ⇒ 连打 N 次的人**看不到**自己正在把基线推出窗口。
+  #   ★ 只在「窗口已满」时提示（eviction 即将发生），不是每次刷屏 —— 恒定噪声会被无视。
+  _np=$(ls -1 "$SNAP_DIR"/_pinned_*.zip 2>/dev/null | wc -l)
+  say "钉住家族：${_np} 份 _pinned_*.zip（★ 不在修剪家族内）"
+  if [ "$_n_after" -ge "$KEEP" ] && [ -z "${SGMN_SNAP_PIN:-}" ]; then
+    say "★ 提示：g 家族已满（$_n_after/$KEEP）⇒ **下一次**打包将剪掉最旧一代。"
+    say "   若要拿某个包当基线做「连跑 N 次」验证，先钉住：bash .ops/scripts/repack.sh --pin-only <tag>"
+  fi
 else
   say "无现有全量包（首次打包）⇒ 跳过快照"
 fi

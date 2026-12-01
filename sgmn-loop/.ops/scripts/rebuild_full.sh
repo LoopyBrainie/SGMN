@@ -828,6 +828,27 @@ _SRC_DIGEST=$(
     | LC_ALL=C sort | while IFS= read -r _f; do md5sum "$_f"; done
 ) 
 _SRC_DIGEST=$(printf '%s\n' "$_SRC_DIGEST" | md5sum | cut -d' ' -f1)
+# ══════════════════════════════════════════════════════════════════════════════
+# ★★★ 指纹打印契约（`P135-58` · Cycle 315 · 决定三百〇四）：
+#   **任何**结论路径打印指纹时，一律写成 **`源树指纹=<32 hex>`**（无空格、紧接 `=`），
+#   不得再出现 `源树指纹 X` 或 `指纹 = X` 这类变体。
+#
+# ★★ 为何这不是风格问题（实测，不是设想）：改造前同一个 `_SRC_DIGEST` 被印成两种形式 ——
+#   · 通过路径：`源树指纹 0b38af46…`（空格，无等号）
+#   · 报红路径：`指纹 = 0b38af46…`（有等号，无「源树」）
+#   ⇒ 用**只认一种**的正则去审计时，两路各自返回空串，而空串看起来像「指纹不同」。
+#   实测（`/tmp/p158_old_pass.log` / `/tmp/p158_old_red.log`）：
+#     `指纹 = [0-9a-f]{32}`      → pass=**空** / red=命中
+#     `源树指纹 [0-9a-f]{32}`     → pass=命中 / red=**空**
+#   ⇒ 一个看起来正确的检查器，在**两种结论上各错一次**，且错得一模一样（都报「对不上」）。
+#
+# ★ 过渡兼容：唯一正则 `指纹[[:space:]]*=?[[:space:]]*([0-9a-f]{32})` 同时匹配
+#   旧 `源树指纹 X` / 旧 `指纹 = X` / 新 `源树指纹=X` 三式（已在旧两式上实测通过）⇒
+#   **历史日志不失效**，不需要任何改写（旧日志一并留档）。该正则已写进 `.ops/ENV-NOTES.md`。
+#
+# ★ 本契约**只约束打印形态**：`_SRC_DIGEST` 的算法、`(指纹, epoch)` 的键、闸门判定逻辑
+#   **一个字都不改**（任务书边界）。下面的 `_dsay` 就是这个唯一出口。
+_dsay() { say "      源树指纹=$_SRC_DIGEST  epoch=$FIXED_EPOCH  $*"; }
 _ZIP_MD5=$(md5sum "$ROOT/SGMN_LOOP_full.zip" | cut -d' ' -f1)
 _ZIP_BYTES=$(stat -c%s "$ROOT/SGMN_LOOP_full.zip")
 _UTC_NOW=$(date -u "+%Y-%m-%d %H:%M:%S")
@@ -878,7 +899,7 @@ if [ -n "$_SHARED_BL" ]; then
     _xt_first_m=$(printf '%s\n' "$_xtree" | head -1 | cut -f2)
     say "★★★ 跨树不可复现：**源树指纹与 epoch 都相同**，但 zip md5 不同"
     say "      本次 = $_ZIP_MD5（$_ZIP_BYTES B / 非目录 $_NDIR）树 = ${_ROOT_TAG:-?}"
-    say "      指纹 = $_SRC_DIGEST   epoch = $FIXED_EPOCH   冲突记录 = $_xt_n 条"
+    _dsay "冲突记录=$_xt_n 条"
     printf '%s\n' "$_xtree" | head -5 | while IFS=$'\t' read -r _t _m _b _n _d _e _tag; do
       say "      对方 = ${_m}（${_b} B / 非目录 ${_n}）@ ${_t} 树 = ${_tag:-(未标注)}"
     done
@@ -895,7 +916,7 @@ if [ -n "$_SHARED_BL" ]; then
       say "★★ 中止，**不打印成功横幅**（EXIT trap 会撤走本次产物）"; exit 15
     fi
   else
-    say "✓ 跨树比对通过：源树指纹 $_SRC_DIGEST + epoch $FIXED_EPOCH 下，历史台账中无 zip md5 冲突"
+    say "✓ 跨树比对通过：源树指纹=$_SRC_DIGEST epoch=$FIXED_EPOCH 下，历史台账中无 zip md5 冲突"
     [ "$_shared_w" = "1" ] || say "★★ 共享台账不可写（$_SHARED_BL）⇒ 本次**未做跨树写入**（降级，非静默跳过）"
     _tag_out=${_ROOT_TAG:-?}
   fi
@@ -908,7 +929,7 @@ fi
 #   ⇒ 记录行加第 6 列 epoch，比较时要求 epoch 也相同。
 _prev_zip=$(awk -F'\t' -v d="$_SRC_DIGEST" -v e="$FIXED_EPOCH" '$5==d && $6==e{last=$2} END{if(last!="")print last}' "$_BL" 2>/dev/null)
 if [ -n "$_prev_zip" ] && [ "$_prev_zip" != "$_ZIP_MD5" ]; then
-  say "★★★ 可复现性断言失败：**源树指纹未变**（$_SRC_DIGEST）而 **zip md5 变了**"
+  say "★★★ 可复现性断言失败：源树指纹=$_SRC_DIGEST 未变，而 **zip md5 变了**"
   say "      上次 = $_prev_zip"
   say "      本次 = $_ZIP_MD5（$_ZIP_BYTES B / 非目录 $_NDIR）"
   say "    ⇒ 同一份内容打出不同的包 ⇒ **不可复现**（P135-31 判据①）"
@@ -921,9 +942,9 @@ if [ -n "$_prev_zip" ] && [ "$_prev_zip" != "$_ZIP_MD5" ]; then
   say "    ★ 本次实测已记入包外台账 .ops/state/build-log.tsv（不入包、不进 MANIFEST，故不自指）"
   say "★★ 中止，**不打印成功横幅**"; exit 15
 elif [ -n "$_prev_zip" ]; then
-  say "✓ 可复现性断言通过：源树指纹 $_SRC_DIGEST + epoch $FIXED_EPOCH 的两次打包 zip md5 相同（$_ZIP_MD5）"
+  say "✓ 可复现性断言通过：源树指纹=$_SRC_DIGEST epoch=$FIXED_EPOCH 的两次打包 zip md5 相同（$_ZIP_MD5）"
 else
-  say "可复现性：源树指纹 $_SRC_DIGEST + epoch $FIXED_EPOCH 首次记录（无历史可比）⇒ 本次仅记录"
+  say "可复现性：源树指纹=$_SRC_DIGEST epoch=$FIXED_EPOCH 首次记录（无历史可比）⇒ 本次仅记录"
 fi
 # ★ 保留「这个包是什么时候打的」：写进**包外**台账（判据 (a) 的硬要求）
 printf '%s\t%s\t%s\t%s\t%s\t%s\n' "$_UTC_NOW" "$_ZIP_MD5" "$_ZIP_BYTES" "$_NDIR" "$_SRC_DIGEST" "$FIXED_EPOCH" >> "$_BL"
