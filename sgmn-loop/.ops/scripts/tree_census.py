@@ -38,8 +38,14 @@
 退出码
 ------
   0 绿（方向1 为空） · 20 红（方向1 非空） · 2 用法/输入错误 · 3 IO 错误
-  4 **射程判定表未覆盖**（`.ops/` 出现 `OPS_SUBDOMAIN_SCOPE` 未列的子域）⇒ 拒绝生成清单
+  4 **射程判定表未覆盖**（`.ops/` 出现 `OPS_SUBDOMAIN_SCOPE` 未列的子域，或 `evidence/` /
+    `decisions/` 出现 `LEDGER_SCOPE` 未列的件）⇒ 拒绝生成清单
     （★ 新增于 `P135-74`：不得默默当作「不比」—— 那正是「未提及 = 隐形」的病根）
+  21 **台账严格相等失败**（仅 `cmp --ledger-strict`；见 `LEDGER_SCOPE`）
+    ★ 新增于 `P135-75`。**与 20 是两条独立闸门**：20 查「ref 有 cur 无」，21 查
+    「同名是否逐字节相等」。之所以必须分开：方向3（同名异内容）按 `P135-33` 是
+    **只报告不阻断**，而台账的权威**不含糊**（本机编辑后 push，trainer 是镜像）⇒
+    台账分叉若不做成阻断，就只是又一个「打印项」。
 
 ★★ 「从未被计算不得记作 PASS」：清单为空 / 缺失 / 无法解析 ⇒ 一律 **非 0**，
    绝不返回「绿」。空清单会让方向1 平凡为空（vacuous green），这是本工具最需要防的坑。
@@ -124,14 +130,55 @@ OPS_ROOT_SCOPE = (
      "已入 git 的只是其中一部分 ⇒ 两边天然可不同（与 `.ops/state/` 同类）。"),
 )
 
+# ★★★ `P135-75`（Cycle 324）：**台账域纳入射程，且逐件严格相等**。
+#
+#   病根：`evidence/table.md` 是**全部证据行**的唯一正本、`decisions/DECISIONS.md` 是
+#   **全部决定**的唯一正本 —— 它们正是本 loop 的**唯一可带走产物**（用户规则：一次性
+#   沙箱实验，只产出证据）。而此前二者都在 `UNCOVERED` 里：**闸门看不见它们**，
+#   所有「台账已更新」的结论都带一个未言明的前提。
+#
+#   ★ 与 `P135-74` 的 `.ops/` **同一条判据**（代码与文档必须两边一致；在 trainer 上
+#     产生的数据允许两边不同）：台账是**在本机编辑、再 push 到 trainer** 的 append-only
+#     文档，不是 trainer 产生的数据 ⇒ 两边必须逐字节相同。
+#     已核实**没有任何脚本在 trainer 上写这两个目录**（唯一会改 `evidence/table.md` 的
+#     `_p135_44_test.sh` 是已排除出包的一次性破坏性脚手架）。
+#
+#   ★★ 为什么按**精确路径逐件**列，而不像 `.ops/` 那样按子域：`evidence/` 与 `decisions/`
+#     是**平的台账目录**，不是会生长的容器；粒度就该是件。
+#     ★ 但**不共用** `OPS_SUBDOMAIN_SCOPE` 那张表 —— `P135-59` 记过「顺手扩展射程」的教训，
+#     且二者粒度不同（一个是子域名，一个是完整相对路径）。
+#
+#   ★★★ 为什么另立**独立**闸门（`cmp --ledger-strict`，rc=21）而不把方向3 改成阻断：
+#     `P135-33` 定「方向2/3 只报告不阻断」的理由是它们是**「谁是权威」的判断**（一方可能
+#     是合法未提交新内容、另一方是正式轮写出的新数据）⇒ 打包流程不应擅自处置。
+#     **但对台账这个理由不成立**：台账的权威不含糊（本机/git 是权威，trainer 是镜像）
+#     ⇒ 两边不同**一定是缺陷**。故：方向2/3 语义**一字不动**，另加一条只作用于台账域的
+#     相等检查。★ 否则「改动台账」永远落进方向3、永远只打印 ⇒ 又一个「打印项」。
+LEDGER_SCOPE = (
+    "evidence/table.md",
+    "evidence/ledger.md",
+    "decisions/DECISIONS.md",
+)
+# 台账域（用于**反向覆盖断言**：实测到的件必须全在 `LEDGER_SCOPE` 内）。
+LEDGER_DIRS = ("evidence", "decisions")
+# `--ledger-strict` 的退出码：任一「比」的件不符即此值。
+RC_LEDGER_STRICT = 21
+
 # 未覆盖区域（必须在每次 cmp 的结尾**打印出来**，避免「绿 = 全都对」的误读）
+# ★ `P135-75`：`evidence/` 与 `decisions/` 已移出本清单（现由 `LEDGER_SCOPE` 逐件比较）。
+#   ★ 但**根级**台账（`DIRECTION-REGISTER.md` / `revisions.md` / `COVERAGE-v24.md` /
+#   `CARD-CHECKLIST.md` / `MANIFEST.md` …）仍在射程外 ⇒ 必须继续如实打印。
 UNCOVERED = (
-    "evidence/",
-    "decisions/",
     ".ops/ 内的 state/ · archive/ · scratch/ · 根级 *.json（逐项理由见 OPS_SUBDOMAIN_SCOPE / "
     "OPS_ROOT_SCOPE）",
-    "根级除 dir[0-9]*_* 之外的散件",
+    "根级账簿/文档散件（DIRECTION-REGISTER.md · revisions.md · COVERAGE-v24.md · "
+    "CARD-CHECKLIST.md · SUMMARY.md · REPORT.md 等；根级除 dir[0-9]*_* 之外的散件）",
 )
+
+
+def ledger_scope_desc() -> str:
+    """台账闸门的**可读描述**，从 `LEDGER_SCOPE` 生成 ⇒ 描述与判定不可能漂。"""
+    return "台账严格相等域: %s" % " · ".join(LEDGER_SCOPE)
 
 
 def ops_scope(rel: str):
@@ -163,7 +210,8 @@ def ops_scope_desc() -> str:
     return ("递归 revolve/ + 递归 framework/ + 递归 dir[0-9]*/ + 根级 dir[0-9]*_*"
             " + .ops/{%s} + .ops/*{%s}" % (",".join(inc), ",".join(r_inc))
             + "（排除 __pycache__ · .ops/{%s} · .ops/*{%s} · 嵌套 .ops/）"
-            % (",".join(exc), ",".join(r_exc)))
+            % (",".join(exc), ",".join(r_exc))
+            + " + 台账域 {%s}" % ",".join(LEDGER_SCOPE))
 
 
 def dir_prunable(dirrel: str, name: str) -> bool:
@@ -193,6 +241,8 @@ def out_path(rel: str) -> bool:
     first = rel.split("/", 1)[0]
     if first == ".ops":
         return ops_scope(rel)[0]             # ★ `.ops/` 逐子域白名单（`P135-74`）
+    if rel in LEDGER_SCOPE:                  # ★ 台账域逐件（`P135-75`）
+        return True
     if first in RECURSIVE_SCOPE:
         return True
     if DIR_SCOPE_GLOB.match(first):
@@ -296,6 +346,7 @@ def cmd_gen(args) -> int:
         return 3
     rows = {}
     seen_ops_subs = None      # 走树时**实测**到的 `.ops/` 子域（用于反向覆盖断言）
+    seen_ledgers = []         # 走树时**实测**到的台账域文件（用于反向覆盖断言，`P135-75`）
     for rel_dir, dirnames, filenames in os.walk(root):
         rel_dir_rel = os.path.relpath(rel_dir, root).replace(os.sep, "/")
         if rel_dir_rel == ".":
@@ -304,6 +355,10 @@ def cmd_gen(args) -> int:
             # ★ 必须在 `dirnames` 被裁剪**之前**取，否则被排除的子域也会跟着消失
             #   ⇒ 反向断言就永远看不到它们，白名单就退化成「新东西默认隐身」。
             seen_ops_subs = sorted(dirnames)
+        if rel_dir_rel in LEDGER_DIRS:
+            # ★ 同上：台账域里的**每一个**文件都必须被判定表覆盖，不得靠「未提及 ⇒ 不比」隐身。
+            seen_ledgers.extend(
+                rel_dir_rel + "/" + n for n in filenames if n != "__pycache__")
         dirnames[:] = [d for d in dirnames if not dir_prunable(rel_dir_rel, d)]
         for name in filenames:
             full = os.path.join(rel_dir, name)
@@ -334,6 +389,21 @@ def cmd_gen(args) -> int:
                 % ", ".join(unknown))
             return 4
 
+    # ★★★ `P135-75` 反向覆盖断言（台账域）：实测到的 `evidence/`·`decisions/` 文件必须**全部**
+    #   在 `LEDGER_SCOPE` 内。与上面 `.ops/` 那条**同一个纪律**（`P135-74` §四）：
+    #   白名单的退化形态是「未提及 ⇒ 不比 ⇒ 新东西自动隐身」，那正是本卡的病根。
+    #   ⇒ 未分类 **硬失败**（不是静默按默认）。
+    if seen_ledgers:
+        unknown_led = sorted(set(seen_ledgers) - set(LEDGER_SCOPE))
+        if unknown_led:
+            sys.stderr.write(
+                "gen: ✗ 台账域出现判定表未列的件 ⇒ 无法判定是否该比 ⇒ 拒绝生成清单（非 0）：\n"
+                "       %s\n"
+                "     修法：在 tree_census.py 的 LEDGER_SCOPE 里显式提上（或写明为何不比）。\n"
+                "     ★ 不得默默当作「不比」—— 那正是 `P135-74`/`P135-75` 的病根（未提及 = 隐形）。\n"
+                % ", ".join(unknown_led))
+            return 4
+
     # 根级 dir[0-9]*_* 由 os.walk 的第一层 filenames 自然覆盖（rel 无 '/'）⇒ out_path 已判。
     n = emit(rows, args.out, [
         "tree_census gen（文件系统清单，被检侧）",
@@ -341,6 +411,8 @@ def cmd_gen(args) -> int:
         "entries: %d" % len(rows),
         "射程: %s" % ops_scope_desc(),
         ".ops/ 实测子域: %s" % (",".join(seen_ops_subs) if seen_ops_subs else "（无 .ops/）"),
+        "%s" % ledger_scope_desc(),
+        "台账域实测件: %s" % (",".join(sorted(seen_ledgers)) if seen_ledgers else "（无）"),
         "排序: UTF-8 字节序",
     ])
     if args.out:
@@ -430,6 +502,59 @@ def cmd_gitgen(args) -> int:
     return 0
 
 
+def _cmp_ledger_strict(ref, cur, args) -> int:
+    """台账域**严格相等**判定（`cmp --ledger-strict`）。
+
+    为什么这是**独立闸门**而不是把方向3 做成阻断（`P135-33` 的边界）：
+      方向2/3 是「谁是权威」的判定，打包流程不应擅自处置；而**台账域的权威不含糊**
+      （本机/git 编辑后 push，trainer 是镜像）⇒ 两边不同**一定是缺陷**。
+      故此处**不动**方向2/3 的任何输出与 rc，只另问一句「这两份一样吗」。
+
+    ★ 三种不符分别点名，不得合并成一句「不相等」：
+        MISSING = ref 有 / cur 无（push 忘了）
+        EXTRA   = cur 有 / ref 无（trainer 上新写的台账未被归档）
+        DIFF    = 都有但 md5 不同（静默分叉）
+    这三种的**修法完全不同**，合并会让读者无从下手。
+    """
+    print("=" * 78)
+    print("tree_census cmp --ledger-strict（台账严格相等）")
+    print("  %s" % ledger_scope_desc())
+    bad = []
+    for p in LEDGER_SCOPE:
+        if p in ref and p in cur:
+            if ref[p] == cur[p]:
+                print("  ✓ %-24s ref=cur=%s" % (p, ref[p][:8]))
+            else:
+                print("  ≠ DIFF    %-24s ref=%s  cur=%s" % (p, ref[p][:8], cur[p][:8]))
+                bad.append(("DIFF", p))
+        elif p in ref:
+            print("  ✗ MISSING %-24s ref=%s（cur 无此件）" % (p, ref[p][:8]))
+            bad.append(("MISSING", p))
+        elif p in cur:
+            print("  ? EXTRA   %-24s cur=%s（ref 无此件）" % (p, cur[p][:8]))
+            bad.append(("EXTRA", p))
+        else:
+            # ★ 「两边都没有」**不得**记作相等 —— 不可判定 ≠ 通过。
+            print("  ✗ ABSENT  %-24s 两边都无此件 ⇒ **不可判定**（需人确认该件是否已不存在）" % p)
+            bad.append(("ABSENT", p))
+    unlisted = sorted((set(p for p in cur if p.split("/", 1)[0] in LEDGER_DIRS)
+                       | set(p for p in ref if p.split("/", 1)[0] in LEDGER_DIRS))
+                      - set(LEDGER_SCOPE))
+    if unlisted:
+        print("  ✗ 台账域里有判定表未列的件: %s" % ", ".join(unlisted))
+        bad.append(("UNLISTED", ", ".join(unlisted)))
+    print("=" * 78)
+    if bad:
+        print("判决：**红** —— 台账严格相等失败 %d 项（%s）"
+              % (len(bad), ", ".join("%s:%s" % (k, v) for k, v in bad)))
+        print("   台账是本 loop 的**唯一可带走产物** ⇒ 两边不同即缺陷，不得带病打包。")
+        print("   修法：MISSING ⇒ 先 push；DIFF/EXTRA ⇒ 先定权威再 push，**不要把正本回退成副本**。")
+        return RC_LEDGER_STRICT
+    print("判决：**绿** —— 台账 %d 件逐字节相等（方向2/3 语义未变，本闸门不问方向）"
+          % len(LEDGER_SCOPE))
+    return 0
+
+
 def cmd_cmp(args) -> int:
     try:
         ref, ref_c = parse_manifest(args.ref)
@@ -437,6 +562,12 @@ def cmd_cmp(args) -> int:
     except (OSError, ValueError) as exc:
         sys.stderr.write("cmp: 读清单失败: %s\n" % exc)
         return 3
+
+    # ★★★ `P135-75`：台账严格相等模式（与方向1/2/3 **完全无关**，也**不改变**它们的语义）。
+    #   仅当 `--ledger-strict` 给定才走这支分支；走的是一套**只问相等、不问方向**的判定。
+    #   退出码：0 全相等 · 21 有任一不符（见 RC_LEDGER_STRICT）。
+    if args.ledger_strict:
+        return _cmp_ledger_strict(ref, cur, args)
 
     tag = ("  [%s]" % args.stamp) if args.stamp else ""
     print("=" * 78)
@@ -556,6 +687,9 @@ def main(argv=None) -> int:
                    help="gitindex 产出的 blob sha1 索引（用于方向2 分类，须配 --cur-root）")
     c.add_argument("--cur-root", default="",
                    help="被检树的根目录（用于对方向2 的文件算 blob sha1）")
+    c.add_argument("--ledger-strict", action="store_true",
+                   help="只做台账域严格相等检查（`LEDGER_SCOPE`），rc=21 表示不符；"
+                        "**不改变**方向1/2/3 的任何语义")
     c.set_defaults(func=cmd_cmp)
 
     gi = sub.add_parser("gitindex", help="导出 git blob sha1 索引（全子树）")

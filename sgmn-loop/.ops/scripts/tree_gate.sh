@@ -30,13 +30,20 @@
 #        那份跑并打印「★ 全部通过」⇒ **两者都"看起来正常"**，而所有「审计全过」的结论都带着
 #        一个未言明的前提。现改为**逐子域白名单**：`scripts/` 与根级 `*.md` **必比**；
 #        `state/`·`archive/`·`scratch/`·根级 `*.json` **不比**（逐项理由见 `OPS_SUBDOMAIN_SCOPE`）。
-#     `evidence/`、`decisions/`、`.ops/` 内上述不比项、根级除 `dir[0-9]*_*` 之外的散件仍**未覆盖**。
+#     ★★★ `P135-75`（Cycle 324）：此前 `evidence/` 与 `decisions/` 也在射程外 —— 而
+#        `evidence/table.md` 是**全部证据行**的唯一正本、`decisions/DECISIONS.md` 是**全部决定**
+#        的唯一正本，它们正是本 loop 的**唯一可带走产物**。现逐件纳入（见 `tree_census.py`
+#        的 `LEDGER_SCOPE`），并**另立一道严格相等闸门**（`cmp --ledger-strict`，rc=21）：
+#        方向2/3 仍只报告（`P135-33` 不变），但台账域**内容不等即阻断** —— 因为台账的权威
+#        不含糊（本机编辑后 push，trainer 是镜像），两边不同**一定是缺陷**。
+#     **根级**台账 / 文档散件（`DIRECTION-REGISTER.md` · `revisions.md` · `COVERAGE-v24.md` ·
+#        `CARD-CHECKLIST.md` · `SUMMARY.md` · `REPORT.md` 等）仍**未覆盖**。
 #
 # 用法
 #   .ops/scripts/tree_gate.sh              # 重建参照 + ship + 比对（默认）
 #   .ops/scripts/tree_gate.sh --ship-only  # 只重建 + ship（随后由 repack.sh 自带闸门比对）
 #   .ops/scripts/tree_gate.sh --check-only # 不 ship，只比对 trainer 上现有的参照（会报告参照 HEAD）
-# 退出码：0 绿 · 20 有归档缺口 · 2 无法判定/用法错 · 3 IO/环境错
+# 退出码：0 绿 · 20 有归档缺口 · 21 台账严格相等失败 · 2 无法判定/用法错 · 3 IO/环境错
 set -uo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -127,4 +134,27 @@ case "$rc" in
   2)  say "✗ 无法判定（空清单/路径错）—— 不可判定 ≠ 通过" ;;
   *)  say "✗ 异常退出 rc=$rc" ;;
 esac
-exit "$rc"
+
+# ---- ④ ★★★ 台账严格相等闸门（`P135-75`）
+# ★ 为什么**独立于** ③：`P135-33` 定「方向2/3 只报告不阻断」（它们是「谁是权威」的判断），
+#   而**台账域的权威不含糊**（本机编辑后 push，trainer 是镜像）⇒ 两边不同**一定是缺陷**。
+#   ⇒ 方向2/3 一字未动，另问一句「这两份一样吗」。
+# ★★ 为什么**不早退**：若 ③ 红了就 exit，④ 永远不会跑 ⇒ 两处同时坏时只能看见一处。
+#   故先让两道闸门都报完，最后再一次性退出（优先报 ③ 的 20）。
+LEDGER_CMD="cd $DEST_ROOT && $REMOTE_PY .ops/scripts/tree_census.py cmp \
+  --ref $STATE/git-tree-manifest.txt --cur $STATE/tree-manifest.txt --ledger-strict"
+bash "$SCRIPT_DIR/run_on_trainer.sh" "$LEDGER_CMD"
+rc_led=$?
+echo "[tree_gate] ledger rc=$rc_led"
+case "$rc_led" in
+  0)  say "✓ 台账绿：evidence/table.md · evidence/ledger.md · decisions/DECISIONS.md 逐字节相等" ;;
+  21) say "✗ 红：**台账严格相等失败**（已逐件点名 MISSING/DIFF/EXTRA）⇒ 台账是本 loop 的唯一可带走产物" ;;
+  *)  say "✗ 台账闸门无法判定（rc=$rc_led）—— 不可判定 ≠ 通过" ;;
+esac
+
+if [ "$rc" = 0 ] && [ "$rc_led" = 0 ]; then
+  exit 0
+fi
+# 优先报 ③ 的归档缺口（它更严重：包里会整版缺点名文件）
+[ "$rc" = 0 ] || exit "$rc"
+exit "$rc_led"
