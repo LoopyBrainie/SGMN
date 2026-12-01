@@ -111,6 +111,16 @@ cp -f "$ATT/神经网络多尺度方程的完整推导：从微观到宏观.txt"
   echo
   echo "| 文件 | md5 | 说明 |"
   echo "|---|---|---|"
+  # ★★ P135-51（Cycle 311）：`01_FRAMEWORK/*` 是 **glob**，展开序吃 `LC_COLLATE`，
+  #   这里每个文件输出一行 markdown ⇒ **顺序直接进包成员的字节**（`00_PROVENANCE.md`）。
+  #   ★ 实测（Cycle 311）：**今天不泄漏** —— 名集由 `:104-106` 的 3 个 `cp -f` 固定，
+  #   且这 4 个名字在 `C` 与 `en_US.UTF-8` 下展开序**相同**（我原本猜「汉字按拼音、
+  #   `记`<`神`」是**错的**：glibc 的 `en_US.UTF-8` 对这两个汉字给出与字节序相同的结果，
+  #   拼音序是 `zh_CN`/ICU zh 的行为）。
+  #   ⇒ 安全靠的是**名集巧合**，不是构造：若将来加一个 locale 分岔的名字（如 `B.md` 与
+  #   `a.md`：C 序 `B`(0x42)<`a`(0x61)，字典序 `a`<`B`），包字节会**静默改变**。
+  #   故照 `P135-50` 在 `repack.sh:230` 的同一锁法：子 shell 内局部锁，**不**全局 export。
+  ( export LC_ALL=C
   for f in "$PKG/01_FRAMEWORK"/*; do
     [ -f "$f" ] || continue
     _bn=$(basename "$f")
@@ -122,7 +132,7 @@ cp -f "$ATT/神经网络多尺度方程的完整推导：从微观到宏观.txt"
       _desc='上游附件（背景材料，非判据来源）'
     fi
     printf "| \`%s\` | \`%s\` | %s |\n" "$_bn" "$_md" "$_desc"
-  done
+  done )
   echo
   echo "## 语料（不入包，按 md5 复原）"
   echo

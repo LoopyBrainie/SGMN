@@ -210,7 +210,14 @@ def classify(root, name, fbytes, size, buckets):
     #    ★ 按**内容**判、与名字无关（台账进包时会改名：table.md → evidence_table.md）
     #    ★ 候选窄化：若 f 是 g 的前缀，则 f[:64] == g[:64] ⇒ 只查同 bucket
     cands = buckets.get(hashlib.md5(fbytes[:PREFIX_N]).hexdigest(), [])
-    for gsize, rel in cands:
+    # ★★ P135-51（Cycle 311）：`cands` 是 `_put` 按 **`os.walk` 序** append 出来的列表
+    #   ⇒ 若某个根级文件同时是**两个及以上**包内文件的严格前缀，「首个命中」就由
+    #   readdir 序决定，而返回的 `rel` 会经 note 文本流进 `00_SCOPE.md`（**包成员**）。
+    #   实测（隔离副本，只换创建顺序）：note 分别写 `g1.txt` / `g2.txt`，两版
+    #   `00_SCOPE.md` **字节不同**。真树今天不触发（`DECISIONS.md`/`table.md` 各有 1 个
+    #   合格候选）⇒ 属**潜在**缺陷、非现存错误。
+    #   `sorted(cands)` 是**全序**：`rel` 在桶内唯一 ⇒ 无并列。
+    for gsize, rel in sorted(cands):
         if gsize <= size:
             continue
         # 同一 bucket 已证明前 64 B 相同；但 f 可能比 64 B 长，仍需比完整 fbytes。
@@ -432,7 +439,12 @@ def composition_of(paths):
         else:
             k = "常规（源码 / 卡片 / JSON 等）"
         c[k] = c.get(k, 0) + 1
-    return sorted(c.items(), key=lambda x: -x[1])
+    # ★★ P135-51（Cycle 311）：只按计数降序 ⇒ **计数并列时 Python 的稳定排序保留插入序**，
+    #   而插入序 = `paths` 的顺序 = `_rel_paths` 的 `os.walk` 序 = **readdir 序**。
+    #   实测（隔离副本，同目录 `a.log` + `b.py`，两类各 1 件 ⇒ 并列）：表行序**互换**，
+    #   两版 `00_SCOPE.md` **字节不同**。真树今天无并列（1615/1370/444/4/3）⇒ **潜在**缺陷。
+    #   ★ 这类比「忘了排序」更隐蔽：代码里明明有 `sorted()`，读的人会以为已经确定。
+    return sorted(c.items(), key=lambda x: (-x[1], x[0]))
 
 
 def gen(pkgdir, root):
