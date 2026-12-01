@@ -171,7 +171,7 @@ for _f in "$ROOT"/dir[0-9]*_*; do
   case "$_f" in *__pycache__*|*.pyc) continue ;; esac
   printf '%s\n' "$_f" >> "$SRC_LIST"
 done
-sort -o "$SRC_LIST" "$SRC_LIST"
+LC_ALL=C sort -o "$SRC_LIST" "$SRC_LIST"
 N_SRC=$(wc -l < "$SRC_LIST")
 say "源文件数（全部内容根）= $N_SRC"
 while IFS= read -r f; do
@@ -294,7 +294,7 @@ _LATEST_VP="04_EVIDENCE/revolve/$_LATEST/VERDICT.md"
 # ★ 为什么必须实读：原 README 写死「各方向的独立产物包」，实测**只有 4 个**（覆盖 4/126）
 #   ⇒ 自述读者会以为每个方向都有（与 `P135-39` 同型：**自述与实际不符**）。
 _NBUND_SRC=$(ls -1 "$ROOT"/DIR-*_artifacts.zip 2>/dev/null | wc -l)
-_NBUND_TAGS=$(ls -1 "$ROOT"/DIR-*_artifacts.zip 2>/dev/null | sed 's|.*/||; s|_artifacts.zip$||' | sort | tr '\n' '/' )
+_NBUND_TAGS=$(ls -1 "$ROOT"/DIR-*_artifacts.zip 2>/dev/null | sed 's|.*/||; s|_artifacts.zip$||' | LC_ALL=C sort | tr '\n' '/' )
 _NBUND_TAGS=${_NBUND_TAGS%/}
 say "自述实读：${_SUCC_CANON} · 纪律 ${_NKA} 条 · revolve/DIR-* ${_NDIR_TOTAL} 个（编号 ${_DIR_MIN}…${_DIR_MAX}，字母后缀 ${_NDIR_SUFFIX}）· 最新 ${_LATEST}"
 
@@ -356,7 +356,7 @@ say "00_SCOPE.md = $(stat -c%s "$PKG/00_SCOPE.md") B（边界自述：源树根�
 
 # —— ⑧ 重算全包 MANIFEST ——
 cd "$PKG"
-find . -type f ! -name "00_MANIFEST.md" ! -path "*__pycache__*" ! -name "*.pyc" | sort | while read -r f; do
+find . -type f ! -name "00_MANIFEST.md" ! -path "*__pycache__*" ! -name "*.pyc" | LC_ALL=C sort | while read -r f; do
   md5sum "$f"
 done > /tmp/_full_mf.txt
 {
@@ -616,7 +616,19 @@ rm -f "$ROOT/SGMN_LOOP_full.zip" "$ROOT/LOOP_REPORT_full.zip"
 #   ⇒ 不吞 stderr；产物必须存在且非空，否则**中止并且不打印成功横幅**。
 # ★ `-X`（P135-31）：去掉成员的多余扩展字段（尤其 info-zip 默认写入的 `UT` 通用时间字段），
 #   只留 DOS 时间位；配合上面的 mtime 归一与 `TZ=UTC`，让同一份内容产出同一串字节。
-if ! zip -X -qr "$ROOT/SGMN_LOOP_full.zip" SGMN_LOOP_PACKAGE -x "*__pycache__*" "*.pyc"; then
+# ★★★ P135-50（Cycle 310，决定二百九十九）：**成员顺序改由构造保证**，不再交给 readdir。
+#   实测链条（本轮定量吻合）：`cp -f "$ROOT"/.ops/* ...` 的 **glob 展开顺序吃 locale**
+#     → cp 的**创建顺序** → 暂存区目录的 **readdir 顺序** → `zip -r` 的**成员顺序**。
+#   ★ 实测 `zip -X -qr <dir>` 本身**不吃 locale**（两种 locale 成员序与 md5 全同）——
+#     它照 readdir 走，所以真正变量在上游的 glob。
+#   ★ 症状形态：**内容 0 处不同、成员集合相同、仅 1 个成员换了位置**（
+#     `formal_incremental.json` 与 `formal_incremental_DIR19_full.json` 相邻，
+#     `.`(0x2E) vs `_`(0x5F) 在 C 序分得开、在字典序里都是标点被忽略 ⇒ 分岔）。
+#   ⇒ 不再锁 glob（脆弱：将来任何新 glob 都会重新引入），改为**显式排序后经 -@ 喂给 zip**：
+#     成员顺序 = `LC_ALL=C sort` 的输出 ⇒ 与 locale、readdir、创建序**全部无关**。
+#   ★ 隔离副本实测等价：成员**集合相同（含目录条目）**、**内容相同**、**大小相同**（600 B/600 B）。
+if ! { find SGMN_LOOP_PACKAGE -not -path "*__pycache__*" -not -name "*.pyc" | LC_ALL=C sort \
+        | zip -X -q -@ "$ROOT/SGMN_LOOP_full.zip"; }; then
   say "★★ zip 返回非零 ⇒ 中止"; exit 6
 fi
 _SZ=$(stat -c%s "$ROOT/SGMN_LOOP_full.zip" 2>/dev/null || echo 0)
@@ -647,13 +659,13 @@ fi
 _NDIR=$(unzip -Z1 "$ROOT/SGMN_LOOP_full.zip" | grep -vc "/$")
 if [ "$_NDIR" != "$((N+1))" ]; then
   say "★★ zip 非目录条目 $_NDIR != N+1（$((N+1))）⇒ 有清单外文件或多出/缺失 ⇒ 中止"
-  unzip -Z1 "$ROOT/SGMN_LOOP_full.zip" | grep -v "/$" | sed 's|^SGMN_LOOP_PACKAGE/||;s|^|./|' | sort > /tmp/_z2.txt
-  awk '{print $2}' /tmp/_full_mf.txt | sort > /tmp/_m2.txt
+  unzip -Z1 "$ROOT/SGMN_LOOP_full.zip" | grep -v "/$" | sed 's|^SGMN_LOOP_PACKAGE/||;s|^|./|' | LC_ALL=C sort > /tmp/_z2.txt
+  awk '{print $2}' /tmp/_full_mf.txt | LC_ALL=C sort > /tmp/_m2.txt
   say "  包内但清单缺：$(comm -23 /tmp/_z2.txt /tmp/_m2.txt | tr '\n' ' ')"
   say "  清单有但包内缺：$(comm -13 /tmp/_z2.txt /tmp/_m2.txt | tr '\n' ' ')"
   exit 8
 fi
-_EXTRA=$(unzip -Z1 "$ROOT/SGMN_LOOP_full.zip" | grep -v "/$" | sed 's|^SGMN_LOOP_PACKAGE/||;s|^|./|' | sort | comm -23 - <(awk '{print $2}' /tmp/_full_mf.txt | sort))
+_EXTRA=$(unzip -Z1 "$ROOT/SGMN_LOOP_full.zip" | grep -v "/$" | sed 's|^SGMN_LOOP_PACKAGE/||;s|^|./|' | LC_ALL=C sort | LC_ALL=C comm -23 - <(awk '{print $2}' /tmp/_full_mf.txt | LC_ALL=C sort))
 if [ "$_EXTRA" != "./00_MANIFEST.md" ]; then
   say "★★ 清单外条目不是唯一的 ./00_MANIFEST.md（实测：$_EXTRA）⇒ 中止"; exit 8
 fi

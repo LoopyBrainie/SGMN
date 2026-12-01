@@ -194,7 +194,7 @@ cd "$ROOT"
   echo "> 校验：逐文件 md5（\`md5sum -c\`）"
   echo
   echo "## 核心台账"
-  find . -maxdepth 2 -name "*.md" -not -path "./.ops*" -not -name "MANIFEST.md" | sort | while read -r f; do
+  find . -maxdepth 2 -name "*.md" -not -path "./.ops*" -not -name "MANIFEST.md" | LC_ALL=C sort | while read -r f; do
     md5sum "$f"
   done
   echo
@@ -208,7 +208,7 @@ cd "$ROOT"
   #   ⇒ 改为**递归整个 `revolve/`**，不再假设子目录名（`DIR-`/`P*`/将来任何名都覆盖），一次关掉 G1+G2。
   echo
   echo "### revolve（递归，不假设子目录名）"
-  ( cd "$ROOT" && find ./revolve -type f -not -path "*__pycache__*" -not -path "*.ops/*" | sort ) | while read -r f; do
+  ( cd "$ROOT" && find ./revolve -type f -not -path "*__pycache__*" -not -path "*.ops/*" | LC_ALL=C sort ) | while read -r f; do
     md5sum "$f"
   done
   for _d in "$ROOT"/dir*; do
@@ -216,7 +216,7 @@ cd "$ROOT"
     case "$(basename "$_d")" in __pycache__|.ops) continue ;; esac
     echo
     echo "### $(basename "$_d")"
-    ( cd "$ROOT" && find "./${_d#"$ROOT"/}" -type f -not -path "*__pycache__*" -not -path "*.ops/*" | sort ) | while read -r f; do
+    ( cd "$ROOT" && find "./${_d#"$ROOT"/}" -type f -not -path "*__pycache__*" -not -path "*.ops/*" | LC_ALL=C sort ) | while read -r f; do
       md5sum "$f"
     done
   done
@@ -227,7 +227,7 @@ cd "$ROOT"
   #   和 §③b 左侧的写法保持一致（那边 `comm` 做的是**路径精确比较**）。
   echo
   echo "### 根级 dirNN_* 散件（不在 revolve/、也不在 dirNN/ 内）"
-  ( cd "$ROOT" && for _f in dir[0-9]*_*; do
+  ( export LC_ALL=C; cd "$ROOT" && for _f in dir[0-9]*_*; do
       [ -f "$_f" ] || continue
       case "$_f" in *__pycache__*|*.pyc) continue ;; esac
       md5sum "./$_f"
@@ -268,9 +268,9 @@ _mf_rec=$(mktemp)   || { say "★★ mktemp 失败 ⇒ 中止"; exit 7; }
     case "$_f" in *__pycache__*|*.pyc) continue ;; esac
     echo "./$_f"
   done
-) | sort -u > "$_mf_truth"
-grep -E "^[0-9a-f]{32}  " "$ROOT/MANIFEST.md" | sed 's/^[0-9a-f]\{32\}  //' | sort -u > "$_mf_rec"
-_miss_mf=$(comm -23 "$_mf_truth" "$_mf_rec" | tr '\n' ' ')
+) | LC_ALL=C sort -u > "$_mf_truth"
+grep -E "^[0-9a-f]{32}  " "$ROOT/MANIFEST.md" | sed 's/^[0-9a-f]\{32\}  //' | LC_ALL=C sort -u > "$_mf_rec"
+_miss_mf=$(LC_ALL=C comm -23 "$_mf_truth" "$_mf_rec" | tr '\n' ' ')
 rm -f "$_mf_truth" "$_mf_rec"
 [ -z "$_miss_mf" ] || {
   # ★ P135-27（Cycle 289）：本条自 Cycle 289 起覆盖**三个**范围（`revolve/` 整树 + `dir*/` 整树
