@@ -3017,7 +3017,16 @@ WITHDRAWN: D-149 55 -> 54
 > 只有目录、没有冻结卡片：算尝试或未完成 loop，不计入方向总体；
 > 是否已有 `VERDICT.md`：只影响方向的收尾状态，不影响它是否算一个方向。
 
-DENOM: source=revolve_direction 124
+DENOM: source=revolve_direction 126
+
+★ **分母变动留痕（Cycle 344）**：`124 → 126`。按上列用户裁定**机械重算**的结果 ——
+  新增两份**现存且可核验**的冻结卡片：`DIR-131`（`rev 1.0→1.2`，Cycle 342 结题）与
+  `DIR-132`（`rev 1.0`，Cycle 344 冻结）。★ 这不是「只增不改」的例外：`DENOM:` 行是
+  **待校验的活断言**，且 `parse_denom_declaration` 明令**只允许一条**声明（出现两条抛
+  `CountError`）⇒ 变动只能**改这一行**。历史值 `124` 已由本段留痕，不静默。
+★ 顺带修正一处**审计抓到的静默丢失**：`D-162`（`DIR-131` 证据行）此前**只在本地 git、
+  trainer 上的 `evidence/table.md` 少一行且无该行** ⇒ 审计 ⑦ 报「`DIR-131` 未在证据表出现」。
+  已把 `table.md` 推回 trainer 并以 md5 双核（`f1eb30d7e17f`）。
 
 ★ 该口径**只看 `revolve/`**：`revolve/` 下有 `DIRECTION_*.md` 的目录数 = **112**（实测）。
 ★ 用户同时限定其含义：**「112 是当前可核验下限，不是已经证实的历史方向总数」** ——
