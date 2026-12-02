@@ -17,10 +17,10 @@
 ------------------------------------------------------------------------------
 1. **`N/A` 必须有明确条件，不得把不适用记成 PASS**（`P132-1` 原文）。
    本脚本的 `N/A` 一律携带 `reason`，说明"为什么这条纪律对这张卡不适用"。
-2. **每条结果都携带 `interp`（本脚本实际采用的判读）**。
-   ★ 若某条纪律的原文比可机械判定的范围**宽**，本脚本按**窄**的那一侧实现，
-   并把差异写进 `interp` —— 这样"我悄悄放宽了判据"永远不可能发生。
-   凡 `interp` 以 `[窄化]` 开头的，后续都须由人复核。
+2. **每条结果都携带 `interp`，且在 `--dirs`/`--all` 末段「判读」小节逐条印出**
+   （`P135-89` 前它满载、零个读取点 ⇒ 对可见输出零影响）。原文**宽**于可机械判定
+   范围时按**窄**侧实现、差异写进 `interp`，`[窄化]` 须人复核。★ 这只防「**忘了写**」，
+   不防「**写了却没实现**」：`audit` ⑧ 只比对 `INTERP` ↔ 清单 `判读`（**两份文档**）。
 3. **不硬编码条目数**（`DEF-128-03`）：`①自动化` 的集合**从清单现读**，
    与本脚本的 `REGISTRY` 比对；不一致即 `exit 2`，不静默漏判。
 4. **不猜语义**：需要读产物语义才能判的（如 `②留痕` 10 条）**不在**本脚本内，
@@ -394,7 +394,12 @@ def _de_emph(s):
 
 def k15(ctx):
     """K15 「阶段纪律」必须配机械守卫：每处『不得打印/输出』须有 S 编号执行。"""
-    interp = "按原文执行：`不得打印|不得输出` 的每一处所在小节内必须出现 `S\\d+`"
+    # ★ `P135-89`：此处原是一句**分叉的字面量**「按原文执行…」——它既**没有** `[窄化]`
+    #   标签、也**没有**说出「不判该 `S` 是否真执行」这个关键限制，而清单 `:174` 与
+    #   `INTERP[15]` 都写的是 `[窄化]` ⇒ 「须由人复核」的触发器对 K15 **从未响过**。
+    #   实现本来就是窄的（只查同一小节内是否出现 `S\d+`）⇒ 改为引用 `INTERP[15]`，
+    #   让已冻结的清单文字成为唯一来源（**不改**清单、不改判决）。
+    interp = INTERP[15]
     hits = []
     for head, body in ctx.sections():
         for ln in body.splitlines():
@@ -4599,6 +4604,7 @@ def main():
 
     ks = sorted(REGISTRY)
     total = {PASS: 0, FAIL: 0, NA: 0}
+    interps = {}          # ★ `P135-89`：k → 该 k 实际挂在结果上的 `interp`（首次见到即记）
     print("=" * 100)
     print(f"方向卡纪律核对（CARD-CHECKLIST 的 {len(ks)} 条 ①自动化）ROOT={ROOT}")
     print("=" * 100)
@@ -4611,11 +4617,31 @@ def main():
         for k in ks:
             r = REGISTRY[k](ctx)
             total[r.status] += 1
+            interps.setdefault(k, r.interp)   # 同一 k 的 interp 恒定 ⇒ setdefault 即可
             extra = f"  ⟵ {r.reason}" if r.reason else ""
             print(f"   {r.status:<4} K{k:<2} {r.detail[:96]}{extra}")
     print("\n" + "=" * 100)
     print(f"合计：PASS {total[PASS]} · FAIL {total[FAIL]} · N/A {total[NA]}"
           f"（{len(nums)} 卡 × {len(ks)} 条）")
+    # ★★★ `P135-89`：`interp` 此前**满载却无出口** —— 36/36 处 `R(...)` 都携带它、
+    #   `R.__init__` 都真存成 `self.interp`，但全文**零个**读取点（`self.interp` 只在
+    #   赋值处出现）⇒ 它对可见输出**零影响**。此处给它**唯一**的出口。
+    #   ★ 只加在**合计行之后** ⇒ 合计行的位置与三计数一字不动；`-REC-31` 走
+    #   `_all_wiring()` 重新实现计数、**不解析**本段文本（`P135-90` 已实测无任何解析器）。
+    #   ★ 本段**零个** `ast.Compare` ⇒ `empty_match_census` 的站点数不变（仍 230）。
+    if interps:
+        print("\n" + "-" * 100)
+        print("判读（interp）：本脚本对每条纪律**实际采用**的判定范围 —— ★ = 已窄化，须人复核")
+        print("-" * 100)
+        for k in ks:
+            v = interps.get(k, "")
+            if not v:
+                continue
+            print(f" {'★' if v.startswith('[窄化]') else ' '} K{k:<2} {v}")
+        _nz = sum(1 for v in interps.values() if v.startswith("[窄化]"))
+        print("-" * 100)
+        print(f"  携带判读 {len(interps)}/{len(ks)} 条（其中 [窄化] {_nz} 条，须由人复核）；"
+              f"其余 {len(ks) - len(interps)} 条按原文机械执行、未声明窄化")
     return 0 if total[FAIL] == 0 else 1
 
 
