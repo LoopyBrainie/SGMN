@@ -124,6 +124,42 @@ do_pin() {   # $1 = tag
 if [ "$_pin_only" = "1" ]; then
   do_pin "${SGMN_SNAP_PIN:-$_pin_arg}"; exit $?
 fi
+
+# ---------- ⓪-钉住件索引闸门（P135-61 · Cycle 331 · 决定三百二十）----------
+# ★★★ 位置是**判据的一部分**，不得下移进 143+ 的闸门链：
+#   下方 `SGMN_SNAP_PIN` 分支会**当场新增**一份 `_pinned_*.zip`；闸门若在那之后再跑，
+#   就会在**一次完全合法的钉住**上报「实物多一份」⇒ 误报 ⇒
+#   「会误报的守卫第一次用完就被关掉」（P135-66 §1.3 的 678 vs 0 同一课）。
+#   ⇒ 闸门校验的是**取用时的既有归档**，位置必须在 do_pin 之前。
+#   ★ `--pin-only` 在上方已 exit，天然不进本闸门（它就是要造新钉住件）。
+# ★★ 三态处理**故意不对称**（理由见 revolve/P135-61-PINS-INDEX.md §4.3）：
+#   rc=1（不一致）⇒ **阻断**：索引与实物不符是**内容性缺陷**，照着它做决定会被骗。
+#   rc=2（不可判定）⇒ **不阻断但要横幅**：archive/ 本就不在 git 检出与包内，
+#     阻断它等于要求那两个场景必须有归档 ⇒ 不可能，且会逼人「为过闸门而伪造索引」。
+say "— 钉住件索引闸门（archive/_pinned_* ⟷ .ops/PINS.md）—"
+if [ -f "$ROOT/.ops/scripts/check_pins.py" ]; then
+  # ★ 解释器**就地**取，不依赖 :183 的 `_py` —— 那行在本闸门**之后**才定义，
+  #   直接引用会展开成空串 ⇒ `"" script.py` ⇒ rc=127 ⇒ 落进 *) 分支。
+  #   那样"闸门坏了"与"闸门判红"在退出码上只差一个数，很难一眼分清。
+  _pin_py="${SGMN_PY:-/opt/pytorch/bin/python3}"
+  [ -x "$_pin_py" ] || _pin_py=$(command -v python3)
+  _pinrc=0
+  "$_pin_py" "$ROOT/.ops/scripts/check_pins.py" --check > /tmp/_pins.txt 2>&1 || _pinrc=$?
+  sed 's/^/   /' /tmp/_pins.txt
+  case "$_pinrc" in
+    0) say "钉住件索引闸门通过" ;;
+    1) say "★★ 钉住件索引**未通过**（上方已逐条点名）⇒ 打包中止。"
+       say "   ★ 修法：按名补/删 .ops/PINS.md 的对应行，或跑 --list 取机械字段后人工补齐。"
+       exit 21 ;;
+    2) say "★ 钉住件索引**不可判定**（此处无归档可比）⇒ 不阻断，仅告示。"
+       say "   ★ 不可判定 ≠ 通过：本次打包**没有**验证索引与归档的一致性。" ;;
+    *) say "★★ 钉住件索引闸门**异常退出**（rc=$_pinrc）⇒ 打包中止（不得把「工具坏了」记作通过）"
+       exit 21 ;;
+  esac
+else
+  say "★ 钉住件索引闸门**跳过**：缺 .ops/scripts/check_pins.py ⇒ 不可判定（≠ 通过）"
+fi
+
 # ★ 非 --pin-only 时，`SGMN_SNAP_PIN=<tag>` 也先钉一次（钉的是**本次打包之前**那一份 ⇒ 正是「基线」语义）
 if [ -n "${SGMN_SNAP_PIN:-}" ]; then
   do_pin "$SGMN_SNAP_PIN" || { say "★★ SGMN_SNAP_PIN 指定但钉住失败 ⇒ 中止（不得带着「以为钉了」继续打包）"; exit 19; }

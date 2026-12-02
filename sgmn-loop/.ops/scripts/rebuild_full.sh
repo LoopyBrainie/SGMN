@@ -384,7 +384,7 @@ mkdir -p "$PKG/06_CONTINUITY/.ops/scripts"
 for _s in rebuild_full.sh repack.sh gen_manifest.sh tree_census.py tree_gate.sh audit_consistency.py audit_counts.py test_audit_counts.py \
           test_audit_boundary9.py test_audit_k27judge.py check_cards.py blind_copy.sh restore_out.sh \
           sync_check.sh scope_boundary.py empty_match_census.py \
-          check_backticks.py; do
+          check_backticks.py check_pins.py; do
   cp -f "$ROOT/.ops/scripts/$_s" "$PKG/06_CONTINUITY/.ops/scripts/$_s" \
     || { say "★★ 打包脚本入包失败：$_s ⇒ 中止"; exit 7; }
 done
@@ -645,6 +645,11 @@ declare -a _MUST=(
              "03_LEDGERS/evidence_table.md"
              "06_CONTINUITY/COMPLIANCE-BASELINE.md"
              "06_CONTINUITY/ENV-NOTES.md"
+             # ★★ P135-61（Cycle 331）：钉住件索引 —— 里面**唯一不可再生**的是
+             #   「可弃性 + 理由」（md5/体积/日期都能从实物重算）。丢了它，
+             #   `P135-58` §9.4 说的「人工挑保留哪几份」就**无从做**。
+             #   ⇒ 归入 _MUST；同时 `.ops/*.md ⊆ _MUST` 那条断言也会要求它在。
+             "06_CONTINUITY/PINS.md"
              "03_LEDGERS/decisions/DECISIONS.md"
              "06_CONTINUITY/.ops/scripts/rebuild_full.sh"
              "06_CONTINUITY/.ops/scripts/repack.sh"
