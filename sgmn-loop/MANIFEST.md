@@ -1,11 +1,11 @@
 # MANIFEST · SGMN Loop（`revolve/DIR-*` 目录 126 个〔非方向总数〕；SUCCEEDED = 57 / 57）
 
-> 生成：内容锚点 8290bdc28c62（= md5(evidence/table.md + decisions/DECISIONS.md) 前 12 位；★ 非打包时刻，打包时刻见源树 .ops/state/build-log.tsv）
+> 生成：内容锚点 5af876d5a7da（= md5(evidence/table.md + decisions/DECISIONS.md) 前 12 位；★ 非打包时刻，打包时刻见源树 .ops/state/build-log.tsv）
 > 校验：逐文件 md5（`md5sum -c`）
 
 ## 核心台账
 b0c47e6fb275f0d6f749cf8a3191735d  ./.pi_task_mirror.md
-546fb1f3f8b03aede5176d48f9c238df  ./CARD-CHECKLIST.md
+de22178e05825c560e74a5a73fd02db0  ./CARD-CHECKLIST.md
 a408028500300bb7197bf14cda6c2756  ./COVERAGE-v24.md
 a6ae28174debd7f0d77a8c326cfdd808  ./DECISIONS.md
 1f9777086cefff5ebf1bae9d083965f4  ./DIR-106/DIRECTION_rev106_v10.md
@@ -31,7 +31,7 @@ d627feb14f3641bb9f095cadd06ec026  ./REPORT.md
 a70ff3b1cf42a268d1c17a4f5a977acf  ./SUMMARY.md
 d80efc637d5205fea9946aea6c05bd05  ./VERDICT-SCAFFOLD.md
 b1dd66c311fcc3100c1e8de2d922c1ca  ./VERDICT.md
-0bea5667dfe24c26dd6fcb1f68f7b314  ./decisions/DECISIONS.md
+aae1780fe39057a626a6392aa89ac3bd  ./decisions/DECISIONS.md
 48ac8d6b8914f8ac0026ed6df746e934  ./framework/SGMN_v2.4_架构设计.md
 517295bd03e83b9f20fe4278496dc40b  ./ledger.md
 469f5596908f386a6017db24ee9e9eff  ./revisions.md
