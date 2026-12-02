@@ -758,6 +758,13 @@ declare -a _SCRIPT_EXCLUDE=(
                                                                          #   在 git 里留档（提交 2a0a986）。
                                                                          #   ★ 判据②的常设版已由 ⑦/⑩ 与
                                                                          #   `check_cards --selftest` 承担
+  git_divergence.py                                                      # 环境适配器（`P135-57` Cycle 329）：
+                                                                         #   只在**本机**有意义 —— 要 git 仓库（trainer 无 git）
+                                                                         #   且要 ssh 到 trainer ⇒ 在包内跑不了；与
+                                                                         #   `run_on_trainer_stdin.sh` 同族（内置 hostname）。
+                                                                         #   文件本身在 git 里留档（提交 eb51063）。
+                                                                         #   ★ 它守的是「git 离岸分支是否装得下 trainer 树」，
+                                                                         #   那是**存档**性质，不是交付包的一部分
   COMPACTION_DIR17-DIR20.md                                              # 文档：已归 02/03 台账，不属脚本层
 )
 _missing_scripts=""

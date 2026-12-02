@@ -319,7 +319,11 @@ def main() -> int:
             cur = tr_md5.get(rel, "")
             if frozen and cur != frozen:
                 cls["DRIFT"].append(
-                    (rel, "冻结值 %s ≠ 实测 %s（该件内容变了，包含性证明失效）" % (frozen[:12], cur[:12]))
+                    (
+                        rel,
+                        "冻结值 %s ≠ 实测 %s（要么该件内容变了、要么台账那一行被改过；"
+                        "两种情形下那条包含性证明都不再成立）" % (frozen[:12], cur[:12]),
+                    )
                 )
             elif not frozen:
                 cls["DRIFT"].append((rel, "台账 detail 里找不到能解析的 32 位 md5"))
