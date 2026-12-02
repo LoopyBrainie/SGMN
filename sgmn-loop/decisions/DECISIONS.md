@@ -17298,3 +17298,88 @@ Expr(Call(print|warn|log|warning|error))  ⇒ act
 - ★ **不删改、不追认**：`决定三百三十三` 原文**保留**（留档），本条为**更正条**，效力覆盖其 `E6` 部分。
 - **边界**：`48/48` 只在本装置、本 `λ∈{0.1,1,10}`、末层 `L16`、本 16 题评测集下成立；**不得**外推到其他装置或其他 `eval_set`。
 - **产物**：`dir132/probes/probe132_ident.py` · `dir132/out/probe132_ident.json` · `revolve/DIR-132/DIRECTION_rev132_v10.md`（§13 修订记录已留痕）。
+
+# 决定三百三十五
+
+**日期**：2026-12-03 · **轮次**：`DIR-132`（Cycle 344，实施阶段）· **性质**：装置级缺陷发现 + 实现路径裁定
+
+## 一句话
+
+`no_write=False`（**开写入**）在 autograd 下**不可直接使用** —— `SGMNStack` 的
+`fwd_hook` 先 `read()`（用 `Wfull` 建图）、再 `write()`（`Wfull.copy_()` 原地改），
+**同一次前向里**把 `Wfull` 的版本号从 0 推到 1 ⇒ `read` 的反向传播必然抛
+`RuntimeError: ... modified by an inplace operation ... at version 1; expected version 0`。
+这是**装置的一个从未被走到的路径**：`DIR-131` 及此前全部方向都 `no_write=True`，
+`write()` 在 `:86` 直接 `return`，该缺陷因此潜伏了全部先前轮次。
+
+## 证据（实跑，非推测）
+
+`dir132/R1_task132.py --stage A` 在 trainer 上跑臂 ON 的第一格即失败：
+
+```
+RuntimeError: one of the variables needed for gradient computation has been modified
+by an inplace operation: [torch.cuda.FloatTensor [896, 896]] is at version 1;
+expected version 0 instead.
+```
+
+→ `dir132/out/stageA.log`。臂 OFF 三格全部成功
+（`raw@mult=1` = `(13, 15, 11)` 逐 seed 复现 `dir117` 归档，`wcΔ=0`、`Wrel=0`）。
+
+## 机制（`sgmn_module.py` 两处，行号为实测）
+
+```
+fwd_hook (:155-165):
+    m = mem.read(hs_in)          # 用 Wfull（version 0）建图，autograd 记下该张量
+    hs_out = hs_out + gamma*m    # 注入
+    mem.write(hs_in)             # (:82-105) G 在 no_grad **外**算，随后 Wfull.copy_()
+
+write (:99-104):
+    G = self.alpha * torch.outer(W @ k - v, k) + self.lam * (W - self.W0)   # ← no_grad 外
+    with torch.no_grad():
+        self.Wfull.copy_(self.Wfull - self.eta * G)                        # ← 版本号 +1
+```
+
+★★ **关键且反直觉的一点**：版本号是由 `copy_` 推的，**不是**由 `G` 的构建图推的
+⇒ **把 `G` 包进 `no_grad()` 治不好**（我一开始也这么想过）。两件事必须分开看：
+「写是否可微」（`G` 的位置）与「写是否破坏 `read` 的反向」（`copy_` 的版本号）。
+
+## 裁定
+
+### 路径 A —— **采纳**：两趟前向（`no_grad` 写 + 带图读）
+
+训练循环每步：
+1. **写趟**（`no_grad`）：`no_write=False`，前向一遍 ⇒ Hebbian 更新累积进 `W`。无图 ⇒ 无版本冲突。
+2. **读趟**（带图）：把 `no_write=True` 封住，前向一遍 ⇒ 读参数在该步**写后**的 `W` 上优化。
+
+物理含义：写入由同一批训练数据驱动、真的发生了；读参数在**写后**的 `W` 上被优化。
+代价：每步 2 次前向（臂 OFF 单前向 145 s/格 ⇒ 臂 ON 预计 ~300 s/格）。
+
+### 路径 B —— **明确拒绝**：`.data` 赋值 / 延长版本号容忍
+
+`self.Wfull.data = self.Wfull.data - eta*G` **不推版本号**，错误会消失 ——
+但 `read` 的反向会用**写后的** `W` 而不是**写时的** `W` ⇒ **静默错误的梯度**。
+★ 这是「让检查消失」而不是「让错误消失」，与本 loop 的
+「判据从未被计算 ≠ 判据算了且 FAIL」同一物种。**不得**使用。
+
+### 路径 C —— **拒绝**：改 `sgmn_module.py` 只在 `no_grad` 内写
+
+有 130+ 轮已归档结果依赖该文件的逐位行为；虽 `write()` 在 `no_write=True` 时提前
+`return` ⇒ 改动对历史结果**位不变**，但「为了本卡而改共享装置」会把
+「装置是什么」变成「装置随卡而变」。**本卡不改共享装置**。
+
+## 边界
+
+- 本决定**只**裁定实现路径，**不改**任何冻结判据：`T*=24`、`prior=17`、`attr=34`、
+  四分支、`S132-1..12` 阈值与编号**一字未动**。
+- 路径 A 使臂 ON 的**每步算力**约为臂 OFF 的 2 倍，但 `dose=600`、批构造、
+  `lr`、seed、评测集**均不变** ⇒ 自变量仍是 `no_write`，不是算力。
+- ★ **不得**把本缺陷读成「`E4` 已被排除或已证实」——它连一次读数都还没产生。
+  当前状态是**「判据从未被计算」**，按纪律**不得**记 PASS/FAIL。
+- ★ 该缺陷是**装置事实**，不是本卡的失败：它同时说明「开写入 + 梯度训练」
+  在这个实现里是一个**未定义行为区**，后续任何想测写入侧的方向都必须先按路径 A 走。
+
+## 产物
+
+- 发现：`dir132/out/stageA.log`（臂 OFF 成功 3 格 + 臂 ON 的 `RuntimeError`）
+- 裁定落地：`revolve/DIR-132/DIRECTION_rev132_v12.md`（`rev 1.2`，只加实现细则）
+- 代码：`dir132/R1_task132.py` 的 `train_ce_writable`
