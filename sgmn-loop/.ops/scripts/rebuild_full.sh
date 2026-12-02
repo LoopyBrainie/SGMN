@@ -384,7 +384,7 @@ mkdir -p "$PKG/06_CONTINUITY/.ops/scripts"
 for _s in rebuild_full.sh repack.sh gen_manifest.sh tree_census.py tree_gate.sh audit_consistency.py audit_counts.py test_audit_counts.py \
           test_audit_boundary9.py test_audit_k27judge.py check_cards.py blind_copy.sh restore_out.sh \
           sync_check.sh scope_boundary.py empty_match_census.py \
-          check_backticks.py check_pins.py; do
+          check_backticks.py check_pins.py check_test_hooks.py; do
   cp -f "$ROOT/.ops/scripts/$_s" "$PKG/06_CONTINUITY/.ops/scripts/$_s" \
     || { say "★★ 打包脚本入包失败：$_s ⇒ 中止"; exit 7; }
 done
@@ -650,6 +650,10 @@ declare -a _MUST=(
              #   `P135-58` §9.4 说的「人工挑保留哪几份」就**无从做**。
              #   ⇒ 归入 _MUST；同时 `.ops/*.md ⊆ _MUST` 那条断言也会要求它在。
              "06_CONTINUITY/PINS.md"
+             # ★★ P135-77（Cycle 332）：环境变量入口登记表 —— 里面**唯一不可再生**的是
+             #   「类别 + 误开启后果 + 会不会说话」（读取点与行号由 check_test_hooks.py 现扫）。
+             #   丢了它，`SGMN_MF_CHECK_ONLY` 这类**测试开关**就又变回「没人知道你该防它」。
+             "06_CONTINUITY/TEST-HOOKS.md"
              "03_LEDGERS/decisions/DECISIONS.md"
              "06_CONTINUITY/.ops/scripts/rebuild_full.sh"
              "06_CONTINUITY/.ops/scripts/repack.sh"
