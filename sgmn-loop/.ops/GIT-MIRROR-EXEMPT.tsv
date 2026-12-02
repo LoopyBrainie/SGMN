@@ -1,0 +1,133 @@
+# .ops/GIT-MIRROR-EXEMPT.tsv —— git 离岸镜像的逐条豁免台账（P135-57）
+#
+# 列：路径 <TAB> 类别 <TAB> 依据
+#   类别 DUP      内容与「依据」列那个已跟踪文件逐字节相同 ⇒ 内容已有离岸副本
+#        SUBSET   内容已被「依据」列那个已跟踪文件完全包含（不新增任何一行）
+#        PRIVACY  依据列写不得入公开仓库的理由
+#
+# 本文件由 .ops/scripts/git_divergence.py 逐条校验：
+#   · 台账里的 DUP 每条都会**重算 md5** 与登记的权威件比对（不一致 ⇒ DRIFT）；
+#   · 台账里登记过、但已不再是 trainer 独有的路径 ⇒ STALE（台账该收缩）；
+#   · trainer 独有、却既不是 DUP 也没登记 ⇒ RESIDUAL（真缺口，退出码 1）。
+#
+# ★ DUP 行由 `--update-ledger` 机械维护（会保留本文件里 SUBSET / PRIVACY 的手写理由）。
+# ★★ 新增一件 trainer 独有文件时，必须**同时**改这里 —— 否则普查报 RESIDUAL。
+#    这是刻意的：缺口必须有人做决定，不能靠模式匹配静默吸收。
+.ops/formal_incremental_DIR21r13_smoke.json	DUP	.ops/formal_incremental_DIR21r12_smoke.json
+.pi_task_mirror.md	PRIVACY	b0c47e6fb275f0d6f749cf8a3191735d（task.md 的镜像，且 Cycle 172 被一次错误去重脚本打散、从属关系未能恢复；.pi/ 因含与用户的私人对话而被排除在公开仓库外 ⇒ 本件同族，不入 git。原始 task.md 在 .pi/ 内，同样故意不入 git）
+DECISIONS.md	SUBSET	decisions/DECISIONS.md a6ae28174debd7f0d77a8c326cfdd808 根级快照是权威件的纯前缀：4420/16030 行，前 4420 行 md5 逐字节相同 ⇒ 零新信息
+DIR-106/DIRECTION_rev106_v10.md	DUP	revolve/DIR-106/DIRECTION_rev106_v10.md
+DIR-106/DIRECTION_rev106_v11.md	DUP	revolve/DIR-106/DIRECTION_rev106_v11.md
+DIR-106/DIRECTION_rev106_v12.md	DUP	revolve/DIR-106/DIRECTION_rev106_v12.md
+DIRECTION_rev26s_v10.md	DUP	revolve/DIR-26S/DIRECTION_rev26s_v10.md
+DIRECTION_rev26s_v11.md	DUP	revolve/DIR-26S/DIRECTION_rev26s_v11.md
+DIRECTION_rev26s_v12.md	DUP	revolve/DIR-26S/DIRECTION_rev26s_v12.md
+DIRECTION_rev26s_v13.md	DUP	revolve/DIR-26S/DIRECTION_rev26s_v13.md
+DIRECTION_rev26s_v14.md	DUP	revolve/DIR-26S/DIRECTION_rev26s_v14.md
+DIRECTION_rev46_v10.md	DUP	revolve/DIR-46/DIRECTION_rev46_v10.md
+DIRECTION_rev47_v10.md	DUP	revolve/DIR-47/DIRECTION_rev47_v10.md
+DIRECTION_rev52_v10.md	DUP	revolve/DIR-52/DIRECTION_rev52_v10.md
+DIRECTION_rev52_v11.md	DUP	revolve/DIR-52/DIRECTION_rev52_v11.md
+DIRECTION_rev52_v12.md	DUP	revolve/DIR-52/DIRECTION_rev52_v12.md
+PROBE43.md	DUP	dir43/PROBE43.md
+PROBE46.md	DUP	dir46/PROBE46.md
+R1_dose_ar1_v3.py	DUP	dir26s/R1_dose_ar1_v3.py
+R1_task43.py	DUP	dir43/R1_task43.py
+R1_task46.py	DUP	dir46/R1_task46.py
+R1_task47.py	DUP	dir47/R1_task47.py
+R1_task52.py	DUP	dir52/R1_task52.py
+R22_smoke_results.json	DUP	revolve/P135-28-root-orphans/R22_smoke_results.json
+VERDICT-SCAFFOLD.md	DUP	revolve/P135-28-root-orphans/VERDICT-SCAFFOLD.md
+VERDICT.md	DUP	revolve/DIR-46/VERDICT.md
+adjudicate46.py	DUP	dir46/adjudicate46.py
+adjudicate52.py	DUP	dir52/adjudicate52.py
+cmp81.py	DUP	revolve/P135-28-root-orphans/cmp81.py
+conv82.py	DUP	revolve/P135-28-root-orphans/conv82.py
+diag26s_boundary.py	DUP	dir26s/diag26s_boundary.py
+dir108/DIRECTION_rev108_v10.md	DUP	revolve/DIR-108/DIRECTION_rev108_v10.md
+dir108/DIRECTION_rev108_v11.md	DUP	revolve/DIR-108/DIRECTION_rev108_v11.md
+dir23/sgmn_module_hebb_v7.py	DUP	dir21/sgmn_module_hebb_v7.py
+dir26s/D26T_probe2.log	DUP	dir52/out/log_r12_shard0.txt
+dir26s/D26T_probe3.log	DUP	dir52/out/log_r12_shard0.txt
+dir26s/D26T_probe5.log	DUP	dir52/out/log_r12_shard0.txt
+dir34/out/DIR34r11_formal.json	DUP	dir34/out/DIR34r10_formal.json
+dir46/DIRECTION_rev46_v10.md	DUP	revolve/DIR-46/DIRECTION_rev46_v10.md
+dir52/out/_POISONED_by_rsync/DIR52r12_shard0.jsonl.POISONED	DUP	dir52/out/_STALE_LOCAL_QUARANTINE/DIR52r12_shard0.STALE.jsonl
+dir52/out/_POISONED_by_rsync/DIR52r12_shard1.jsonl.POISONED	DUP	dir52/out/_STALE_LOCAL_QUARANTINE/DIR52r12_shard1.STALE.jsonl
+dir52/out/_POISONED_by_rsync/DIR52r12_shard2.jsonl.POISONED	DUP	dir52/out/_STALE_LOCAL_QUARANTINE/DIR52r12_shard2.STALE.jsonl
+dir52/out/_POISONED_by_rsync/DIR52r12_shard3.jsonl.POISONED	DUP	dir52/out/_STALE_LOCAL_QUARANTINE/DIR52r12_shard3.STALE.jsonl
+dir90/out/facts.json	DUP	dir104/out/facts.json
+dir92/out/facts.json	DUP	dir104/out/facts.json
+dir98/out/stage_stageA.json	DUP	dir98/out/stageA_rev13.json
+final82.py	DUP	revolve/P135-28-root-orphans/final82.py
+gt30.py	DUP	revolve/P135-28-root-orphans/gt30.py
+gt30b.py	DUP	revolve/P135-28-root-orphans/gt30b.py
+ledger.md	DUP	evidence/ledger.md
+mechanism52.py	DUP	dir52/mechanism52.py
+mk30.py	DUP	revolve/P135-28-root-orphans/mk30.py
+out/DIR46_probe_a.json	DUP	dir46/out/DIR46_probe_a.json
+out/DIR52_power.json	DUP	dir52/out/DIR52_power.json
+out/DIR52_probe_a.json	DUP	dir52/out/DIR52_probe_a.json
+out/DIR52_probe_a_rows.jsonl	DUP	dir52/out/DIR52_probe_a_rows.jsonl
+out/DIR52_stageA.json	DUP	dir52/out/DIR52_stageA.json
+out/DIR52_stageA_partial.json	DUP	dir52/out/DIR52_stageA_partial.json
+out/DIR52_workex.json	DUP	dir52/out/DIR52_workex.json
+out/DIR52r12_shard0.jsonl	DUP	dir52/out/_STALE_LOCAL_QUARANTINE/DIR52r12_shard0.STALE.jsonl
+out/DIR52r12_shard1.jsonl	DUP	dir52/out/_STALE_LOCAL_QUARANTINE/DIR52r12_shard1.STALE.jsonl
+out/DIR52r12_shard2.jsonl	DUP	dir52/out/_STALE_LOCAL_QUARANTINE/DIR52r12_shard2.STALE.jsonl
+out/DIR52r12_shard3.jsonl	DUP	dir52/out/_STALE_LOCAL_QUARANTINE/DIR52r12_shard3.STALE.jsonl
+out/log_probe_a.txt	DUP	dir52/out/log_probe_a.txt
+out/log_r12_shard0.txt	DUP	dir52/out/log_r12_shard0.txt
+out/log_r12_shard1.txt	DUP	dir52/out/log_r12_shard0.txt
+out/log_r12_shard2.txt	DUP	dir52/out/log_r12_shard0.txt
+out/log_r12_shard3.txt	DUP	dir52/out/log_r12_shard0.txt
+out/log_stageA.txt	DUP	dir52/out/log_stageA.txt
+out/log_workex.txt	DUP	dir52/out/log_workex.txt
+p3_control46.py	DUP	dir46/p3_control46.py
+power52.py	DUP	dir52/power52.py
+probe43.py	DUP	dir43/probe43.py
+probe46a.py	DUP	dir46/probe46a.py
+probe47a.py	DUP	dir47/probe47a.py
+probe47b.py	DUP	dir47/probe47b.py
+probe47c.py	DUP	dir47/probe47c.py
+probe52a.py	DUP	dir52/probe52a.py
+probe81a.py	DUP	revolve/P135-28-root-orphans/probe81a.py
+probe81cs.py	DUP	revolve/P135-28-root-orphans/probe81cs.py
+probe81g.py	DUP	revolve/P135-28-root-orphans/probe81g.py
+probe81n.py	DUP	revolve/P135-28-root-orphans/probe81n.py
+probe81n2.py	DUP	revolve/P135-28-root-orphans/probe81n2.py
+probe81o.py	DUP	revolve/P135-28-root-orphans/probe81o.py
+prove26s_v3.py	DUP	dir26s/prove26s_v3.py
+ready52.py	DUP	dir52/ready52.py
+revolve/DIR-21/R1_granularity.py	DUP	dir21/R1_granularity.py
+revolve/DIR-21/probe21_capacity.py	DUP	dir21/probe21_capacity.py
+revolve/DIR-21/probe21b_decay.py	DUP	dir21/probe21b_decay.py
+revolve/DIR-21/probe21c_task.py	DUP	dir21/probe21c_task.py
+revolve/DIR-21/sgmn_module_hebb_v7.py	DUP	dir21/sgmn_module_hebb_v7.py
+run_all43.sh	DUP	dir43/run_all43.sh
+run_formal106.sh	DUP	dir106/run_formal106.sh
+run_formal43.sh	DUP	dir43/run_formal43.sh
+run_formal46.sh	DUP	dir46/run_formal46.sh
+selftest_adjudicate52.py	DUP	dir52/selftest_adjudicate52.py
+selftest_fields52.py	DUP	dir52/selftest_fields52.py
+selftest_missing_rows52.py	DUP	dir52/selftest_missing_rows52.py
+selftest_paths52.py	DUP	dir52/selftest_paths52.py
+selftest_ready52.py	DUP	dir52/selftest_ready52.py
+sgmn_scratch_probe81a.py	DUP	revolve/P135-28-root-orphans/probe81a.py
+stageA46.py	DUP	dir46/stageA46.py
+stageA47.py	DUP	dir47/stageA47.py
+stageA52.py	DUP	dir52/stageA52.py
+summ82.py	DUP	revolve/P135-28-root-orphans/summ82.py
+table.md	SUBSET	evidence/table.md 47c69bf32b079c012dd25f5bd10bd177 根级快照是权威件的纯前缀：2829/3081 行，前 2829 行 md5 逐字节相同 ⇒ 零新信息
+tmp-nothing/DIRECTION_rev52_v10.md	DUP	revolve/DIR-52/DIRECTION_rev52_v10.md
+tmp-nothing/DIRECTION_rev52_v11.md	DUP	revolve/DIR-52/DIRECTION_rev52_v11.md
+tmp-nothing/DIRECTION_rev52_v12.md	DUP	revolve/DIR-52/DIRECTION_rev52_v12.md
+tmp-nothing/DIRECTION_rev52_v13.md	DUP	revolve/DIR-52/DIRECTION_rev52_v13.md
+tmp-nothing/VERDICT-SCAFFOLD.md	SUBSET	revolve/DIR-52/VERDICT-SCAFFOLD.md 53e0e2ba6e81f199255b2ac99880d276 子序列：283 行的每一行都在 290 行版内，diff 只有 7 处新增、0 处删除 ⇒ 零新信息
+tmp-nothing/selftest_fields52.py	DUP	dir52/selftest_fields52.py
+verify_card43.py	DUP	dir43/verify_card43.py
+verify_freeze43.py	DUP	dir43/verify_freeze43.py
+verify_merge43.py	DUP	dir43/verify_merge43.py
+workex46.py	DUP	dir46/workex46.py
+workex47.py	DUP	dir47/workex47.py
+workex52.py	DUP	dir52/workex52.py
