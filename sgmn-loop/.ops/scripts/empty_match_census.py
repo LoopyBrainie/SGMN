@@ -299,15 +299,69 @@ def _py_kind(node: ast.AST, io_vars: dict[str, bool]) -> str:
     return "expr"
 
 
-def _py_direction(node: ast.Compare, parent_map: dict, lines: list[str]) -> str:
-    """靠行文本判方向（启发式，人工层必须复核）。"""
-    ln = lines[node.lineno - 1] if 0 < node.lineno <= len(lines) else ""
-    if re.search(r"\b(raise|assert|die|fail|error|abort)\b", ln):
-        return "pass"          # 不成立 ⇒ 报错 ⇒ 成立即 pass
-    if re.search(r"\bif\b", ln) and re.search(r"\breturn\b", ln):
+#: 「成立只触发动作」的调用名（`P135-78` §4.2：只看**语句**形态，不看分支体）
+_PY_ACT_CALLS = ("print", "warn", "log", "warning", "error")
+
+
+def _parents(tree: ast.AST) -> dict[int, ast.AST]:
+    """`id(子) → 父` 映射（`ast` 没有上行指针，判方向必须知道语句形态）。"""
+    pm: dict[int, ast.AST] = {}
+    for n in ast.walk(tree):
+        for ch in ast.iter_child_nodes(n):
+            pm[id(ch)] = n
+    return pm
+
+
+def _nearest_stmt(node: ast.AST, parent_map: dict[int, ast.AST]) -> ast.stmt | None:
+    """上溯到最近的 `ast.stmt` —— 必须**穿过** `GeneratorExp`/`JoinedStr`/`Call` 等非语句节点。
+
+    ★ 为什么要穿：`print(f"…{sum(1 for r in rows if r['sec'] == sec)}…")` 里的比较，
+      最近语句是那条 `print`，中间隔了 `GeneratorExp`/`Call`/`JoinedStr` 三层。
+    """
+    cur: ast.AST | None = node
+    while True:
+        cur = parent_map.get(id(cur))
+        if cur is None:
+            return None
+        if isinstance(cur, ast.stmt):
+            return cur
+
+
+def _stmt_contains(outer: ast.AST, target: ast.AST) -> bool:
+    return any(n is target for n in ast.walk(outer))
+
+
+def _py_direction(node: ast.Compare, parent_map: dict[int, ast.AST]) -> str:
+    """按比较所在**语句的形态**判方向（`P135-78`；★ 不再读取任何行文本）。
+
+    方向词表以 `P135-60` §2 冻结的定义为准（比较**成立**时的含义）：
+      `pass`        成立即通过          ⇒ 空值成立 = **假绿，危险**
+      `fail-branch` 成立即报错          ⇒ 空值成立 = 假红，安全但噪声
+      `act`         成立只触发动作
+      `unknown`     须人工判
+
+    ★★★ 为什么不能读行文本（`P135-78` §1）：旧实现用 `re.search(r"\blog\b", ln)` 判 `act`，
+    于是 `name == ".ops_pack.log"` 这个**字符串字面量**就被判成 `act`（`scope_boundary.py:202`）——
+    direction 的全部依据是字面量的拼写，而不是控制流。★★ 而「给 `_py_direction` 加剔注释」
+    **修不了它**：`#` 剔不掉字符串里的 `log`，也剔不掉三引号字符串里的 `raise`。
+
+    ★★ 本函数**刻意不**读 `If` 的分支体（除了任务书 prescribed 的「体内含 `Return` ⇒ `unknown`」
+    这一支）：读体就能把 `if cmp: raise` 判成 `fail-branch`（多 5 处信息量），但那属于冻结词表
+    的语义扩展，须新 revision。**尤其不得**判成 `pass` —— `pass` 与 `fail-branch` 是**相反**的安全含义。
+    """
+    stmt = _nearest_stmt(node, parent_map)
+    if stmt is None:
         return "unknown"
-    if re.search(r"\b(print|warn|log)\b", ln):
-        return "act"
+    # 语句自身形态即可定方向的两类：断言 / 抛出
+    if isinstance(stmt, (ast.Assert, ast.Raise)):
+        return "pass"
+    if isinstance(stmt, ast.Expr) and isinstance(stmt.value, ast.Call):
+        if _callee_name(stmt.value) in _PY_ACT_CALLS:
+            return "act"
+    # `if cmp: return …` —— 须看分支决定，机械层不判
+    if isinstance(stmt, ast.If) and _stmt_contains(stmt.test, node):
+        if any(isinstance(s, ast.Return) for s in stmt.body):
+            return "unknown"
     return "unknown"
 
 
@@ -318,6 +372,7 @@ def census_python(path: str) -> list[dict]:
     except SyntaxError:
         return []
     io_vars = build_assign_map(tree)
+    parent_map = _parents(tree)
     lines = src.splitlines()
     rows = []
     for n in ast.walk(tree):
@@ -334,7 +389,7 @@ def census_python(path: str) -> list[dict]:
                 "lang": "py", "op": "==" if isinstance(op, ast.Eq) else "!=",
                 "left": ast.unparse(n.left)[:60], "right": ast.unparse(right)[:60],
                 "taint": f"{lk}/{rk}",
-                "direction": _py_direction(n, {}, lines),
+                "direction": _py_direction(n, parent_map),
                 "text": (lines[n.lineno - 1].strip() if 0 < n.lineno <= len(lines) else "")[:160],
             })
     return rows
