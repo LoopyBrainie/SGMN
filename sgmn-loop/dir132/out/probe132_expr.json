@@ -1,0 +1,313 @@
+{
+ "dir": "DIR-132",
+ "probe": "expr",
+ "stage": "pre-card-structure",
+ "n_item": 48,
+ "W": {
+  "8": {
+   "shape": [
+    896,
+    896
+   ],
+   "dtype": "torch.float32",
+   "sv_max": 1.985282562174349,
+   "sv_min": 0.0008418047005855573,
+   "cond": 2358.364785553456,
+   "rank_f64": 896,
+   "rel_drift_vs_W0": 0.0,
+   "sv_log10_spread": 3.3726109814630503
+  },
+  "12": {
+   "shape": [
+    896,
+    896
+   ],
+   "dtype": "torch.float32",
+   "sv_max": 1.97711549218556,
+   "sv_min": 0.0003807720882638397,
+   "cond": 5192.385558511848,
+   "rank_f64": 896,
+   "rel_drift_vs_W0": 0.0,
+   "sv_log10_spread": 3.715366933352632
+  },
+  "16": {
+   "shape": [
+    896,
+    896
+   ],
+   "dtype": "torch.float32",
+   "sv_max": 1.9870110077733472,
+   "sv_min": 0.0006007429140007951,
+   "cond": 3307.5895885984887,
+   "rank_f64": 896,
+   "rel_drift_vs_W0": 0.0,
+   "sv_log10_spread": 3.519511616217675
+  }
+ },
+ "c": {
+  "8": {
+   "rank_centered": 41,
+   "cos_same": 0.033865346415631555,
+   "cos_diff": -0.02079336730228728,
+   "identity_loo": 3,
+   "n_item": 48
+  },
+  "12": {
+   "rank_centered": 41,
+   "cos_same": 0.033691313436904326,
+   "cos_diff": -0.02013634512098872,
+   "identity_loo": 3,
+   "n_item": 48
+  },
+  "16": {
+   "rank_centered": 41,
+   "cos_same": 0.03359077984774549,
+   "cos_diff": -0.02029938996275675,
+   "identity_loo": 3,
+   "n_item": 48
+  }
+ },
+ "ridge": {
+  "L8|lam1": {
+   "cos_acc_in": 1.0,
+   "cos_acc_loo": 16,
+   "n_item": 48
+  },
+  "L8|lam10": {
+   "cos_acc_in": 0.9375,
+   "cos_acc_loo": 12,
+   "n_item": 48
+  },
+  "L8|lam100": {
+   "cos_acc_in": 0.5,
+   "cos_acc_loo": 6,
+   "n_item": 48
+  },
+  "L12|lam1": {
+   "cos_acc_in": 1.0,
+   "cos_acc_loo": 18,
+   "n_item": 48
+  },
+  "L12|lam10": {
+   "cos_acc_in": 0.9583333134651184,
+   "cos_acc_loo": 12,
+   "n_item": 48
+  },
+  "L12|lam100": {
+   "cos_acc_in": 0.5625,
+   "cos_acc_loo": 6,
+   "n_item": 48
+  },
+  "L16|lam1": {
+   "cos_acc_in": 1.0,
+   "cos_acc_loo": 19,
+   "n_item": 48
+  },
+  "L16|lam10": {
+   "cos_acc_in": 1.0,
+   "cos_acc_loo": 12,
+   "n_item": 48
+  },
+  "L16|lam100": {
+   "cos_acc_in": 0.6666666865348816,
+   "cos_acc_loo": 8,
+   "n_item": 48
+  }
+ },
+ "e_star": {
+  "now": 0.42511576414108276,
+  "archived": 0.42511576414108276,
+  "rel_diff": 0.0
+ },
+ "install_iso": {
+  "patched_layer": 16,
+  "zeroed": [
+   8,
+   12
+  ]
+ },
+ "install_iso_normmatch": {
+  "1": {
+   "acc": 0.3541666666666667,
+   "n_ok": 17,
+   "finite": true
+  },
+  "10": {
+   "acc": 0.3541666666666667,
+   "n_ok": 17,
+   "finite": true
+  },
+  "100": {
+   "acc": 0.3333333333333333,
+   "n_ok": 16,
+   "finite": true
+  },
+  "300": {
+   "acc": 0.3333333333333333,
+   "n_ok": 16,
+   "finite": true
+  },
+  "1000": {
+   "acc": 0.3125,
+   "n_ok": 15,
+   "finite": true
+  },
+  "3000": {
+   "acc": 0.3125,
+   "n_ok": 15,
+   "finite": true
+  },
+  "10000": {
+   "acc": 0.3333333333333333,
+   "n_ok": 16,
+   "finite": true
+  }
+ },
+ "recs": [
+  {
+   "name": "P132-0",
+   "detail": "48 个评测 item；16 个值嵌入；d_model=896",
+   "value": null
+  },
+  {
+   "name": "P132-0b",
+   "detail": "我的 tgt_val 与 D104.targets_of 一致 3/48（★ 二者语义不同：前者是 16 值表下标，后者是 4 候选下标；仅核对都不为 None）",
+   "value": null
+  },
+  {
+   "name": "P132-1@L8",
+   "detail": "W [896, 896] · rank=896 · cond=2358 · min σ=0.0008418 · ‖W−W⁰‖/‖W⁰‖=0.000e+00",
+   "value": null
+  },
+  {
+   "name": "P132-1@L12",
+   "detail": "W [896, 896] · rank=896 · cond=5192 · min σ=0.0003808 · ‖W−W⁰‖/‖W⁰‖=0.000e+00",
+   "value": null
+  },
+  {
+   "name": "P132-1@L16",
+   "detail": "W [896, 896] · rank=896 · cond=3308 · min σ=0.0006007 · ‖W−W⁰‖/‖W⁰‖=0.000e+00",
+   "value": null
+  },
+  {
+   "name": "P132-2@L8",
+   "detail": "c 形状=[48, 896] · ‖c‖均值=14.1779",
+   "value": null
+  },
+  {
+   "name": "P132-2@L12",
+   "detail": "c 形状=[48, 896] · ‖c‖均值=15.7949",
+   "value": null
+  },
+  {
+   "name": "P132-2@L16",
+   "detail": "c 形状=[48, 896] · ‖c‖均值=20.3957",
+   "value": null
+  },
+  {
+   "name": "P132-3@L8",
+   "detail": "中心化 rank=41 · cos(同值)=0.033865346415631555 · cos(异值)=-0.02079336730228728 · 身份留一=3/48",
+   "value": null
+  },
+  {
+   "name": "P132-3@L12",
+   "detail": "中心化 rank=41 · cos(同值)=0.033691313436904326 · cos(异值)=-0.02013634512098872 · 身份留一=3/48",
+   "value": null
+  },
+  {
+   "name": "P132-3@L16",
+   "detail": "中心化 rank=41 · cos(同值)=0.03359077984774549 · cos(异值)=-0.02029938996275675 · 身份留一=3/48",
+   "value": null
+  },
+  {
+   "name": "P132-4@L8|λ1",
+   "detail": "闭式 ridge：样本内 cos-acc=1.0000 · 留一=16/48",
+   "value": null
+  },
+  {
+   "name": "P132-4@L8|λ10",
+   "detail": "闭式 ridge：样本内 cos-acc=0.9375 · 留一=12/48",
+   "value": null
+  },
+  {
+   "name": "P132-4@L8|λ100",
+   "detail": "闭式 ridge：样本内 cos-acc=0.5000 · 留一=6/48",
+   "value": null
+  },
+  {
+   "name": "P132-4@L12|λ1",
+   "detail": "闭式 ridge：样本内 cos-acc=1.0000 · 留一=18/48",
+   "value": null
+  },
+  {
+   "name": "P132-4@L12|λ10",
+   "detail": "闭式 ridge：样本内 cos-acc=0.9583 · 留一=12/48",
+   "value": null
+  },
+  {
+   "name": "P132-4@L12|λ100",
+   "detail": "闭式 ridge：样本内 cos-acc=0.5625 · 留一=6/48",
+   "value": null
+  },
+  {
+   "name": "P132-4@L16|λ1",
+   "detail": "闭式 ridge：样本内 cos-acc=1.0000 · 留一=19/48",
+   "value": null
+  },
+  {
+   "name": "P132-4@L16|λ10",
+   "detail": "闭式 ridge：样本内 cos-acc=1.0000 · 留一=12/48",
+   "value": null
+  },
+  {
+   "name": "P132-4@L16|λ100",
+   "detail": "闭式 ridge：样本内 cos-acc=0.6667 · 留一=8/48",
+   "value": null
+  },
+  {
+   "name": "P132-5a",
+   "detail": "装置内复核：‖W·Wq·c − M·c‖/‖M·c‖ = 2.724e-06",
+   "value": null
+  },
+  {
+   "name": "P132-5a0",
+   "detail": "e* 现算=0.42511576414108276 · 归档=0.42511576414108276 · 相对差=0.000e+00",
+   "value": null
+  },
+  {
+   "name": "P132-5d|mult1",
+   "detail": "装 M（normmatch，‖m̂‖=e*=0.425116） acc=0.3541666666666667 · n_ok=17/48 · finite=True",
+   "value": null
+  },
+  {
+   "name": "P132-5d|mult10",
+   "detail": "装 M（normmatch，‖m̂‖=e*=0.425116） acc=0.3541666666666667 · n_ok=17/48 · finite=True",
+   "value": null
+  },
+  {
+   "name": "P132-5d|mult100",
+   "detail": "装 M（normmatch，‖m̂‖=e*=0.425116） acc=0.3333333333333333 · n_ok=16/48 · finite=True",
+   "value": null
+  },
+  {
+   "name": "P132-5d|mult300",
+   "detail": "装 M（normmatch，‖m̂‖=e*=0.425116） acc=0.3333333333333333 · n_ok=16/48 · finite=True",
+   "value": null
+  },
+  {
+   "name": "P132-5d|mult1000",
+   "detail": "装 M（normmatch，‖m̂‖=e*=0.425116） acc=0.3125 · n_ok=15/48 · finite=True",
+   "value": null
+  },
+  {
+   "name": "P132-5d|mult3000",
+   "detail": "装 M（normmatch，‖m̂‖=e*=0.425116） acc=0.3125 · n_ok=15/48 · finite=True",
+   "value": null
+  },
+  {
+   "name": "P132-5d|mult10000",
+   "detail": "装 M（normmatch，‖m̂‖=e*=0.425116） acc=0.3333333333333333 · n_ok=16/48 · finite=True",
+   "value": null
+  }
+ ]
+}
