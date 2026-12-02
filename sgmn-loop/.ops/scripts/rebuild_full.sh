@@ -383,7 +383,8 @@ mkdir -p "$PKG/06_CONTINUITY/.ops/scripts"
 #   若它自己不在包里，则归档中「闸门存在」与「闸门可执行」不可复核（同 P134-14d 的道理）。
 for _s in rebuild_full.sh repack.sh gen_manifest.sh tree_census.py tree_gate.sh audit_consistency.py audit_counts.py test_audit_counts.py \
           test_audit_boundary9.py test_audit_k27judge.py check_cards.py blind_copy.sh restore_out.sh \
-          sync_check.sh scope_boundary.py empty_match_census.py; do
+          sync_check.sh scope_boundary.py empty_match_census.py \
+          check_backticks.py; do
   cp -f "$ROOT/.ops/scripts/$_s" "$PKG/06_CONTINUITY/.ops/scripts/$_s" \
     || { say "★★ 打包脚本入包失败：$_s ⇒ 中止"; exit 7; }
 done
