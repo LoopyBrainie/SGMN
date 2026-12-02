@@ -17383,3 +17383,50 @@ write (:99-104):
 - 发现：`dir132/out/stageA.log`（臂 OFF 成功 3 格 + 臂 ON 的 `RuntimeError`）
 - 裁定落地：`revolve/DIR-132/DIRECTION_rev132_v12.md`（`rev 1.2`，只加实现细则）
 - 代码：`dir132/R1_task132.py` 的 `train_ce_writable`
+
+# 决定三百三十六
+
+**日期**：2026-12-03 · **轮次**：`DIR-132` 收尾 · **性质**：打包闸门状态记录（**不得**读成 PASS）
+
+## 事实
+
+`DIR-132` 收尾时六项一致性检查的状态，**逐项如实分列**：
+
+| 项 | 状态 | 读数 |
+|---|---|---|
+| `.ops/scripts/audit_consistency.py`（trainer 上跑） | **全部通过** | ⑪a–⑪d 全绿（56/56 预算、50/50 站点），末行「★ 全部通过」 |
+| `.ops/scripts/rebuild_full.sh` | **校验通过**（rc=0） | 18:05:59 `1ebecfb3…`；同一次内「两次打包 zip md5 相同」**通过**；「完整包重建结束（校验通过）」 |
+| `.ops/scripts/tree_gate.sh`（本地） | **绿** | 严格相等域 12 件逐字节相等 |
+| `.ops/scripts/repack.sh` | ★★ **未通过**（rc=13 → rc=15 → rc=1） | 见下 |
+
+## `repack.sh` 失败的两个阶段（必须先定权威再 push，`rc=13` 已按此处理）
+
+1. **`rc=13` 严格相等闸门**：`ref`（`.ops/state/git-tree-manifest.txt`）陈旧 —— 本轮改动当时尚未
+   `git commit`。**已修**：本地提交 `cb00903` 后跑 `tree_gate.sh` 重建参照（绿），再跑 `repack` ⇒ 进到下一阶段。
+2. **`rc=15` 跨树不可复现**：`★★★ 跨树不可复现：**源树指纹与 epoch 都相同**，但 zip md5 不同`。
+   本次 = 18:13 产物；对方 = 18:05 的 `1ebecfb3…`。
+
+## 判定：**既有缺陷**，与本轮内容无关
+
+- `rebuild_full.sh:875` 已用 `zip -X -q -@` ⇒ **atime 已被排除**（`P135-48` 的机制不适用本次）。
+- 同一源树指纹（`6394bc66…`）+ 同一 epoch（`946684800`）却给出不同 zip ⇒ 剩余嫌疑是
+  `00_README.md` / `00_MANIFEST.md` 里**嵌入的时变量**（`rebuild_full.sh:87` 的注释已点名这一族）。
+- ★ **不是** `DIR-132` 的内容引起的：`D-163` 行、`VERDICT.md`、`rev 1.2` 都是**纯文本追加/新增**，
+  不含时间戳；且 `rebuild_full` 在 18:05 的内容闸门（G1/G2/G4/G5、MANIFEST 复核、
+  `scope_boundary verify`、跨树 md5 冲突）**全部通过**。
+- ⇒ 这属 **`P135-48` 家族**（打包可复现性）的开放缺陷，须由该任务修，**不得**在本卡内顺手改
+  （`loop.md`：改动须追溯到请求本身；本卡的请求是 `E2′` vs `E4`，不是打包器）。
+
+## ★ 纪律
+
+- **不得**把本轮的六项检查表述为「全部通过」。准确表述是：
+  **`audit_consistency` 全过、`rebuild_full` 内容闸门全过（rc=0）、`tree_gate` 绿、
+  `repack` 因既有的跨树可复现性缺陷未通过。**
+- **不得**为了让 `repack` 变绿而回退台账、或改 `FIXED_EPOCH`/`zip` 参数
+  —— 那会把「可复现」的定义改掉（同 `P135-31`/`P135-53` 的教训）。
+- 本决定**不改**任何判据、不改 `SUCCEEDED`、不改 `§7.2-7b` 的 `不足`。
+
+## 产物
+
+- 日志：`/tmp/rp.log`（trainer）· `/tmp/rb.log`（trainer）
+- 陈旧包已按 `repack.sh` 自身契约改名存档：`.ops/archive/SGMN_LOOP_full.stale-rc15-20261202T181321Z.zip`
