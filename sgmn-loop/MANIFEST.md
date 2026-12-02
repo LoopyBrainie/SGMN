@@ -1,6 +1,6 @@
 # MANIFEST · SGMN Loop（`revolve/DIR-*` 目录 126 个〔非方向总数〕；SUCCEEDED = 57 / 57）
 
-> 生成：内容锚点 ec3d3e0af391（= md5(evidence/table.md + decisions/DECISIONS.md) 前 12 位；★ 非打包时刻，打包时刻见源树 .ops/state/build-log.tsv）
+> 生成：内容锚点 fbc5a688ab6c（= md5(evidence/table.md + decisions/DECISIONS.md) 前 12 位；★ 非打包时刻，打包时刻见源树 .ops/state/build-log.tsv）
 > 校验：逐文件 md5（`md5sum -c`）
 
 ## 核心台账
@@ -31,7 +31,7 @@ d627feb14f3641bb9f095cadd06ec026  ./REPORT.md
 a70ff3b1cf42a268d1c17a4f5a977acf  ./SUMMARY.md
 d80efc637d5205fea9946aea6c05bd05  ./VERDICT-SCAFFOLD.md
 b1dd66c311fcc3100c1e8de2d922c1ca  ./VERDICT.md
-27f2ff65ca76f4143291da9fdfd21352  ./decisions/DECISIONS.md
+278f18f6b26e05ba011eb8daf8d18ffc  ./decisions/DECISIONS.md
 48ac8d6b8914f8ac0026ed6df746e934  ./framework/SGMN_v2.4_架构设计.md
 517295bd03e83b9f20fe4278496dc40b  ./ledger.md
 469f5596908f386a6017db24ee9e9eff  ./revisions.md
@@ -669,6 +669,7 @@ da8cdf1672c6708c8721ac74cbaddfc6  ./revolve/P135-77-TEST-HOOKS-REV1.1.md
 f4503770d067d2f59812867b44a10481  ./revolve/P135-77-TEST-HOOKS.md
 072c5f118fddc998c906415b4b0a0da5  ./revolve/P135-78-CENSUS-DIRECTION.md
 967f71a6ab89a950312d453f9ba4be73  ./revolve/P135-86-INTERP-DISAMBIG.md
+cad688b05ab61eeac4414781ab977e1d  ./revolve/P135-90-ALL-REPRO-DEP.md
 c8d195d6978e05d6ff75b312eb345222  ./revolve/probe-k26-fixed.txt
 1ccb548883a68123796581d2e66e8d1a  ./revolve/probe-k26-legacy.txt
 659fbed4cc7980acd8fce74322e35863  ./revolve/probe-u4-axis-fixed.txt
