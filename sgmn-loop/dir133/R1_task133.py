@@ -683,8 +683,7 @@ def main():
                 src = OUT / nm
                 break
         if src is None:
-            print("★★ 找不到 stage_formal.json / stage_stageA.json ⇒ 判据无读数可判"
-                  "（不可判定 ≠ 通过）", flush=True)
+            print("★★ 缺 stage_formal.json 与 stage_stageA.json：不可判定，不等于通过", flush=True)
             return 2
         prev = json.loads(src.read_text(encoding="utf-8"))
         for k, v in prev.get("cells", {}).items():

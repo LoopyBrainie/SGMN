@@ -163,29 +163,42 @@ def p0_import_whitelist(tree):
 
 
 # ---------------------------------------------------------------- P1
-CARD_CONSTS = {          # 卡片 §4.4 冻结值（**从卡片抄**，但下方逐字对读卡片原文）
-    "T_STAR": 24, "PRIOR_N": 17, "TH_ATTR": 34, "JUDGE_MULT": 10000,
-    "N_ITEM": 48, "ALPHA_PAIR": 0.001, "DOSE": 600,
-}
+# ★ 不手抄卡片数值（`K12`）：从卡片 §4.4 表格**机械解析**。
+#   常量名 ↔ 卡片行标签。解析失败即视为「卡片不可核」，直接 FAIL。
+CARD_ROWS = (            # (代码里的常量名, 卡片 §4.4 行标签正则)
+    ("T_STAR", r"\| `T\*`（达标线） \| \*\*([0-9.]+)\*\*"),
+    ("PRIOR_N", r"\| `prior`（先验，= `OFF` 的期望） \| \*\*([0-9.]+)\*\*"),
+    ("TH_ATTR", r"\| `attr`（归因线，= `2×prior`） \| \*\*([0-9.]+)\*\*"),
+    ("ALPHA_PAIR", r"\| `ALPHA_PAIR`（配对检验水平） \| \*\*([0-9.]+)\*\*"),
+    ("DOSE", r"\| `DOSE` \| \*\*([0-9.]+)\*\*"),
+    ("N_ITEM", r"\| 评测项数 \| \*\*([0-9.]+)\*\*"),
+)
+
+
+def card_consts():
+    """从卡片 §4.4 原文解析冻结值 ⇒ {常量名: 值}。**不手抄**（`K12`）。"""
+    if not CARD.exists():
+        return {}
+    txt = CARD.read_text(encoding="utf-8")
+    out = {}
+    for name, pat in CARD_ROWS:
+        m = re.search(pat, txt)
+        if m:
+            out[name] = float(m.group(1)) if "." in m.group(1) else int(m.group(1))
+    return out
 
 
 def p1_constants(tree):
+    """代码常量 == 卡片 §4.4 原文（两侧都机械取，无手抄）。"""
+    cc = card_consts()
+    chk(bool(cc), f"卡片 §4.4 可解析出 {len(cc)}/{len(CARD_ROWS)} 个冻结值：{cc}", "S133-P1")
     ok = True
-    for k, v in CARD_CONSTS.items():
+    for k in cc:
         kind, got, how = const_value(tree, R1, k)
-        good = (kind == "lit" and got == v)
-        ok &= chk(good, f"{k}={got!r}（卡片 = {v!r}；来源：{how}）", "S133-P1")
-    if ok:
-        chk(True, f"{len(CARD_CONSTS)} 个冻结量逐字一致（含继承链解析）", "S133-P1")
-    # 卡片原文佐证：`T*` 行必须是 24、`prior` 行必须是 17（防「代码对、卡片错」）
-    card = CARD.read_text(encoding="utf-8") if CARD.exists() else ""
-    for pat, tag in ((r"\| `T\*`（达标线） \| \*\*(\d+)\*\*", "T*"),
-                     (r"\| `prior`（先验，= `OFF` 的期望） \| \*\*(\d+)\*\*", "prior"),
-                     (r"\| `attr`（归因线，= `2×prior`） \| \*\*(\d+)\*\*", "attr")):
-        m = re.search(pat, card)
-        chk(m is not None and int(m.group(1)) == CARD_CONSTS[
-            {"T*": "T_STAR", "prior": "PRIOR_N", "attr": "TH_ATTR"}[tag]],
-            f"卡片原文 {tag} 行={m.group(1) if m else '未找到'}", "S133-P1")
+        good = (kind == "lit" and got == cc[k])
+        ok &= chk(good, f"{k}={got!r}（卡片原文 = {cc[k]!r}；来源：{how}）", "S133-P1")
+    if ok and cc:
+        chk(True, f"{len(cc)} 个冻结量：代码 == 卡片原文（含继承链解析）", "S133-P1")
 
 
 # ---------------------------------------------------------------- P2
@@ -244,10 +257,10 @@ def p5_eta_forbidden(tree):
 def p8_ladder_report(tree):
     """★ 报告性（不阻断）：把继承链上每个常量的**解析深度**打出来 —— 让「继承」可审计。"""
     rows = []
-    for k in CARD_CONSTS:
+    for k in card_consts():
         kind, got, how = const_value(tree, R1, k)
         rows.append(f"{k}={got!r}" + ("" if kind == "lit" else f"（!! {how}）"))
-    chk(all(const_value(tree, R1, k)[0] == "lit" for k in CARD_CONSTS),
+    chk(all(const_value(tree, R1, k)[0] == "lit" for k in card_consts()),
         "继承链可解到字面量：" + "；".join(rows), "S133-P8")
 
 
@@ -258,8 +271,8 @@ def p6_vswap_only_v(src):
     wraps_cache = bool(re.search(r"LayerMem\.cache\s*=", src))
     uses_prev_hs = "prev_hs" in src
     chk(wraps_write and not wraps_cache,
-        f"包了 `write`={wraps_write}、**未**包 `cache`={not wraps_cache}"
-        + "（`k` 走 `self.prev_hs`、`v` 走形参 `hs_in`；包 `cache` 会连带污染 `k`）", "S133-P6")
+        f"包 write={wraps_write}；未包 cache={not wraps_cache}"
+        + "（k 用 prev_hs，v 用 hs_in；包 cache 会连带污染 k）", "S133-P6")
     chk(uses_prev_hs, f"代码里点明 `prev_hs`/`hs_in` 的分工={uses_prev_hs}", "S133-P6")
 
 
