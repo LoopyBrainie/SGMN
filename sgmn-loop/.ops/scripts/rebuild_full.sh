@@ -467,13 +467,29 @@ _DIR_MIN=$(printf '%s\n' "$_DIR_NUMS" | head -1)
 _DIR_MAX=$(printf '%s\n' "$_DIR_NUMS" | tail -1)
 [ -n "$_DIR_MAX" ] || { say "★★ 枚举不到 revolve/DIR-* ⇒ 中止"; exit 16; }
 _LATEST="DIR-$_DIR_MAX"
+# ★★★ `G2` 修正（Cycle 344，`DEF-132-01`）：**「最新 DIR」与「最新有裁决书的 DIR」是两件事**。
+#   原实现用 `DIR-<max>` 直接拼 `.../VERDICT.md` ⇒ 只要最新方向**卡片已冻结、正式轮还没跑**，
+#   README 就指向一个不存在的文件（本轮实测：新开 `DIR-132` 的 `rev 1.0` 刚冻结，
+#   `VERDICT.md` 尚不存在 ⇒ `G2 死指针` 红、`exit 17`）。
+#   ★ 绝不能靠「造一个空 `VERDICT.md`」过闸 —— 那会把「判据从未计算」伪装成「已判定」，
+#     正是本 loop 明令禁止的状态混淆。
+#   ⇒ 指针改取「**有 `VERDICT.md` 的**最大 DIR」；`_LATEST` 仍用于编号范围展示。
+_LATEST_VD=$(for _d in $_DIR_NUMS; do [ -f "$ROOT/revolve/DIR-$_d/VERDICT.md" ] && echo "$_d"; done | sort -n | tail -1)
+[ -n "$_LATEST_VD" ] || { say "★★ 枚举不到任何带 VERDICT.md 的 DIR ⇒ 中止（README 第 5 条无指针可指）"; exit 16; }
+_LATEST_VD="DIR-$_LATEST_VD"
 # ★ 「最近一方向」的标题也从活文档读，不写死（否则又是 `DEF-188-01` 同型）。
-_LATEST_TITLE=$(grep -m1 '^# ' "$ROOT/revolve/$_LATEST/VERDICT.md" 2>/dev/null | sed 's/^# *//' \
-  | sed 's/^`'"$_LATEST"'` *判决书 *—— *//')   # ★ 去掉标题自带的 `DIR-NNN` 判决书 —— 前缀，避免与本行重复
+_LATEST_TITLE=$(grep -m1 '^# ' "$ROOT/revolve/$_LATEST_VD/VERDICT.md" 2>/dev/null | sed 's/^# *//' \
+  | sed 's/^`'"$_LATEST_VD"'` *判决书 *—— *//')   # ★ 去掉标题自带的 `DIR-NNN` 判决书 —— 前缀，避免与本行重复
 [ -n "$_LATEST_TITLE" ] || _LATEST_TITLE='（该方向无 VERDICT.md 标题）'
 # ★ 包内实际路径（`P135-39` 实测：包内是 `04_EVIDENCE/revolve/DIR-NNN/`，**多一层 revolve/**；
 #   旧 README 写 `04_EVIDENCE/DIR-20/VERDICT.md` ⇒ 死指针，读者按图索骥什么也找不到）。
-_LATEST_VP="04_EVIDENCE/revolve/$_LATEST/VERDICT.md"
+_LATEST_VP="04_EVIDENCE/revolve/$_LATEST_VD/VERDICT.md"
+# ★ 若最新方向**尚无**裁决书，必须在自述里说清（否则读者会以为它已结题）。
+if [ "$_LATEST_VD" != "$_LATEST" ]; then
+  _LATEST_NOTE="（★ \`${_LATEST}\` 已有冻结卡片但**尚无** \`VERDICT.md\` ⇒ 该方向**未结题**，第 5 条指向的是最后一个已结题方向 \`${_LATEST_VD}\`）"
+else
+  _LATEST_NOTE=""
+fi
 # ★★★ `P135-40`（Cycle 302 · 决定二百九十）：产物包的**实读**计数 —— 供自述与 G3/G4 用。
 # ★ 为什么必须实读：原 README 写死「各方向的独立产物包」，实测**只有 4 个**（覆盖 4/126）
 #   ⇒ 自述读者会以为每个方向都有（与 `P135-39` 同型：**自述与实际不符**）。
@@ -512,7 +528,7 @@ say "自述实读：${_SUCC_CANON} · 纪律 ${_NKA} 条 · revolve/DIR-* ${_NDI
   echo "2. \`03_LEDGERS/SUMMARY.md\` —— 全 loop 摘要"
   echo "3. \`03_LEDGERS/LOOP-MECHANISM.md\` —— **loop 机制**；纪律清单见 \`03_LEDGERS/CARD-CHECKLIST.md\`（**${_NKA} 条**，实读自其「当前条目数」标记）"
   echo "4. \`03_LEDGERS/REPORT.md\` —— 完整报告"
-  echo "5. \`${_LATEST_VP}\` —— **最近一方向**的裁决书（\`${_LATEST}\`：${_LATEST_TITLE}）"
+  echo "5. \`${_LATEST_VP}\` —— **最近一方向**的裁决书（\`${_LATEST_VD}\`：${_LATEST_TITLE}）${_LATEST_NOTE}"
   echo
   echo "## ★ 一句话结论"
   echo
