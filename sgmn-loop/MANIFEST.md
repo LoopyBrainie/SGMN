@@ -1,6 +1,6 @@
 # MANIFEST · SGMN Loop（`revolve/DIR-*` 目录 126 个〔非方向总数〕；SUCCEEDED = 57 / 57）
 
-> 生成：内容锚点 05b3cf9cad7f（= md5(evidence/table.md + decisions/DECISIONS.md) 前 12 位；★ 非打包时刻，打包时刻见源树 .ops/state/build-log.tsv）
+> 生成：内容锚点 698d4161fa54（= md5(evidence/table.md + decisions/DECISIONS.md) 前 12 位；★ 非打包时刻，打包时刻见源树 .ops/state/build-log.tsv）
 > 校验：逐文件 md5（`md5sum -c`）
 
 ## 核心台账
@@ -31,7 +31,7 @@ d627feb14f3641bb9f095cadd06ec026  ./REPORT.md
 a70ff3b1cf42a268d1c17a4f5a977acf  ./SUMMARY.md
 d80efc637d5205fea9946aea6c05bd05  ./VERDICT-SCAFFOLD.md
 b1dd66c311fcc3100c1e8de2d922c1ca  ./VERDICT.md
-a9518e6e091453d74eb97cad19bee93b  ./decisions/DECISIONS.md
+08186604f161ccef228a5ccf5757a029  ./decisions/DECISIONS.md
 48ac8d6b8914f8ac0026ed6df746e934  ./framework/SGMN_v2.4_架构设计.md
 517295bd03e83b9f20fe4278496dc40b  ./ledger.md
 469f5596908f386a6017db24ee9e9eff  ./revisions.md
@@ -650,6 +650,7 @@ e63bbffce4bb9237583845ec9b16112e  ./revolve/P135-53-REPRO-GLOBAL.md
 f33e11e616c6214a302e17e8f372fd28  ./revolve/P135-60-EMPTY-MATCH-AUDIT.md
 fc17a38aeab74a3868fc5660be36b3e1  ./revolve/P135-62-RESIDUAL-CLASS.md
 88a0b258bb65552c5a4af119bfe55f30  ./revolve/P135-63-PKG-STALENESS.md
+908407d1978da3d88d27881ec748c55c  ./revolve/P135-66-BACKTICK-GUARD.md
 592f019ba8311f06868c410681c4466e  ./revolve/P135-67-SYMLINK-FIND-CENSUS.md
 acd5dcc0a493408fd346e80538fdbe25  ./revolve/P135-68-TEXT-GUARD-SELFHIT.md
 df12603bd2ea8a1609083476c5eaa73a  ./revolve/P135-69-MANIFEST-TWOWAY.md
