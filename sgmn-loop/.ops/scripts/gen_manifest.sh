@@ -51,7 +51,7 @@ if [ -n "${SGMN_MF_CHECK_ONLY:-}" ]; then
     0) _mf_co=0 ;;
     *) echo "★★ SGMN_MF_CHECK_ONLY='${SGMN_MF_CHECK_ONLY}' 非法（只接受 1 或 0）⇒ 拒绝执行" >&2
        echo "   1 = 仅校验（测试用，rc=42）；0 = 关闭（正常生成）；不设 = 关闭" >&2
-       echo "   不接受 yes/true 等写法：那会让 `=1` 的笔误静默变成正常生成" >&2
+       echo "   不接受 yes/true 等写法：那会让「等号 1」的笔误静默变成正常生成" >&2
        exit 2 ;;
   esac
 fi
