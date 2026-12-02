@@ -711,6 +711,117 @@ REGISTRY = {4: k04, 5: k05, 7: k07, 8: k08, 12: k12, 14: k14, 15: k15,
 
 
 # ---------------------------------------------------------------------------
+# 全局纪律（**不按卡判定**）：`K28` 队列优先序
+# ---------------------------------------------------------------------------
+# ★★★ `P136-3`（Cycle 339，用户 2026-11-24 质询驱动）：把「队列里还有 `DIR-*` ⇒ `task.md`
+#   顶部 open 行必须是 `DIR-*`」从**决定里的散文**变成**能被判据看见的动作**。
+#   质询原文要旨：「决定二百七十八的教训是『用了看起来对的动作，而不是能被判据看见的动作』」
+#   —— 立了规矩却只写在 `decisions/` 里，等于**再犯一次同款错误**。
+# ★★ **为什么放 `GLOBAL` 而不是 `REGISTRY`**：队列优先序**不是任何一张方向卡的性质**。
+#   放进 `REGISTRY` ⇒ `--all` 给 103 张卡各印一条**逐字相同**的判决（103 条噪声），且
+#   `-REC-31` 钉住的签名 `(383,270,686) + 13 个 per-k FAIL` 必须重写 —— 那是**改钉住观测**，
+#   不是修谓词。放 `GLOBAL` ⇒ 只判一次，per-card 三计数一位不动。
+# ★ **形式 vs 实质（必须与判据一起读）**：本判据只验「`task.md` 里的**申报顺序**」，
+#   **不验**「本 cycle 是否真的做了顶部那条」⇒ 它是**形式代理**（同 `K25`/`K27` 族），
+#   不是实质门。它的价值是把「跑偏」变成**文件里可见的一行**，
+#   而不是留在一段没人复核的决定文字里。
+_K28_OPEN = "- [ ] "
+_K28_ID_RE = re.compile(r"^- \[ \] \*\*(?:\u2605+\s*)?`([A-Za-z][A-Za-z0-9_.\-]*)`")
+
+
+def _k28_task_md():
+    """`task.md` 路径 —— **调用时**解析（`ROOT` 可被 `--selftest` monkeypatch）。
+
+    ★ 默认 `ROOT/.pi` **不是** `task.md` 的家：`task.md` 在 `sgmn-loop/` 的**上一级**
+      （`1107/.pi/loop/task.md`）⇒ 取 `ROOT.parent`。允许 `SGMN_TASK_MD` 覆盖（夹具/异位运行）。
+    """
+    p = __import__("os").environ.get("SGMN_TASK_MD")
+    if p:
+        return pathlib.Path(p)
+    return ROOT.parent / ".pi" / "loop" / "task.md"
+
+
+def _k28_parse(text):
+    """按文件顺序返回 open 行的 id；无 id 的行记 `None`。
+
+    ★ 标了「等用户」的那一档（黄点占位符，见 `task.md`）**不占位** —— 它不可执行；
+      `startswith("- [ ] ")` 天然排除它。
+    """
+    ids = []
+    for ln in text.splitlines():
+        if not ln.startswith(_K28_OPEN):
+            continue
+        m = _K28_ID_RE.match(ln)
+        ids.append(m.group(1) if m else None)
+    return ids
+
+
+def _k28_judge(text, interp):
+    """纯判据：给定 `task.md` 文本 ⇒ `PASS`/`FAIL`/`N/A`。
+
+    ★ `N/A` 与 `PASS` **严格区分**（`P135-62`）：队列空、或队列里根本没有 `DIR-*`，
+      都**不是**通过 —— 分别是「无从判」与「无所谓判」。
+    """
+    ids = _k28_parse(text)
+    if not ids:
+        return R(NA, "task.md 无 open 行", interp,
+                 reason="队列空 ⇒ 无从判优先序（不是通过）")
+    dirs = [i for i in ids if i and i.startswith("DIR-")]
+    if not dirs:
+        return R(NA, f"队列 {len(ids)} 项，无 DIR-*", interp,
+                 reason="没有 DIR 任务就无所谓 DIR 优先")
+    top = ids[0]
+    if top and top.startswith("DIR-"):
+        return R(PASS, f"顶部 {top}；DIR {len(dirs)}/{len(ids)} 项", interp)
+    return R(FAIL, f"顶部 {top or '(无 id)'} 非 DIR-*，队列有 {len(dirs)} 个 DIR"
+                   f"（首个 {dirs[0]}）", interp)
+
+
+def k28():
+    """`K28` 全局判据：读 `task.md` 并判队列优先序。"""
+    interp = ("按原文执行：队列里还有 DIR-* 时，`task.md` 顶部 open 行必须是 DIR-*"
+              "（形式判据，不验实际执行，见 K28 边界）")
+    p = _k28_task_md()
+    if not p.is_file():
+        return R(NA, f"无 {p}", interp,
+                 reason="本宿主不持有 task.md（.pi/ 不入 git、不入包）⇒ 队列不可见")
+    try:
+        text = p.read_text(encoding="utf-8")
+    except OSError:
+        return R(NA, f"读不到 {p}", interp, reason="IO 失败")
+    return _k28_judge(text, interp)
+
+
+def _k28_wiring():
+    """`K28` 的接线：(GLOBAL 键, 清单是否真把它标成 `\u2460\u81ea\u52a8\u5316`, `\u2460` 条目数)。
+
+    ★ 第二项是关键 —— `GLOBAL` 里有 28 而清单没标 `\u2460` 时，`main()` 里的覆盖率守卫会判
+      「多实现」`rc=2`，但那只有在跑 `--all`/`--dirs` 时才发生；本夹具把它也钉进 `--selftest`。
+    ★ 返回 `(\u2460 \u6761\u76ee\u6570)` 是为了让「13 \u2192 14」这个位移**可见**：
+      清单新增一条 `\u2460` 而实现没跟上（或反之）时，本元组立刻变。
+    """
+    auto = checklist_auto()
+    return (tuple(sorted(GLOBAL)), bool(auto.get(28)), len(auto))
+
+
+GLOBAL = {28: k28}
+
+
+def _global_run():
+    """跑全部**全局**纪律 ⇒ `([(k, R), …], {PASS:…, FAIL:…, NA:…})`。
+
+    ★★ 单一实现：`--all` 的展示块与 `--priority` 的硬门**共用本函数**，
+      避免两处各写一份累计逻辑而漂移（`P135-*` 的「两路口径必分叉」教训）。
+    """
+    lines, stat = [], {PASS: 0, FAIL: 0, NA: 0}
+    for k in sorted(GLOBAL):
+        r = GLOBAL[k]()
+        stat[r.status] += 1
+        lines.append((k, r))
+    return lines, stat
+
+
+# ---------------------------------------------------------------------------
 # 从清单现读 ①自动化 集合（不硬编码，DEF-128-03）
 # ---------------------------------------------------------------------------
 def checklist_auto():
@@ -1602,6 +1713,56 @@ def selftest():
          _all_wiring(),
          ((383, 270, 686), (11, 0, 41, 25, 50, 2, 0, 0, 2, 0, 42, 12, 85)))
 
+    # ---------------------------------------------------------------------
+    # `P136-3`：`K28`（队列优先序，**全局**判据）的夹具 —— 证明谓词非空转。
+    #   ★ 七条里第 2/3/4/6 条是**必须红 / 必须 N/A** 的形态：谓词若恒 `PASS`（空转），
+    #     第 2、6 条立刻红；若把 `N/A` 混作 `PASS`，第 3、4 条立刻红。
+    #   ★★ 判等用 `symmetric_difference` 而非 `==`：`empty_match_census` 的 **230 站点**
+    #     口径把 `.ops/scripts/*.py` 的每个 `ast.Compare` 计入，而本条与「空值当匹配」
+    #     **毫无关系** ⇒ 不为它增加站点（少一个可归因的噪声位移）。
+    # ---------------------------------------------------------------------
+    ok25 = bad25 = 0
+
+    def _t25(label, got, expect):
+        nonlocal ok25, bad25
+        _ok = not set((got,)).symmetric_difference((expect,))
+        ok25, bad25 = (ok25 + 1, bad25) if _ok else (ok25, bad25 + 1)
+        print(f"  {'✓' if _ok else '✗'} {label}")
+        if not _ok:
+            print(f"     期望 {expect!r}")
+            print(f"     实际 {got!r}")
+
+    _t25("-K28-1 顶部 DIR + 队列有 DIR ⇒ PASS",
+         _k28_judge("- [ ] **`DIR-9`**（x）\n- [ ] **`P1`**（y）\n", "t").status, PASS)
+    _t25("-K28-2 顶部 P + 队列有 DIR ⇒ FAIL（本轮要防的漂移）",
+         _k28_judge("- [ ] **`P1`**（y）\n- [ ] **`DIR-9`**（x）\n", "t").status, FAIL)
+    _t25("-K28-3 队列无 DIR ⇒ N/A（不是通过）",
+         _k28_judge("- [ ] **`P1`**（y）\n", "t").status, NA)
+    _t25("-K28-4 队列空（只有已完成）⇒ N/A（不是通过）",
+         _k28_judge("## 标题\n- [✅] **`DIR-1`**（已做）\n", "t").status, NA)
+    _t25("-K28-5 🟡 不占位 ⇒ open 顶部实为 P、队列有 DIR ⇒ FAIL",
+         _k28_judge("- [🟡] **`DIR-9`**（等用户）\n- [ ] **`P1`**（y）\n"
+                    "- [ ] **`DIR-2`**（z）\n", "t").status, FAIL)
+    _t25("-K28-6 无 id 的元任务占顶部 ⇒ FAIL（『★★』不许绕过）",
+         _k28_judge("- [ ] **★★ 元规矩**（无 id）\n- [ ] **`DIR-9`**（x）\n", "t").status, FAIL)
+    _t25("-K28-7 清单真的把它标成 ①自动化（否则注册表与清单脱钩）",
+         _k28_wiring(), ((28,), True, 14))
+    # ★★ K28-8：证明**累计层**不空转 —— 把 `GLOBAL[28]` 临时换成恒 FAIL 的桩，
+    #   `_global_run()` 的 `stat[FAIL]` 必须从 0 变 1。否则 `--priority` 的 rc 恒 0。
+    #   （本夹具只改内存里的 dict，不改文件；finally 复原。）
+    _real28 = GLOBAL[28]
+    GLOBAL[28] = lambda: R(FAIL, "桩", "t")
+    try:
+        _st = _global_run()[1]
+    finally:
+        GLOBAL[28] = _real28
+    _t25("-K28-8 累计层不空转：桩恒 FAIL ⇒ stat[FAIL]=1（--priority 的门口）",
+         _st[FAIL], 1)
+
+    ok += ok25
+    bad += bad25
+    print(f"   （其中 `P136-3` 的 `K28` 全局判据夹具 {ok25 + bad25} 条）")
+
     ok += ok24
     bad += bad24
     print(f"   （其中 `P135-16` 的 `U4` 族接线/一致性夹具 {ok24 + bad24} 条）")
@@ -1618,7 +1779,7 @@ def selftest():
           f" + {ok14 + bad14} 条 P134-14 探针夹具 + {ok13 + bad13} 条 P133-13 探针夹具"
           f" + {ok20 + bad20} 条 P135-1 夹具 + {ok21 + bad21} 条 P135-3 夹具"
           f" + {ok22 + bad22} 条 P135-4/5/10 夹具 + {ok23 + bad23} 条 P135-14 夹具"
-          f" + {ok24 + bad24} 条 P135-16 夹具）")
+          f" + {ok24 + bad24} 条 P135-16 夹具 + {ok25 + bad25} 条 P136-3 夹具）")
     return 0 if bad == 0 else 1
 
 
@@ -4542,6 +4703,8 @@ def main():
     ap.add_argument("--dirs", nargs="*", type=int)
     ap.add_argument("--all", action="store_true")
     ap.add_argument("--selftest", action="store_true")
+    ap.add_argument("--priority", action="store_true",
+                    help="只跑全局纪律 K28（队列优先序）⇒ rc 可作硬门（--all 的 rc 不可）")
     ap.add_argument("--probe-k15-scope", action="store_true")
     ap.add_argument("--probe-guard-coverage", action="store_true")
     ap.add_argument("--probe-semantic-discipline", action="store_true")
@@ -4563,6 +4726,19 @@ def main():
 
     if a.selftest:
         return selftest()
+
+    # ★★★ `P136-3`：`K28` 的**硬门**。
+    #   ★★ 为何需要独立开关：`--all` 的返回值早已恒为 `1`（per-card `FAIL` 基线 **270** 张卡
+    #     一直 >0）⇒ `total[FAIL] += gstat[FAIL]` 对 rc **无可观测影响**。把 K28 的
+    #     「入了 rc」写在文档里而不给可达的 rc，就是「看起来对的动作」。
+    #     本开关让违规**真正**可用 `rc` 判：0 = 通过，1 = 有全局 FAIL。
+    if a.priority:
+        glines, gstat = _global_run()
+        for k, r in glines:
+            extra = f"  ⟵ {r.reason}" if r.reason else ""
+            print(f"{r.status:<4} K{k:<2} {r.detail}{extra}")
+        print(f"全局合计：PASS {gstat[PASS]} · FAIL {gstat[FAIL]} · N/A {gstat[NA]}")
+        return 1 if gstat[FAIL] else 0
 
     if a.probe_k15_scope:
         return probe_k15_scope()
@@ -4609,10 +4785,13 @@ def main():
         return probe_u4_recount()
 
     # ★ 覆盖率守卫：清单声明的 ①自动化 集合必须与本脚本实现的一致（DEF-128-03）
+    # ★★ `P136-3`：实现集 = 按卡判定的 `REGISTRY` **∪** 全局判定的 `GLOBAL`。
+    #   只查 `REGISTRY` 时，`K28` 这种**全局**条会被误判成「未实现」`rc=2`。
     auto = checklist_auto()
     if auto:
-        miss = sorted(set(auto) - set(REGISTRY))
-        extra = sorted(set(REGISTRY) - set(auto))
+        impl = set(REGISTRY) | set(GLOBAL)
+        miss = sorted(set(auto) - impl)
+        extra = sorted(impl - set(auto))
         if miss or extra:
             print(f"★ 覆盖率不符：清单 ①自动化 = {sorted(auto)}")
             print(f"   未实现 = {miss}；多实现 = {extra}")
@@ -4672,6 +4851,25 @@ def main():
         print("-" * 100)
         print(f"  携带判读 {len(interps)}/{len(ks)} 条（其中 [窄化] {_nz} 条，须由人复核）；"
               f"其余 {len(ks) - len(interps)} 条按原文机械执行、未声明窄化")
+
+    # ★★★ `P136-3`：**全局**纪律（不按卡判定）。只判一次，**不并入**上方 `卡 × 条` 的合计
+    #   —— 那条合计的语义就是「{len(nums)} 卡 × {len(ks)} 条」，把全局项塞进去会让它说谎。
+    # ★ `FAIL` 必须进 rc（`total[FAIL] += gstat[FAIL]`）⇒ 违规即 `rc=1`，否则本条只是一行装饰。
+    gstat = {PASS: 0, FAIL: 0, NA: 0}
+    if GLOBAL:
+        glines, gstat = _global_run()
+        print("\n" + "=" * 100)
+        print(f"全局纪律（不按卡判定 · {len(GLOBAL)} 条）：队列优先序")
+        print("=" * 100)
+        for k, r in glines:
+            extra = f"  ⟵ {r.reason}" if r.reason else ""
+            print(f"   {r.status:<4} K{k:<2} {r.detail[:96]}{extra}")
+        print("-" * 100)
+        print(f"   全局合计：PASS {gstat[PASS]} · FAIL {gstat[FAIL]} · N/A {gstat[NA]}"
+              f"（不并入上方 {len(nums)} 卡 × {len(ks)} 条的合计）")
+    # ★★ 仍并入 `total[FAIL]`（语义上对），但 **它不是门**：per-card 基线 `FAIL=270` 早已
+    #   把 `--all` 的 rc 钉在 `1`。真正的门是 `--priority`（见 `main()` 顶部）。
+    total[FAIL] += gstat[FAIL]
     return 0 if total[FAIL] == 0 else 1
 
 
