@@ -1,0 +1,113 @@
+{
+  "probe": "eta_calib",
+  "dir": "DIR-133",
+  "kind": "prefreeze-calibration",
+  "not_a_formal_round": true,
+  "device": {
+    "factorized": false,
+    "alpha": 1.0,
+    "lam": 0.05,
+    "mount": [
+      8,
+      12,
+      16
+    ],
+    "eta_write_archived": 3e-05,
+    "gamma_tr": 0.001,
+    "dose_probe": 600,
+    "trainer_fn": "R1_task132.train_ce_writable（与 D-163 臂 ON 同一函数）"
+  },
+  "seed": 20271126,
+  "n_train_keys": 16,
+  "ksq_mean": 108715.96614583333,
+  "ksq_per_layer": {
+    "8": 107981.5703125,
+    "12": 111119.703125,
+    "16": 107046.625
+  },
+  "rows": [
+    {
+      "eta": 0.0,
+      "n_steps": 600,
+      "diverged": false,
+      "wrel_max": 0.0,
+      "wrel_per_layer": {
+        "8": 0.0,
+        "12": 0.0,
+        "16": 0.0
+      },
+      "wc_delta": 1797,
+      "bitwise_unchanged": true,
+      "viol": 0,
+      "sec": 49.5,
+      "omega": 0.0
+    },
+    {
+      "eta": 1e-06,
+      "n_steps": 600,
+      "diverged": false,
+      "wrel_max": 0.04497322817248729,
+      "wrel_per_layer": {
+        "8": 0.03572252968558012,
+        "12": 0.04013133727540926,
+        "16": 0.04497322817248729
+      },
+      "wc_delta": 1797,
+      "bitwise_unchanged": false,
+      "viol": 0,
+      "sec": 49.2,
+      "omega": 0.10871596614583333
+    },
+    {
+      "eta": 1e-05,
+      "n_steps": 600,
+      "diverged": false,
+      "wrel_max": 0.07359159421874716,
+      "wrel_per_layer": {
+        "8": 0.04122819148664977,
+        "12": 0.05743536033196965,
+        "16": 0.07359159421874716
+      },
+      "wc_delta": 1797,
+      "bitwise_unchanged": false,
+      "viol": 0,
+      "sec": 49.1,
+      "omega": 1.0871596614583334
+    }
+  ],
+  "guards": [
+    {
+      "name": "C1",
+      "ok": true,
+      "detail": "eta=0: bitwise=True wrel=0.0 div=False（负向对照：区分「稳」与「根本没动」）"
+    },
+    {
+      "name": "C2",
+      "ok": false,
+      "detail": "最高档 eta=1e-05: div=False wrel=0.07359159421874716"
+    },
+    {
+      "name": "C3",
+      "ok": true,
+      "detail": "eta>0 全部 wcΔ>0 ? 是"
+    },
+    {
+      "name": "C4",
+      "ok": true,
+      "detail": "n_steps 对 eta 单调不减 ? 是"
+    },
+    {
+      "name": "C5",
+      "ok": true,
+      "detail": "||k||^2=108716.0（eta=0 建栈；A92-19'' 的教训）"
+    }
+  ],
+  "guards_all_ok": false,
+  "stable_max_eta": 1e-05,
+  "first_unstable": null,
+  "invariant_check": {
+    "omega_at_last_stable": 1.0871596614583334,
+    "omega_at_first_bad": null,
+    "eta_star_lin_D107": 1.8396561893376067e-05
+  }
+}

@@ -1,0 +1,272 @@
+{
+  "probe": "eta_calib",
+  "dir": "DIR-133",
+  "kind": "prefreeze-calibration",
+  "not_a_formal_round": true,
+  "device": {
+    "factorized": false,
+    "alpha": 1.0,
+    "lam": 0.05,
+    "mount": [
+      8,
+      12,
+      16
+    ],
+    "eta_write_archived": 3e-05,
+    "gamma_tr": 0.001,
+    "dose_probe": 60,
+    "trainer_fn": "R1_task132.train_ce_writable（与 D-163 臂 ON 同一函数）"
+  },
+  "seed": 20271126,
+  "n_train_keys": 16,
+  "ksq_mean": 108715.96614583333,
+  "ksq_per_layer": {
+    "8": 107981.5703125,
+    "12": 111119.703125,
+    "16": 107046.625
+  },
+  "rows": [
+    {
+      "eta": 0.0,
+      "n_steps": 60,
+      "diverged": false,
+      "wrel_max": 0.0,
+      "wrel_per_layer": {
+        "8": 0.0,
+        "12": 0.0,
+        "16": 0.0
+      },
+      "wc_delta": 177,
+      "bitwise_unchanged": true,
+      "viol": 0,
+      "sec": 5.8,
+      "omega": 0.0
+    },
+    {
+      "eta": 3e-08,
+      "n_steps": 60,
+      "diverged": false,
+      "wrel_max": 0.006786623999042493,
+      "wrel_per_layer": {
+        "8": 0.006350092938713106,
+        "12": 0.006786623999042493,
+        "16": 0.006318831716996256
+      },
+      "wc_delta": 177,
+      "bitwise_unchanged": false,
+      "viol": 0,
+      "sec": 5.5,
+      "omega": 0.0032614789843749994
+    },
+    {
+      "eta": 1e-07,
+      "n_steps": 60,
+      "diverged": false,
+      "wrel_max": 0.018244531579262337,
+      "wrel_per_layer": {
+        "8": 0.017165620586675777,
+        "12": 0.018244531579262337,
+        "16": 0.017084485276602123
+      },
+      "wc_delta": 177,
+      "bitwise_unchanged": false,
+      "viol": 0,
+      "sec": 5.5,
+      "omega": 0.010871596614583333
+    },
+    {
+      "eta": 3e-07,
+      "n_steps": 60,
+      "diverged": false,
+      "wrel_max": 0.03242226344997855,
+      "wrel_per_layer": {
+        "8": 0.030822009120445193,
+        "12": 0.03242226344997855,
+        "16": 0.030756847438835246
+      },
+      "wc_delta": 177,
+      "bitwise_unchanged": false,
+      "viol": 0,
+      "sec": 5.3,
+      "omega": 0.03261478984375
+    },
+    {
+      "eta": 1e-06,
+      "n_steps": 60,
+      "diverged": false,
+      "wrel_max": 0.037343744628348566,
+      "wrel_per_layer": {
+        "8": 0.03569521327986785,
+        "12": 0.037343744628348566,
+        "16": 0.03604643654502859
+      },
+      "wc_delta": 177,
+      "bitwise_unchanged": false,
+      "viol": 0,
+      "sec": 5.5,
+      "omega": 0.10871596614583333
+    },
+    {
+      "eta": 3e-06,
+      "n_steps": 60,
+      "diverged": false,
+      "wrel_max": 0.037516254219332724,
+      "wrel_per_layer": {
+        "8": 0.03581909704342329,
+        "12": 0.037516254219332724,
+        "16": 0.03643068183570671
+      },
+      "wc_delta": 177,
+      "bitwise_unchanged": false,
+      "viol": 0,
+      "sec": 5.5,
+      "omega": 0.3261478984375
+    },
+    {
+      "eta": 1e-05,
+      "n_steps": 60,
+      "diverged": false,
+      "wrel_max": 0.038400555373052044,
+      "wrel_per_layer": {
+        "8": 0.03653324300623537,
+        "12": 0.038400555373052044,
+        "16": 0.037278456639137925
+      },
+      "wc_delta": 177,
+      "bitwise_unchanged": false,
+      "viol": 0,
+      "sec": 5.5,
+      "omega": 1.0871596614583334
+    },
+    {
+      "eta": 3e-05,
+      "n_steps": 13,
+      "diverged": true,
+      "wrel_max": Infinity,
+      "wrel_per_layer": {
+        "8": 633.5476942372501,
+        "12": 5824202718067.687,
+        "16": Infinity
+      },
+      "wc_delta": 36,
+      "bitwise_unchanged": false,
+      "viol": 0,
+      "sec": 1.7,
+      "omega": 3.261478984375
+    },
+    {
+      "eta": 0.0001,
+      "n_steps": 8,
+      "diverged": true,
+      "wrel_max": Infinity,
+      "wrel_per_layer": {
+        "8": 188929.29945395867,
+        "12": Infinity,
+        "16": Infinity
+      },
+      "wc_delta": 21,
+      "bitwise_unchanged": false,
+      "viol": 0,
+      "sec": 1.2,
+      "omega": 10.871596614583334
+    },
+    {
+      "eta": 0.0003,
+      "n_steps": 7,
+      "diverged": true,
+      "wrel_max": Infinity,
+      "wrel_per_layer": {
+        "8": 25880952.842692174,
+        "12": Infinity,
+        "16": Infinity
+      },
+      "wc_delta": 18,
+      "bitwise_unchanged": false,
+      "viol": 0,
+      "sec": 1.2,
+      "omega": 32.614789843749996
+    },
+    {
+      "eta": 0.001,
+      "n_steps": 6,
+      "diverged": true,
+      "wrel_max": Infinity,
+      "wrel_per_layer": {
+        "8": 255354618.0856311,
+        "12": Infinity,
+        "16": Infinity
+      },
+      "wc_delta": 15,
+      "bitwise_unchanged": false,
+      "viol": 0,
+      "sec": 1.1,
+      "omega": 108.71596614583333
+    },
+    {
+      "eta": 0.003,
+      "n_steps": 5,
+      "diverged": true,
+      "wrel_max": Infinity,
+      "wrel_per_layer": {
+        "8": 236179669.5970266,
+        "12": Infinity,
+        "16": Infinity
+      },
+      "wc_delta": 12,
+      "bitwise_unchanged": false,
+      "viol": 0,
+      "sec": 1.0,
+      "omega": 326.1478984375
+    }
+  ],
+  "guards": [
+    {
+      "name": "C1",
+      "ok": true,
+      "detail": "eta=0: bitwise=True wrel=0.0 div=False（负向对照：区分「稳」与「根本没动」）"
+    },
+    {
+      "name": "C2",
+      "ok": true,
+      "detail": "最高档 eta=0.003: div=True wrel=inf"
+    },
+    {
+      "name": "C3",
+      "ok": true,
+      "detail": "eta>0 全部 wcΔ>0 ? 是"
+    },
+    {
+      "name": "C4",
+      "ok": true,
+      "detail": "n_steps 对 eta 单调不减 ? 是"
+    },
+    {
+      "name": "C5",
+      "ok": true,
+      "detail": "||k||^2=108716.0（eta=0 建栈；A92-19'' 的教训）"
+    }
+  ],
+  "guards_all_ok": true,
+  "stable_max_eta": 1e-05,
+  "first_unstable": {
+    "eta": 3e-05,
+    "n_steps": 13,
+    "diverged": true,
+    "wrel_max": Infinity,
+    "wrel_per_layer": {
+      "8": 633.5476942372501,
+      "12": 5824202718067.687,
+      "16": Infinity
+    },
+    "wc_delta": 36,
+    "bitwise_unchanged": false,
+    "viol": 0,
+    "sec": 1.7,
+    "omega": 3.261478984375
+  },
+  "invariant_check": {
+    "omega_at_last_stable": 1.0871596614583334,
+    "omega_at_first_bad": 3.261478984375,
+    "eta_star_lin_D107": 1.8396561893376067e-05
+  }
+}
