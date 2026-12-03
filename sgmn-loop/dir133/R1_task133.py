@@ -40,6 +40,7 @@ import json
 import math
 import pathlib
 import random
+import re
 import sys
 import time
 
@@ -80,6 +81,39 @@ ALPHA_PAIR = 0.001                                          # 配对符号检验
 REL_TOL = P131.REL_TOL                                      # 1e-6
 REF117 = _ROOT / "dir117" / "out" / "stage_formal.json"      # S133-1 的装置接续基准
 REF132 = _ROOT / "dir132" / "out" / "stage_stageA.json"      # S133-2 的逐 seed 复现基准
+
+
+def card_path():
+    """本卡**最高 rev** 的卡片路径（自动，不硬编码 ⇒ 升 rev 时不必改代码）。
+
+    ★ `rev 1.2`（缺陷①）：`S133-2` 原先只比 `dir132` 的 JSON、**从不看卡片字面**
+      ⇒ 卡片把 `mult=1e5` 列（`[8,11,10]`）误标成 `1e4` 时守卫照样 PASS。
+      新增 `S133-2b` 让它**同时**核卡片字面，而字面从卡片里的 `s133-2-literal`
+      机器可读块取（体例同 `CARD-CHECKLIST.md` 的 `k27-judge` 块）。
+    """
+    ds = sorted((_ROOT / "revolve" / "DIR-133").glob("DIRECTION_rev133_v*.md"))
+    def _rev(p):
+        m = re.search(r"_v(\d+)\.md$", p.name)
+        return int(m.group(1)) if m else -1
+    ds = [p for p in ds if _rev(p) >= 0]
+    return max(ds, key=_rev) if ds else None
+
+
+def card_literal_s133_2():
+    """从卡片 `s133-2-literal` 块取 3 个整数；缺失/格式不对 ⇒ `None`（⇒ 处兵必须红）。"""
+    p = card_path()
+    if p is None or not p.exists():
+        return None, "卡片未找到"
+    txt = p.read_text(encoding="utf-8")
+    m = re.search(r"```s133-2-literal\s*\n(.+?)\n```", txt, re.S)
+    if not m:
+        return None, f"{p.name} 缺 `s133-2-literal` 机器可读块"
+    nums = [int(x) for x in re.findall(r"\d+", m.group(1))]
+    if len(nums) != 3:
+        return None, f"`s133-2-literal` 须恰 3 个整数，实得 {nums}"
+    return tuple(nums), f"{p.name}"
+
+
 ARMS = ("OFF", "ON_LO", "MIS_LO", "ON_HI")
 MODES = ("raw", "normmatch")
 
@@ -399,11 +433,16 @@ def stage_a(tok, model):
                       + f"{'；缺 ' + str(miss) if miss else ''}（须 13/15/11）")
     ok &= rec("S133-1", ref_ok, ref_detail, blocking=REF117.exists())
 
-    # S133-2：臂 OFF 的 normmatch@mult=1e4 逐 seed 复现 D-163 的 [8,11,10]
-    ok2, d2 = False, "dir132/out/stage_stageA.json 缺失 ⇒ 逐 seed 复现未验证"
+    # S133-2：臂 OFF 的 normmatch@mult=1e4 逐 seed 复现 `dir132` 的**装置接续**读数。
+    # ★ rev 1.2（缺陷①）：本条**只**判「本卡 == dir132」（装置接续），
+    #   它**不是**卡片正确性检查 —— 上版把 detail 写成「须 8/11/10」而实际从未比过卡片字面，
+    #   于是卡片把 `mult=1e5` 列（`[8,11,10]`）误标成 `1e4` 时本条照样 PASS。
+    #   卡片自身的正确性由**独立的** `S133-2b` 判（两者角色不同，故意不合成一条合取）。
+    ok2, d2 = False, "dir132/out/stage_stageA.json 缺失 ⇒ 装置接续未验证"
+    tri = []
     if REF132.exists():
         rf = json.loads(REF132.read_text(encoding="utf-8")).get("cells", {})
-        tri, miss = [], []
+        miss = []
         for seed in SEEDS:
             rv = rf.get(f"OFF|{seed}", {}).get("acc", {}).get(f"normmatch|{JUDGE_MULT:g}")
             mv = C[ck("OFF", seed)]["acc"][f"normmatch|{JUDGE_MULT:g}"]
@@ -412,9 +451,18 @@ def stage_a(tok, model):
             else:
                 tri.append((seed, n48(rv), n48(mv)))
         ok2 = (not miss) and all(a == b for _, a, b in tri)
-        d2 = (f"臂 OFF normmatch@{JUDGE_MULT:g}（dir132, 本卡）={tri}"
-              + f"{'；缺 ' + str(miss) if miss else ''}（须 8/11/10）")
+        d2 = (f"臂 OFF normmatch@{JUDGE_MULT:g} 逐 seed（dir132, 本卡）={tri}"
+              + f"{'；缺 ' + str(miss) if miss else ''}"
+              + "（本条只判「本卡 == dir132」；卡片字面另由 S133-2b 判）")
     ok &= rec("S133-2", ok2, d2, blocking=REF132.exists())
+
+    # S133-2b：★ rev 1.2 新增 —— **卡片字面**必须等于实测三元组（缺陷①的补丁）
+    lit, where = card_literal_s133_2()
+    meas = tuple(n48(C[ck("OFF", s)]["acc"][f"normmatch|{JUDGE_MULT:g}"]) for s in SEEDS)
+    ok2b = (lit is not None) and (lit == meas)
+    ok &= rec("S133-2b", ok2b,
+              f"卡片 `s133-2-literal`={lit}（来源 {where}）vs 实测逐 seed={meas}"
+              + f"（须相等；★ 字面从卡片的机器可读块取，不信散文）", blocking=True)
 
     # S133-3：两档 η 在 600 步内全有限（防删失）
     s3 = {}
@@ -594,7 +642,8 @@ def verdict():
     drift = [x for x in RES.get("stageA", []) if x.get("blocking") and not x.get("ok")]
     if drift:
         names = [x["name"] for x in drift]
-        out["code"] = "C133-UNDECIDABLE" if ("S133-1" in names or "S133-2" in names) \
+        out["code"] = "C133-UNDECIDABLE" \
+            if ("S133-1" in names or "S133-2" in names or "S133-2b" in names) \
             else "C133-DEVICE-DRIFT"
         out["reason"] = "阻断守卫失败 ⇒ 不得给判决：" + "；".join(
             f"{x['name']}={x['detail'][:70]}" for x in drift)

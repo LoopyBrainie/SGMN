@@ -33,7 +33,22 @@ import sys
 HERE = pathlib.Path(__file__).resolve().parent
 ROOT = HERE.parent
 R1 = HERE / "R1_task133.py"
-CARD = ROOT / "revolve" / "DIR-133" / "DIRECTION_rev133_v10.md"
+def _card_path():
+    """本卡**最高 rev** 的卡片路径（自动，不硬编码 ⇒ 升 rev 时不必改代码）。
+
+    ★ `rev 1.2`：原先硬编码 `_v10`，而 `rev 1.1`/`1.2` 已冻结 ⇒ 守卫会去核**旧版卡片**，
+      `PASS` 与「当前卡片是否正确」脱钩（与 `S133-2` 的缺陷①同一物种）。
+    """
+    ds = sorted((ROOT / "revolve" / "DIR-133").glob("DIRECTION_rev133_v*.md"))
+
+    def _rev(p):
+        m = re.search(r"_v(\d+)\.md$", p.name)
+        return int(m.group(1)) if m else -1
+    ds = [p for p in ds if _rev(p) >= 0]
+    return max(ds, key=_rev) if ds else (ROOT / "revolve" / "DIR-133" / "DIRECTION_rev133_v10.md")
+
+
+CARD = _card_path()
 
 # `S133-16` 的禁用词表（卡片 §9 冻结；`P134-2` 已裁定的允许/禁止口径：
 #   禁的是本研究自身判据的**聚合**与**整条序列/分类**；允许结构事实、
