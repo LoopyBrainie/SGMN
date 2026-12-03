@@ -1111,7 +1111,11 @@ check(not _d67_wl_stale, f"⑫d 白名单不得陈旧、且背书必须真实存
 #   **本轮实测冻结值**逐数比对 —— 树变了就红，那是**预期**，改数须走新的 revision
 #   （与 `_CHECK_BUDGET` 同性质，`P135-17` 已立此纪律）。
 # ★ 计数**复用** `_d67_rows`（唯一分类器），不再扫第二遍 ⇒ ⑫a 与 ⑫e 不可能互相矛盾。
-_D67_CENSUS = {"bare": 5, "suffix": 3, "other": 15, "total": 23}
+# ★★★ Cycle 357（决定三百四十八）重新普查：`other` 15→18、`total` 23→26。
+#   **成因（实测，不是猜）**：新增的「行为核对」守卫（`rebuild_full.sh` 的 `P136-4` 段）
+#   写了 **3 个** `find .` 站点（全集枚举 / 进指纹集枚举 / 包内件枚举）⇒ 全部归 `other` 类。
+#   ★ 旧值 `{"bare": 5, "suffix": 3, "other": 15, "total": 23}` **不删**，留在此行上方供复核。
+_D67_CENSUS = {"bare": 5, "suffix": 3, "other": 18, "total": 26}
 _c67 = {k: sum(1 for r in _d67_rows if r[3] == k) for k in ("bare", "suffix", "other")}
 _c67["total"] = len(_d67_rows)
 check(_c67 == _D67_CENSUS,
@@ -1447,7 +1451,10 @@ _D13_UQ_WL = {
 #   `find "$(readlink -f "$1")"` / 一个 `die` 消息 / 一个 `say` 消息里的 `readlink`
 #   **不落在赋值里**（内联）⇒ 只报一个数会让人以为「13 个变量被解析」。
 _D13_CENSUS = {"resolve_assign": 10, "callsite": 13, "res_nonexpand": 0,
-               "destr_seq": 24, "destr_all": 53,
+               # ★ Cycle 357（决定三百四十八）重新普查：旧值 `destr_seq: 24, destr_all: 53`（留档）。
+               #   成因：新增的「行为核对」守卫末端的 `rm -f` 清场（算 **1** 个站点，不是逐文件计数）
+               #   ⇒ 两项各 +1。★ 这是「树变了就红」的**预期**行为，不是闸门失效。
+               "destr_seq": 25, "destr_all": 54,
                "by_file": {"blind_copy.sh": 5, "rebuild_full.sh": 3,
                            "reconcile_workspace.sh": 1, "restore_out.sh": 1}}
 

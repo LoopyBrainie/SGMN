@@ -214,7 +214,15 @@ mkdir -p "$PKG"/{01_FRAMEWORK,02_ROUNDS,03_LEDGERS,04_EVIDENCE,05_LOGS,06_CONTIN
 #     那正是本卡处理的缺陷的同一种形态（两份定义静默漂移）。
 # ══════════════════════════════════════════════════════════════════════════════
 _DIGEST_EXCL=(
-  ! -name "MANIFEST.md" ! -name "*.zip"
+  ! -name "MANIFEST.md"
+  # ★★★ Cycle 357（决定三百四十八）：**不能写 `! -name "*.zip"`** —— 那个通配把两类
+  #   语义相反的东西合成了一类。`$ROOT` 里只存在两种 zip：
+  #     · **输入**：`DIR-*_artifacts.zip`（由 `repack.sh:337` 生成，`:439` 拷进包的 `07_BUNDLES/`）
+  #     · **输出**：`SGMN_LOOP_full.zip` / `LOOP_REPORT_full.zip`（本就是本脚本的产物）
+  #   把**输入**也排掉 = 「生成物」∩「构建输入」非空 ⇒ 它们陈旧时**指纹不变、包字节变**。
+  #   ★ 这就是 `P135-63` 病灶在**另一个成员**上的复发；那处只修了 `MANIFEST.md` 一件。
+  #   ⇒ 按**名单**排除输出（而不是按扩展名排除所有 zip）⇒ 产物包重新进指纹 ⇒ 交叉集清空。
+  ! -name "SGMN_LOOP_full.zip" ! -name "LOOP_REPORT_full.zip"
   ! -path "./.ops_pack.log"
   ! -path "./.ops/state/*" ! -path "./.ops/archive/*"
   ! -path "*__pycache__*" ! -name "*.pyc"
@@ -860,6 +868,64 @@ case "$FIXED_EPOCH" in ''|*[!0-9]*) say "★★ SOURCE_DATE_EPOCH='$FIXED_EPOCH'
 #   它是否链接 ⇒ `audit_consistency.py ⑫` 对 `find "$PKG"` 只能靠**白名单 + 本条运行期背书**。
 #   ★ `-L` 对**不存在**路径也为真 ⇒ 本条在"首次构建、暂存区尚未建"时不会误红。
 [ ! -L "$PKG" ] || { say "★★ \$PKG 是**符号链接**（→ $(readlink "$PKG")）⇒ find 会静默 0 件、touch 一个不碰却 rc=0 ⇒ 中止"; exit 20; }
+
+# ══════════════════════════════════════════════════════════════════════════════
+# ★★★ P136-4（Cycle 357 · 决定三百四十八）：**行为核对**的「排除集 ⟷ 包内件」守卫
+#
+#   **为什么不用文本扫描（前一条守卫的致命盲区，实测不是设想）**：
+#     `:394` 的守卫靠正则取 `"$ROOT/…"` 字面路径，而**真正的拷贝行**是
+#       `for z in "$ROOT"/DIR-*_artifacts.zip; do cp -f "$z" "$PKG/07_BUNDLES/"; done`
+#     —— 源是**循环变量 `$z`**，正则**取不到**。该守卫因此报「实测核对 12 个拷入源；
+#     被排除者零」而**实际有 4 件被排除者进了包**，并把 build 放行到 `rc=0`。
+#   ★ 教训：**文本扫描挡不住间接引用**。只要还靠“读懂脚本”，就永远可能被下一种写法绕过。
+#   ⇒ 本守卫**不看脚本**，只看**结果**：构建完的 `$PKG` 里，若有**任何一件**
+#     与某个「被 `_DIGEST_EXCL` 排除的源树文件」**内容相同且同名**，就报红。
+#     ★ 这正是「它被拷进来了」的**行为定义**，与拷贝写在哪一行、用什么变量无关。
+#
+#   ★★ 为何还要比对**同名**：单看 md5 会把大量巧合（空文件、重复文档）误报成违规。
+#     实测本树存在成百上千组同 md5 文件（`DIR-*` 归档语料互为副本），单比 md5 必假红。
+#   ★ 豁免 `MANIFEST.md`：它在两处都是**就地生成**（`gen_manifest.sh`），
+#     属于「指纹的纯函数」；它哪怕与源树那份字节相同，也**不是**「拷进来的陈旧件」。
+#     该件由 `:394` 的**静态**守卫负责（它的目的地是字面 `"$PKG/…"`，静态看得见）。
+#     ★ 豁免**逐字打印**（不静默）—— 「豁免了几件」必须与「核对了几件」同框可见。
+# ══════════════════════════════════════════════════════════════════════════════
+_BEH_EXEMPT='MANIFEST.md'
+# ★★★ 「被排除件」的集合必须**机械取补**，不得手写第二份谓词。
+#   `_DIGEST_EXCL` 是**否定式**数组（`! -name …`），所以 `find . -type f "${_DIGEST_EXCL[@]}"`
+#   得到的是**进指纹的那一侧**（`_SRC_DIGEST` 正是这么用的）。
+#   ★ Cycle 357 实测踩到：第一版直接把那个结果当成「被排除集」⇒ 拿包的 3625 件
+#     去和**整棵树 3879 件**比，报出**上千条假红**（包里本来就有源树的拷贝）。
+#   ⇒ 正确做法：`被排除 = 全集 − 进指纹集`。谓词仍只有**一个**定义点（同 `_DIGEST_EXCL`）。
+_t_all=$(mktemp) && _t_fp=$(mktemp) && _t_ex=$(mktemp) && _t_pe=$(mktemp) && _t_pk=$(mktemp) \
+  || { rm -f "${_t_all:-}" "${_t_fp:-}" "${_t_ex:-}" "${_t_pe:-}" "${_t_pk:-}"; say '★★ mktemp 失败 ⇒ 行为守卫无法执行 ⇒ 中止'; exit 21; }
+( cd "$ROOT" && find . -type f 2>/dev/null | LC_ALL=C sort ) > "$_t_all" \
+  || { rm -f "$_t_all" "$_t_fp" "$_t_ex" "$_t_pe" "$_t_pk"; say '★★ 枚举全树失败 ⇒ 中止'; exit 21; }
+( cd "$ROOT" && find . -type f "${_DIGEST_EXCL[@]}" 2>/dev/null | LC_ALL=C sort ) > "$_t_fp" \
+  || { rm -f "$_t_all" "$_t_fp" "$_t_ex" "$_t_pe" "$_t_pk"; say '★★ 枚举指纹集失败 ⇒ 中止'; exit 21; }
+LC_ALL=C comm -23 "$_t_all" "$_t_fp" > "$_t_ex"
+# 两边都归一成「md5 ⟷ 文件名」两列：路径不可比（源树 vs 包内分桶不同），**同名同内容**才可比。
+( cd "$ROOT" && tr '\n' '\0' < "$_t_ex" | xargs -0 -r md5sum 2>/dev/null ) \
+  | awk '{h=$1; b=$2; sub(/.*\//,"",b); if (b!="") print h"\t"b}' | LC_ALL=C sort -u > "$_t_pe"
+( cd "$PKG" && find . -type f -print0 2>/dev/null | xargs -0 -r md5sum 2>/dev/null ) \
+  | awk '{h=$1; b=$2; sub(/.*\//,"",b); if (b!="") print h"\t"b}' | LC_ALL=C sort -u > "$_t_pk"
+_n_all=$(wc -l < "$_t_all"); _n_fp=$(wc -l < "$_t_fp"); _n_ex=$(wc -l < "$_t_ex"); _n_pkg=$(wc -l < "$_t_pk")
+_n_exempt=0; _n_hit=0; _hits=""
+while IFS=$'\t' read -r _h _b; do
+  [ -n "$_b" ] || continue
+  case " $_BEH_EXEMPT " in *" $_b "*) _n_exempt=$((_n_exempt+1)); continue ;; esac
+  _n_hit=$((_n_hit+1))
+  [ "$_n_hit" -le 20 ] && _hits="$_hits $_b($_h)"
+done < <(LC_ALL=C comm -12 "$_t_pe" "$_t_pk")
+rm -f "$_t_all" "$_t_fp" "$_t_ex" "$_t_pe" "$_t_pk"
+if [ "$_n_hit" -gt 0 ]; then
+  [ "$_n_hit" -le 20 ] || _hits="$_hits …（共 ${_n_hit} 件，此处只列前 20）"
+  # ★ 反引号不得落进双引号（本 loop 已复发 4 次）⇒ 单引号拼接。
+  say '★★ 包内存在**与「被指纹排除」的源树文件同名同内容**的件 ⇒'"$_hits"
+  say '★★ 含义：这些件对指纹不可见、却在包字节里可见 ⇒ 同指纹可能打出不同 zip，且成因永不可诊断'
+  say '★★ 修法两条（任选）：①把它按**名单**移出 `_DIGEST_EXCL`、让它进指纹；②让本脚本**就地生成**它（参照 `gen_manifest.sh`）⇒ 中止'
+  exit 21
+fi
+say "行为核对通过：包内 ${_n_pkg} 件 ⟷ 源树被排除 ${_n_ex} 件（全树 ${_n_all} − 进指纹 ${_n_fp}）；同名同内容者零；豁免 ${_n_exempt} 件（${_BEH_EXEMPT}）"
 if ! find "$PKG" -exec touch -h -d "@$FIXED_EPOCH" {} + ; then
   say "★★ mtime 归一失败 ⇒ 包不可能可复现 ⇒ 中止"; exit 16
 fi
