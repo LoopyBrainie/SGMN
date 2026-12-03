@@ -60,6 +60,10 @@ MIN_PER_DECILE = 10      # `A136C-4`
 _ORIG_WRITE = sgmn_module.LayerMem.write
 LOG = []
 ARM = {"name": None}
+# ★ 与 `no_write` 解耦：`no_write` 是装置自己的旗（`train_read_task` 首句就置 True），
+#   而「本臂是否让写更新 W」是**臂的身份**。混用一个旗会让臂 F 在建栈期就把
+#   `write_phase` 变成空操作（W 停在 W0、事实根本没写进去）—— 本轮被 `A136C-5` 抓到。
+UPDATE = {"on": False}
 
 
 # ---------------------------------------------------------------- 记录器
@@ -90,7 +94,7 @@ def _write_probe(self, hs_in, drop_sg=False):
                 "finite": bool(torch.isfinite(k).all() and torch.isfinite(v).all()
                                and torch.isfinite(G).all())})
 
-    if self.no_write:                 # ★ 臂 F：冻结，不更新（= 原文 no_write 分支的行为）
+    if not UPDATE["on"]:              # ★ 臂 F：冻结，不更新（= 原文 no_write 分支的行为）
         return
     with torch.no_grad():             # ★ 臂 D：更新（重绑，避 version 错）
         if self.use_factorized:
@@ -213,7 +217,8 @@ def run_arm(name, force_write, tok, model, facts, chunks, owner, train_keys, g):
     t0 = time.time()
     ARM["name"] = name
     n_before = len(LOG)
-    st = D90.make_stack(gamma=g, no_write=(not force_write), seed=SEED)
+    st = D90.make_stack(gamma=g, no_write=False, seed=SEED)   # ★ 写开：write_phase 必须真写
+    UPDATE["on"] = bool(force_write)
     try:
         D90.write_phase(model, st, chunks)
         set_writes(st, False)                     # 训前测损失：写必须关
@@ -234,6 +239,7 @@ def run_arm(name, force_write, tok, model, facts, chunks, owner, train_keys, g):
     finally:
         st.remove()
         sgmn_module.LayerMem.write = _ORIG_WRITE
+        UPDATE["on"] = False
     n = len(LOG) - n_before
     mb = sum(before) / len(before)
     ma = sum(after) / len(after)
@@ -247,8 +253,13 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--arm", default="both", choices=("F", "D", "both"))
     ap.add_argument("--out", default=str(OUT / "p136c_feedback.json"))
+    # ★ 诊断用（**不改任何判据**）：只回答「eta 是否改变'多久死'」。
+    ap.add_argument("--eta", type=float, default=None,
+                    help="覆盖 D90.ETA_WRITE（仅诊断，不参与 F-1/F-2 判决）")
     a = ap.parse_args()
 
+    if a.eta is not None:
+        D90.ETA_WRITE = float(a.eta)
     tok, model, facts, chunks, owner, train_keys = build()
     cache = {}
     g = gamma_star(model, facts, chunks, cache)
