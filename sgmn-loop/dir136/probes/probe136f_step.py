@@ -41,7 +41,13 @@ ALPHA, LAM = D90.ALPHA, D90.LAM
 # ★ 步长上界档位（卡片 §6）
 U_INV_E = 1.0 + math.exp(-1.0)                 # 1.3678794411714423
 CAPS = {"C050": 0.5, "C100": 1.0, "C120": 1.2, "CU": U_INV_E,
-        "C150": 1.5, "C180": 1.8, "C195": 1.95}
+        "C150": 1.5, "C180": 1.8, "C195": 1.95,
+        # ★★ 补充档（**不属于**卡片 §3.2 的冻结 `C` 集，只作机制读数）：
+        #    Part A 实测 S90_post(c) 在 `c∈[0.5,1.95]` 上单调递增，`argmin` 落在 `c=0.5` 边界
+        #    ⇒ 按冻结 `W-5` 已判 FALSIFY。但 `c→0` 时写入停止 ⇒ `S90_post` 必回到 `FROZEN` 的
+        #    `1.7108`，而 `c=0.5` 只到 `0.7677` ⇒ 真实极小**必在 0.5 以下**，只是没扫到。
+        #    故补测下界，用来定下一张卡的下界，**不改 W-5 的判决**。
+        "C005": 0.05, "C010": 0.1, "C020": 0.2, "C035": 0.35}
 SWEEP = ["C050", "C100", "C120", "CU", "C150", "C180", "C195"]
 CAP_ORDER = {k: i for i, k in enumerate(SWEEP)}
 TAU = 1e-6                                    # 平局带（卡片 §3.2）
@@ -253,13 +259,25 @@ def do_seed(seed, names, out_path):
                  f(r["loss_after"]), f(r["u_max"]), f(r["eta_eff_med"], "%.3g"),
                  r["seconds"]), flush=True)
 
+    # ★★ 必须**合并**，不得覆盖 —— 首版每次 `write_text` 都重写整个文件，于是
+    #    一次只跑补充档的调用把该 seed 已跑完的 9 臂全抹掉了（`DEF-136F-003`）。
     pathlib.Path(out_path).parent.mkdir(parents=True, exist_ok=True)
-    pathlib.Path(out_path).write_text(json.dumps(
-        {"seed": seed, "gamma_star": float(g), "d_k": model.config.hidden_size,
-         "factorized": factorized, "u_inv_e": U_INV_E, "alpha": ALPHA, "lam": LAM,
-         "eta_write": ETA_WRITE, "read_steps": D90.READ_STEPS,
-         "s90_pre_ref": s90_pre_ref, "ref_read_md5": ref_read_md5, "arms": arms},
-        ensure_ascii=False, indent=1), encoding="utf-8")
+    payload = {"seed": seed, "gamma_star": float(g), "d_k": model.config.hidden_size,
+               "factorized": factorized, "u_inv_e": U_INV_E, "alpha": ALPHA, "lam": LAM,
+               "eta_write": ETA_WRITE, "read_steps": D90.READ_STEPS,
+               "s90_pre_ref": s90_pre_ref, "ref_read_md5": ref_read_md5, "arms": []}
+    prev = pathlib.Path(out_path)
+    if prev.exists():
+        try:
+            old_payload = json.loads(prev.read_text(encoding="utf-8"))
+            payload["arms"] = list(old_payload.get("arms", []))
+        except Exception:                          # noqa: BLE001
+            pass
+    keep = {r["arm"]: r for r in payload["arms"]}
+    for r in arms:
+        keep[r["arm"]] = r                          # 同名以本次为准
+    payload["arms"] = list(keep.values())
+    prev.write_text(json.dumps(payload, ensure_ascii=False, indent=1), encoding="utf-8")
     print("  ✓ 读数 → %s" % out_path, flush=True)
     return arms
 
@@ -447,22 +465,48 @@ def agg():
               "W-5_interior_min", "W-6_min_near_u1", "W-7_seed_robust"]:
         v = crit.get(k)
         tag = "从未被计算" if v is None else ("PASS" if v else "FAIL")
+        if v is None and k.startswith("W-6"):
+            tag = "不适用（W-5 前件不成立）"
         print("  %-28s %s ｜%s" % (k, tag, detail.get(k.split("_")[0], "")), flush=True)
 
-    hard = [crit["W-0_base_must_diverge"], crit["W-1_stability"],
-            crit["W-2_no_harm_loss"], crit["W-3_write_happened"]]
-    if not all(hard):
-        code, why = "C136F-CENSORED", "硬性守卫未过（W-0/W-1/W-2/W-3 有 FAIL）"
-    elif crit["W-5_interior_min"] is None or crit["W-6_min_near_u1"] is None:
-        code, why = "C136F-CENSORED", "W-5/W-6 从未被计算（缺档）"
-    elif not crit["W-5_interior_min"]:
-        code, why = "C136F-FALSIFY", "S90_post(c) 无内部极小 ⇒ 推导无经验特权"
-    elif not crit["W-6_min_near_u1"]:
-        code, why = "C136F-FALSIFY", "极小点离 U 更近 ⇒ U=1+1/e 的经验特权成立、u=1 的预言被否"
-    elif crit["W-7_seed_robust"] is False:
-        code, why = "C136F-FALSIFY", "C100 与 CU 的相对次序在 seed 间翻转"
+    # ★★ 判决必须**逐条照卡片的 §1 证伪条款**，不得由我另立优先级。
+    #    我首版把「W-2 不过」归成 CENSORED，而卡片 §1 明写「任一受规范化臂……损失比
+    #    FROZEN 差超过 0.02」是 **证伪** 条件 —— 实现与冻结文字不一致，与 `DEF-136E-01`
+    #    同一类缺陷（`DEF-136F-002`）。
+    trig = []                                   # §1 的证伪触发器
+    if B is None or not crit["W-0_base_must_diverge"]:
+        trig.append("正对照 `BASE` 未失效")
+    if not crit["W-1_stability"]:
+        trig.append("有受规范化臂发散或未走满 600 步")
+    bad_loss = [a for a in capped
+                if A[a]["loss_after"] is None or fr["loss_after"] is None
+                or A[a]["loss_after"] > fr["loss_after"] + 0.02]
+    if bad_loss:
+        trig.append("损失比 FROZEN 差超过 0.02：%s" %
+                    {a: round(A[a]["loss_after"], 4) for a in bad_loss})
+    if crit["W-5_interior_min"] is False:
+        trig.append("`S90_post(c)` 在冻结 `C` 集上无内部极小（%s）" % detail.get("W-5", ""))
+    if crit["W-6_min_near_u1"] is False:
+        trig.append("极小点离 `U` 更近")
+    if crit["W-7_seed_robust"] is False:
+        trig.append("`C100` 与 `CU` 的相对次序在 seed 间翻转")
+
+    # ★★ `W-6` 是**条件判据**（只有 `W-5` 成立时才有定义，见卡片 §3.2），
+    #    它取 `None` 只表示**前件不成立**，**不是**「从未被计算」。
+    #    我上一版把它并进 `missing` ⇒ 判决被从 FALSIFY 误降成 CENSORED
+    #    （`DEF-136F-004`）。「从未被计算」与「算出来是 FAIL」是两种状态，本 loop 明令不得混同。
+    missing = []
+    if crit.get("W-5_interior_min") is None:
+        missing.append("W-5_interior_min")
+    if crit.get("W-7_seed_robust") is None:
+        missing.append("W-7_seed_robust")
+    if missing:
+        code, why = "C136F-CENSORED", "P0：%s 从未被计算" % missing
+    elif trig:
+        code, why = "C136F-FALSIFY", "；".join(trig)
     else:
-        code, why = "C136F-SHAPE", "内部极小成立且落在 u=1 一侧 ⇒ 形状结论成立"
+        code, why = "C136F-SHAPE", "内部极小成立且位置落 `u=1` 一侧 ⇒ 形状结论成立"
+
     print("\n  ★★ 判决：%s —— %s" % (code, why), flush=True)
 
     pathlib.Path(OUT / "p136f_step_agg.json").write_text(json.dumps(
