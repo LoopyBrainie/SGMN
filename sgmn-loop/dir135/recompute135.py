@@ -128,9 +128,9 @@ def main():
         "s90_med": {f"{a}|{s}": arms[f"{a}|{s}"].get("s90_med")
                     for a in ("MEM", "MIS") for s in seeds if f"{a}|{s}" in arms},
         "recomputed_from_disk": True,
-        "bookkeeping_note": ("stageA_ok 取自 out/stageA.json（Stage A 自身落盘），"
-                             "修正 --stage main 未设该旗标的记账缺陷（DEF-135-03）；"
-                             "判据、阈值、读数一律未改"),
+        # stageA_ok 取自 out/stageA.json（Stage A 自身落盘）；修正 --stage main
+        # 未设该旗标的记账缺陷（DEF-135-03）；判据、阈值、读数一律未改。
+        "bookkeeping_note": "stageA_ok from out/stageA.json; DEF-135-03 bookkeeping fix only",
     }
     (OUT / "verdict.json").write_text(
         json.dumps({"crit": crit, "gamma": main_j.get("gamma"),
