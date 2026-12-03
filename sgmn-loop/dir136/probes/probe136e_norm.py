@@ -314,6 +314,8 @@ def run_arm(name, model, st, snap, batches, norm=None, lam=0.05, eta=D90.ETA_WRI
     s90s = sorted(r["s90"] for r in recs if r["s90"] is not None) if recs else []
     return {
         "arm": name, "norm": norm, "eta": float(eta), "lam": float(lam),
+        # ★ w_move_raw 供守卫按冻结文字（w_move > 0）求值；w_move 仅供 JSON 合法性
+        "w_move_raw": moved,
         "no_probe": bool(no_probe),
         "n_records": len(recs),
         "steps": len(recs) // max(len(st.mems), 1),
@@ -475,8 +477,12 @@ def main():
     A["A136E-5_no_clamp"] = all(r["n_clamped"] == 0
                                 for r in [base] + [nrm[n] for n in nrm])
     A["A136E-6_read_trained"] = all(r["md5_params_changed"] for r in [base] + list(nrm.values()))
-    A["A136E-7_write_happened"] = all(r["md5_w_changed"] and (r["w_move"] or 0) > 0
-                                      for r in [base] + list(nrm.values()))
+    # ★ 按冻结文字：「W 的 md5 必须改变（w_move > 0）」。用 **raw** 值求值 ——
+    #   BASE 本来就该发散（w_move = inf），inf > 0 为真；把 inf 洗成 None 再比是**实现错**，
+    #   不是卡片错（冻结文字写的就是 w_move > 0）。
+    A["A136E-7_write_happened"] = all(
+        r["md5_w_changed"] and (r.get("w_move_raw") or 0) > 0
+        for r in [base] + list(nrm.values()))
 
     print("  %s A136E-1 FROZEN 度量对象对账：before=%.4f(锚 %.4f±%.0e) after=%.4f(锚 %.4f±%.0e)"
           % ("✓" if A["A136E-1_frozen_anchor"] else "✗",
@@ -549,7 +555,6 @@ def main():
               % (nm,
                  ("%.4f" % r["mean_after"]) if r["mean_after"] is not None else "-",
                  ("%+.4f" % r["delta_content"]) if r["delta_content"] is not None else "-",
-                 ("%.4f" % r["s90_first10"]) if r["s90_first10"] is not None else "-",
                  ("%.4f" % r["s90_post_storage"]) if r["s90_post_storage"] is not None else "-",
                  ("%.3g" % r["w_move"]) if r["w_move"] is not None else "-"), flush=True)
     print("    ★ 提醒（§2.3）：FROZEN 不写也到 %.4f ⇒ Y-2 只检「伤害」，不检「内容可用」。"
