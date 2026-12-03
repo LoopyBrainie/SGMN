@@ -85,6 +85,7 @@ def _write_probe(self, hs_in, drop_sg=False):
     k = (sgmn_module.sg(_agg(pf @ self.Pk), drop_sg)) * self.pk_scale
     v = sgmn_module.sg(_agg(hf @ self.Pv), drop_sg)
 
+    k_max_raw = float(k.abs().max())
     # ② 干预：逐分量夹 k
     c = ARM["c"]
     n_clamped = 0
@@ -108,6 +109,7 @@ def _write_probe(self, hs_in, drop_sg=False):
     LOG.append({"arm": ARM["name"], "eta": ARM["eta"], "lam": self.lam,
                 "c": ARM["c"], "step": self.steps, "layer": self.d_model,
                 "k_sq": float((k ** 2).sum()), "k_max": float(k.abs().max()),
+                "k_max_raw": k_max_raw,
                 "G_max": float(G.abs().max()), "W_fro": float(Wd.norm()),
                 "n_clamped": n_clamped, "alpha": self.alpha,
                 "finite": bool(torch.isfinite(k).all() and torch.isfinite(v).all()
@@ -168,24 +170,53 @@ def all_batch_losses(model, batches):
 
 
 def snapshot_w(st):
-    return {li: D90.W_of(m).clone() for li, m in st.mems.items()}
+    """★ 全状态快照 —— 不只 `Wfull`。
+
+    先前的缺陷：只还原 `Wfull`，而 `train_read_task` 用 Adam 训练 `Wq/Wo/gamma`；
+    `BASE` 发散后 `loss.backward()` 给出 NaN 梯度，Adam 把 NaN 写进这三个参数，
+    **它们从未被还原** ⇒ 之后每一臂一开局 `prev_hs` 就是 NaN ⇒ `k_sq = nan` ⇒ 1 步即死。
+    （`Stage A` 看不见：`BASE` 是第一臂，它自己是正确的。）
+    """
+    snap = {}
+    for li, m in st.mems.items():
+        snap[li] = {
+            "Wfull": (m.Wfull.detach().clone() if m.Wfull is not None else None),
+            "U": (m.U.detach().clone() if m.U is not None else None),
+            "V": (m.V.detach().clone() if m.V is not None else None),
+            "Wq": m.Wq.detach().clone(), "Wo": m.Wo.detach().clone(),
+            "gamma": m.gamma.detach().clone(),
+            "prev_hs": (m.prev_hs.detach().clone() if m.prev_hs is not None else None),
+        }
+    return snap
 
 
 def restore_w(st, snap):
     for li, m in st.mems.items():
+        s = snap[li]
         with torch.no_grad():
-            m.Wfull = snap[li].clone().detach().requires_grad_(True)
+            if s["Wfull"] is not None:
+                m.Wfull = s["Wfull"].clone().detach().requires_grad_(True)
+            if s["U"] is not None:
+                m.U = s["U"].clone().detach().requires_grad_(True)
+            if s["V"] is not None:
+                m.V = s["V"].clone().detach().requires_grad_(True)
+            m.Wq = s["Wq"].clone().detach().requires_grad_(True)
+            m.Wo = s["Wo"].clone().detach().requires_grad_(True)
+            m.gamma = s["gamma"].clone().detach().requires_grad_(True)
+        m.prev_hs = (s["prev_hs"].clone() if s["prev_hs"] is not None else None)
         m.steps = 0
         m.write_calls = 0
         m.read_calls = 0
         m.last_k_sq = None
+        m.injection = None
 
 
 def w_move(st, snap):
     mx = 0.0
     for li, m in st.mems.items():
         W = D90.W_of(m)
-        mx = max(mx, float((W - snap[li]).norm()) / max(float(snap[li].norm()), 1e-30))
+        base = snap[li]["Wfull"]
+        mx = max(mx, float((W - base).norm()) / max(float(base.norm()), 1e-30))
     return mx
 
 
@@ -442,6 +473,24 @@ def main():
                      ok), flush=True)
         out["X-4"] = x4rows
         V["X-4"] = all(r["ok"] for r in x4rows) if x4rows else None
+
+        # ---------------- A136D-7（★ 严格收紧型修订）：臂间同一性
+        def first_raw(nm):
+            recs = [r for r in LOG if r["arm"] == nm]
+            return recs[0]["k_max_raw"] if recs else None
+
+        b0 = first_raw("BASE")
+        iso = {}
+        for nm in out["arms"]:
+            f0 = first_raw(nm)
+            iso[nm] = (f0 is not None and b0 is not None
+                       and abs(f0 - b0) <= 1e-12 * max(abs(b0), 1e-30))
+        A["A136D-7_arm_isolation"] = all(iso.values())
+        out["arm_isolation"] = {"base_first_k_max_raw": b0, "per_arm": iso}
+        print("\n  %s A136D-7 臂间同一性：首条夹前 k_max 逐位等于 BASE 的 %.6g ⇒ %s"
+              % ("✓" if A["A136D-7_arm_isolation"] else "✗", b0 or float("nan"),
+                 "全臂一致" if A["A136D-7_arm_isolation"]
+                 else "不一致：%s" % [k for k, v in iso.items() if not v]), flush=True)
 
         out["verdicts"] = V
         good = [k for k, v in V.items() if v is True]
