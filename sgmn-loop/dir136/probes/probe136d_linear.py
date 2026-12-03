@@ -241,6 +241,7 @@ def run_arm(name, tok, model, facts, st, snap, batches, train_keys, c=None, lam=
         mean_before = sum(all_batch_losses(model, batches)) / len(batches)
         for m in st.mems.values():
             m.no_write = False
+        restore_w(st, snap)      # ★ 撤销测损失期间 prev_hs 的漂移，使各臂起点逐位一致
     sgmn_module.LayerMem.write = _write_probe
     try:
         losses, viol, diverged = D90.train_read_task(
@@ -270,10 +271,10 @@ def run_arm(name, tok, model, facts, st, snap, batches, train_keys, c=None, lam=
 # ---------------------------------------------------------------- 分析
 def pairs_g_pred(arm_name):
     """相邻步对（同层、step 连续）的 `g_obs` 与 `g_pred`。"""
-    recs = [r for r in LOG if r["arm"] == arm_name]
+    recs = [r for r in LOG if arm_name is None or r["arm"] == arm_name]
     by_layer = {}
     for r in recs:
-        by_layer.setdefault(r["layer"], []).append(r)
+        by_layer.setdefault((r["arm"], r["layer"]), []).append(r)
     out = []
     for lay, rs in by_layer.items():
         rs.sort(key=lambda r: r["step"])
@@ -286,7 +287,7 @@ def pairs_g_pred(arm_name):
                 continue
             g_obs = b["W_fro"] / a["W_fro"]
             g_pred = abs(1.0 - a["eta"] * (a["alpha"] * a["k_sq"] + a["lam"]))
-            out.append({"layer": lay, "step": a["step"], "g_obs": g_obs,
+            out.append({"arm": a["arm"], "layer": lay, "step": a["step"], "g_obs": g_obs,
                         "g_pred": g_pred, "eta_k_sq": a["eta"] * a["alpha"] * a["k_sq"]})
     return out
 
@@ -298,7 +299,10 @@ def x1_stat(arm_name=None):
            and p["g_obs"] > 0 and math.isfinite(p["g_obs"])]
     if len(sel) < X1_MIN_PAIRS:
         return {"n_pairs": len(sel), "value": None}
-    dev = sorted(abs(math.log10(p["g_obs"] / p["g_pred"])) for p in sel)
+    dev = sorted(d for d in (abs(math.log10(p["g_obs"] / p["g_pred"])) for p in sel)
+                 if math.isfinite(d))
+    if len(dev) < X1_MIN_PAIRS:
+        return {"n_pairs": len(dev), "value": None}
     return {"n_pairs": len(sel), "value": dev[len(dev) // 2],
             "max": dev[-1],
             "g_obs_med": sorted(p["g_obs"] for p in sel)[len(sel) // 2],
@@ -500,6 +504,11 @@ def main():
             out["final"] = "部分确认（放大律对、临界位置错 ⇒ c* 公式作废，须重推）"
         elif V["X-2"] and V["X-1"] is False:
             out["final"] = "部分确认（临界对、放大律错 ⇒ 增益来源仍不明）"
+        elif (V["X-1"] and V["X-2"] and V["X-3"]) and V["X-4"] is False:
+            # ★ 卡面 §2.1 的判决口径未覆盖这一格（卡片缺陷，已在报告里留档）：
+            #   L1/L2/L3 全中，只有 X-4（两段式时序）不中。
+            out["final"] = ("部分确认（L1 放大律 / L2 临界位置 / L3 λ 无关 三条均成立；"
+                            "★★ 但 X-4 的两段式时序读数被否 ⇒ 不得记 H 确认）")
         elif V["X-1"] is None or V["X-2"] is None:
             out["final"] = "含无法计算的判据 ⇒ 本轮不作判决"
         else:
