@@ -149,6 +149,18 @@ def snapshot_w(st):
     return {li: D90.W_of(m).clone() for li, m in st.mems.items()}
 
 
+def set_writes(st, on):
+    """★ 关键：测损失时**必须把写关掉**，与 `train_read_task` 内部状态一致。
+
+    踩过的坑（本 cycle 实测）：`train_read_task` 首句才把 `no_write` 置 True；我若在**调它
+    之前**就去算 `all_batch_losses`，那时 `no_write` 仍是 False ⇒ 我那 16 次 forward 会
+    **在任务 prompt 上跑写规则**（正是 `A″` 发散的那个条件） ⇒ 把 `W` 推到 NaN，
+    于是 `losses[0]=nan`、自校验失败。★ 是**我的探针**扰动了态，不是装置坏了。
+    """
+    for m in st.mems.values():
+        m.no_write = (not on)
+
+
 def gamma_star(model, facts, chunks, cache):
     key = (RHO, SEED)
     if key not in cache:
@@ -181,12 +193,14 @@ def part_lr(tok, model, facts, chunks, owner, train_keys, cache):
         st = D90.make_stack(gamma=g, no_write=False, seed=SEED)
         try:
             D90.write_phase(model, st, chunks)
+            set_writes(st, False)                              # ★ 测损失期间写必须关
             rng = random.Random(1000 + SEED % 100)
             batches = build_batches(tok, facts, train_keys, rng)
             before = all_batch_losses(model, batches)          # ★ 训练前，全 16 条
             stage_a(batches, g, _mean(before), before)
             losses, viol, diverged = D90.train_read_task(
                 model, st, tok, facts, train_keys, random.Random(1000 + SEED % 100))
+            set_writes(st, False)                              # ★ train_read_task 结尾会复原
             after = all_batch_losses(model, batches)           # ★ 训练后，同 16 条
             spost = s90(model, st, facts, owner, chunks)
         finally:
@@ -235,6 +249,7 @@ def part_eta(tok, model, facts, chunks, owner, train_keys, cache):
         st = D90.make_stack(gamma=g, no_write=False, seed=SEED)
         try:
             D90.write_phase(model, st, chunks)
+            set_writes(st, False)
             pre = s90(model, st, facts, owner, chunks)
             snap = snapshot_w(st)
             sgmn_module.LayerMem.write = _write_rebind      # ★ 阶段②开写
