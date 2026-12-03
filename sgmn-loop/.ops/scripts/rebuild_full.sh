@@ -413,18 +413,30 @@ cp -f "$ROOT"/revolve/DIR-18/.ops/*.sh "$ROOT"/revolve/DIR-18/.ops/*.py "$PKG/06
 #   ★ 已知局限（写进卡 §8）：路径里若含空格加 `#`，会被误剔；实测本脚本无此情形。
 _viol=""
 _n_checked=0
+_n_skipped=0          # ★ 含 `$` 而无法静态求值的拷贝源数（必须打印，不得静默）
 while IFS= read -r _line; do
   case "$_line" in [[:space:]]*'#'*|'#'*) continue ;; esac      # 整行注释 ⇒ 跳过
   _line=${_line%%[[:space:]]#*}                               # 行尾注释 ⇒ 截掉
   case "$_line" in *'"$PKG/'*) ;; *) continue ;; esac          # 目的地在包外 ⇒ 不是输入
   for _rel in $(printf '%s\n' "$_line" | grep -oE '"\$ROOT/[^"]*"' | tr -d '"' | sed 's|^\$ROOT/||'); do
-    case "$_rel" in *'*'*|*'$'*) continue ;; esac               # 通配/变量无法精确判定 ⇒ 跳过
-    [ -e "$ROOT/$_rel" ] || continue                           # 不存在 ⇒ 与本守卫无关
-    _n_checked=$((_n_checked+1))
-    # 用**同一个** `_DIGEST_EXCL` 判定：若被排除，`find` 不会打印它
-    if [ -z "$( cd "$ROOT" && find "./$_rel" -maxdepth 0 -type f "${_DIGEST_EXCL[@]}" 2>/dev/null )" ]; then
-      _viol="$_viol $_rel"
-    fi
+    # ★★★ 缺陷修正（Cycle 356 · 决定三百四十七）：原判据是「含 `*` 或 `$` ⇒ 跳过」，
+    #   理由是「无法精确判定」。**但这个逃逸口恰好盖住了真缺陷**：
+    #   `:439` 用 `"$ROOT"/DIR-*_artifacts.zip` 拷入产物包，恰含 `*` ⇒ 被跳过 ⇒
+    #   守卫报「拷贝源 12 件、被排除者零」而实际有 4 件被排除者进了包。
+    #   ★ 判据「跳过」与「通过」在读数上**不可区分** ⇒ 与 `P135-22`（没行 = 永远绿）同型。
+    #   ⇒ 改法：**通配一律展开、逐个判定**；只有含 `$` 的（无法静态求值）才跳过，
+    #     且**必须计数并打印**，让「跳过」在读数里可见（不静默）。
+    case "$_rel" in *'$'*) _n_skipped=$((_n_skipped+1)); continue ;; esac
+    # 展开：无 `*` 时 glob 原样返回（`nullglob` 未开、`[ -e ]` 兜底），有 `*` 时展开为多个。
+    for _one in $ROOT/$_rel; do
+      [ -e "$_one" ] || continue                               # 未展开/不存在 ⇒ 与本守卫无关
+      _r2=${_one#"$ROOT"/}
+      _n_checked=$((_n_checked+1))
+      # 用**同一个** `_DIGEST_EXCL` 判定：若被排除，`find` 不会打印它
+      if [ -z "$( cd "$ROOT" && find "./$_r2" -maxdepth 0 -type f "${_DIGEST_EXCL[@]}" 2>/dev/null )" ]; then
+        _viol="$_viol $_r2"
+      fi
+    done
   done
 done < "$ROOT/.ops/scripts/rebuild_full.sh"
 if [ -n "$_viol" ]; then
@@ -433,7 +445,7 @@ if [ -n "$_viol" ]; then
   say '★★ 修法：让本脚本**就地生成**该件（参照 MANIFEST.md 与 gen_manifest.sh），而不是 cp 源树里的副本 ⇒ 中止'
   exit 21   # ★ 21 在两脚本里均未被占用（rebuild_full 用 0/1/4-11/13-17/130/143；repack 用 0/1/2/7/10-14/18/19）
 fi
-say "指纹排除集 ⟷ 拷入件 不相交（实测核对 ${_n_checked} 个拷入源；被排除者零）"
+say "指纹排除集 ⟷ 拷入件 不相交（实测核对 ${_n_checked} 个拷入源（★ 已展开通配）；被排除者零；⭐ 含变量无法求值而跳过 ${_n_skipped} 件）"
 
 # —— ⑥ 07_BUNDLES：各方向的独立包 ——
 for z in "$ROOT"/DIR-*_artifacts.zip; do
