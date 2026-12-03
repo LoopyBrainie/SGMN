@@ -491,26 +491,37 @@ def agg():
 
     # ---- V-3 形状（每 seed）
     def shape_of(s):
-        vals = [(i, nm, ratio(s, nm, "C")) for i, nm in enumerate(CG)]
-        if any(v is None for _, _, v in vals):
-            return None, "缺读数"
-        y = [v for _, _, v in vals]
+        """返回 `(argmin 档序, 是否通过, 说明)`。卡片 §3.2：argmin 严格在 `2..7`
+        且**左右两侧各自严格单调** —— 左侧须**严格递减**（向 argmin 靠近），
+        右侧须**严格递增**。
+
+        ★★ 首版此处两处错（`DEF-136G-001`/`002`）：
+          ① 左侧判成**严格递增** —— 但 `y[:k+1]` 从索引 0 走到 argmin，本来就该递减
+             ⇒ 任何合法的内部极小都会被判「非单峰」；
+          ② `V-3` 只统计「argmin 存不存在」，**没有**统计每个 seed 是否真的通过单峰检验。
+        """
+        vals = [ratio(s, nm, "C") for nm in CG]
+        if any(v is None for v in vals):
+            return None, False, "缺读数"
+        y = list(vals)
         k = min(range(len(y)), key=lambda i: y[i])
         if k == 0 or k == len(y) - 1:
-            return k, "argmin 在边界（第 %d/%d 档）" % (k + 1, len(y))
+            return k, False, "argmin 在边界（第 %d/%d 档）" % (k + 1, len(y))
         left, right = y[:k + 1], y[k:]
-        lm = all(left[i + 1] > left[i] + TAU for i in range(len(left) - 1))
-        rm = all(right[i + 1] > right[i] + TAU for i in range(len(right) - 1))
+        lm = all(left[i + 1] < left[i] - TAU for i in range(len(left) - 1))   # 向 argmin 递减
+        rm = all(right[i + 1] > right[i] + TAU for i in range(len(right) - 1))  # 离开 argmin 递增
         if not (lm and rm):
-            return k, "argmin=%d 但两侧非严格单调（左 %s 右 %s）" % (k + 1, lm, rm)
-        return k, "argmin=%d/%d，两侧严格单调" % (k + 1, len(y))
+            return k, False, "argmin=%d/%d 但两侧非严格单峰（左递减 %s · 右递增 %s）" % (
+                k + 1, len(y), lm, rm)
+        return k, True, "argmin=%d/%d，两侧严格单峰" % (k + 1, len(y))
 
     shape = {s: shape_of(s) for s in seeds}
-    ks = [k for k, _ in shape.values() if k is not None]
-    v3 = all(k is not None for k in ks) and len(ks) == len(seeds)
+    ks = [shape[s][0] for s in seeds]
+    ok3 = [shape[s][1] for s in seeds]
+    v3 = all(ok3) if all(k is not None for k in ks) else None
 
     # ---- V-4 跨 seed：极差 ≤2 档 + 只报区间与离散度
-    if len(ks) == len(seeds) and ks:
+    if all(k is not None for k in ks) and ks:
         spread = max(ks) - min(ks)
         v4a = spread <= 2
         lo, hi = min(ks), max(ks)
@@ -522,7 +533,7 @@ def agg():
     # ---- V-5 / V-6（用每 seed 的 c* 档；跨 seed 不一致时逐 seed 报，取「全 seed 一致」为 PASS 条件）
     v5s, v6s = {}, {}
     for s in seeds:
-        k, _ = shape[s]
+        k = shape[s][0]
         if k is None:
             v5s[s] = v6s[s] = None; continue
         nm = CG[k]
@@ -549,7 +560,7 @@ def agg():
     detail = {"V-0": "BASE 全部失效" if v0 else "BASE 未失效",
               "V-1": "CG 八档 × %d seed 全部 600 步且 W 有限" % len(seeds) if v1 else str(bad[:4]),
               "V-2": "恒等式逐位成立" if v2 else str(id_bad[:4]),
-              "V-3": "；".join("%d: %s" % (s, d) for s, (_, d) in sorted(shape.items())),
+              "V-3": "；".join("%d: %s" % (s, shape[s][2]) for s in seeds),
               "V-4": ("极差 %s 档 ≤2 ⇒ u*∈[%s, %s]，离散度 %s"
                       % (spread, interval[0] if interval else "-",
                          interval[1] if interval else "-",
@@ -588,12 +599,13 @@ def agg():
     if not v1: trig.append("受规范化臂发散/未走满 600 步：%s" % bad[:3])
     if not v2: trig.append("**恒等式被破** ⇒ `W_0` 或 `ref` 帧拿错，其余读数作废：%s" % id_bad[:3])
     if not v7: trig.append("损失比 FROZEN 差超过 0.02：%s" % harm[:3])
-    if ks and all(k is not None for k in ks):
-        for k, why in shape.values():
-            if k == 0 or k == len(CG) - 1:
-                trig.append("`R_tot(c)` argmin 落在 `CG` 边界（%s）" % why); break
-        if v3 is False and not any("边界" in str(t) for t in trig):
-            trig.append("`R_tot(c)` 在 `CG` 上非严格单峰：%s" % detail["V-3"])
+    if v3 is False:
+        bnd = [s for s in seeds if shape[s][0] in (0, len(CG) - 1)]
+        nst = [s for s in seeds if not shape[s][1] and s not in bnd]
+        if bnd:
+            trig.append("`R_tot(c)` argmin 落在 `CG` 边界：seed %s" % bnd)
+        if nst:
+            trig.append("`R_tot(c)` 非严格单峰：seed %s" % nst)
     if v4a is False:
         trig.append("seed 极差 %s 档 > 2" % spread)
     if v5 is False:
@@ -613,6 +625,7 @@ def agg():
     print("\n  ★★ 判决：%s —— %s" % (code, why), flush=True)
     out = {"seeds": seeds, "A": A0, "crit": crit, "detail": detail,
            "argmin_k": {str(s): shape[s][0] for s in seeds},
+           "shape_ok": {str(s): shape[s][1] for s in seeds},
            "u_interval": interval, "dispersion": disp, "verdict": code, "why": why}
     pathlib.Path(OUT / "p136g_agg.json").write_text(
         json.dumps(out, ensure_ascii=False, indent=1), encoding="utf-8")
