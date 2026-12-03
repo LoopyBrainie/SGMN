@@ -106,14 +106,37 @@ def _write_probe(self, hs_in, drop_sg=False):
     self.write_calls += 1
     self.last_k_sq = float((k ** 2).sum())
     Wd = W.detach()
+    # ★ 精确单步恒等式（无需跨步配对）：
+    #   W_{t+1} k = W k (1 - eta(alpha||k||^2 + lam)) + eta*lam*W0 k
+    #   ⇒ gain_pred 用**同一个 k** 比，避开「||W||_F 之比」这个错的操作化。
+    g_extra = {}
+    if not self.use_factorized:
+        try:
+            Wk_old = Wd @ k.detach()
+            n_old = float(Wk_old.norm())
+            pred = Wk_old * (1.0 - self.eta * (self.alpha * float((k.detach() ** 2).sum())
+                                               + self.lam)) \
+                   + self.eta * self.lam * (self.W0 @ k.detach())
+            W_new = Wd - self.eta * G.detach()
+            n_new = float((W_new @ k.detach()).norm())
+            n_pred = float(pred.norm())
+            if n_old > 0 and math.isfinite(n_old) and math.isfinite(n_new) \
+                    and math.isfinite(n_pred):
+                g_extra = {"gain_obs": n_new / n_old, "gain_pred": n_pred / n_old,
+                           "gain_simple": abs(1.0 - self.eta * (self.alpha
+                                             * float((k.detach() ** 2).sum()) + self.lam))}
+        except Exception:      # noqa: BLE001 —— 补充读数失败不得影响判据
+            g_extra = {}
     LOG.append({"arm": ARM["name"], "eta": ARM["eta"], "lam": self.lam,
-                "c": ARM["c"], "step": self.steps, "layer": self.d_model,
+                "c": ARM["c"], "step": self.steps,
+                "layer": getattr(self, "_li", -1),
                 "k_sq": float((k ** 2).sum()), "k_max": float(k.abs().max()),
                 "k_max_raw": k_max_raw,
                 "G_max": float(G.abs().max()), "W_fro": float(Wd.norm()),
                 "n_clamped": n_clamped, "alpha": self.alpha,
                 "finite": bool(torch.isfinite(k).all() and torch.isfinite(v).all()
-                               and torch.isfinite(G).all() and torch.isfinite(Wd).all())})
+                               and torch.isfinite(G).all() and torch.isfinite(Wd).all()),
+                **g_extra})
 
     with torch.no_grad():
         if self.use_factorized:
@@ -341,6 +364,8 @@ def main():
               % (e, math.sqrt(2.0 / (e * D90.ALPHA * d_k))), flush=True)
 
     st = D90.make_stack(gamma=g, no_write=False, seed=SEED)
+    for _li, _m in st.mems.items():
+        _m._li = _li
     out = {"d_k": d_k, "gamma_star": float(g), "rho": RHO, "seed": SEED,
            "alpha": D90.ALPHA, "cstar": {str(e): math.sqrt(2.0 / (e * D90.ALPHA * d_k))
                                          for e in ETA_LIST}, "arms": {}}
@@ -495,6 +520,27 @@ def main():
               % ("✓" if A["A136D-7_arm_isolation"] else "✗", b0 or float("nan"),
                  "全臂一致" if A["A136D-7_arm_isolation"]
                  else "不一致：%s" % [k for k, v in iso.items() if not v]), flush=True)
+
+        # ---------------- 补充读数（★ 非判据，冻结后才想到的正确操作化）
+        recs = [r for r in LOG if "gain_obs" in r and "gain_pred" in r]
+        sel = [r for r in recs if abs(r["gain_pred"] - 1.0) >= X1_GMIN
+               and r["gain_obs"] > 0]
+        sup = {"n": len(sel)}
+        if sel:
+            dev = sorted(abs(math.log10(r["gain_obs"] / r["gain_pred"])) for r in sel)
+            dev = [d for d in dev if math.isfinite(d)]
+            sup["median_dev"] = dev[len(dev) // 2] if dev else None
+            sup["max_dev"] = dev[-1] if dev else None
+            sup["gain_obs_med"] = sorted(r["gain_obs"] for r in sel)[len(sel) // 2]
+            sup["gain_pred_med"] = sorted(r["gain_pred"] for r in sel)[len(sel) // 2]
+        out["SUPP_single_step"] = sup
+        print("\n  ★ 补充读数（非判据 · 单步精确恒等式）：样本 %d 条，"
+              "median|log10(gain_obs/gain_pred)| = %s"
+              % (sup["n"], ("%.4f" % sup["median_dev"]) if sup.get("median_dev") is not None
+                 else "N/A"), flush=True)
+        if sup.get("median_dev") is not None:
+            print("       （gain_obs 中位 %.4f vs gain_pred 中位 %.4f）"
+                  % (sup["gain_obs_med"], sup["gain_pred_med"]), flush=True)
 
         out["verdicts"] = V
         good = [k for k, v in V.items() if v is True]
