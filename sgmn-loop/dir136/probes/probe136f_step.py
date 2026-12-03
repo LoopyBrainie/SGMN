@@ -179,7 +179,11 @@ def run_arm(name, cap, model, st, snap_w, snap_r, facts, owner, chunks, batches,
     if w_ok:
         try:
             post = measure(model, st, facts, owner, chunks)
-            E.restore_w(st, snap_w)
+            # ★★ 不得在此 `restore_w`！`measure()` 不动 `W`，而 `restore_w` 会把 `W`
+            #   复原成 `write_phase` 之后的值 ⇒ 那样测到的是**训练前**的损失。
+            #   首版就是这里错：`loss_after` 全程读 `3.0873`（= `P136-0E` 的 `mean_before`），
+            #   `W-2` 会在一个垃圾数上 PASS/FAIL。教训同 `DEF-136F-a-01`：
+            #   **读到一个眼熟的数，先查它是不是别处的量。**
             for m in st.mems.values():
                 m.no_write = True
             try:
