@@ -114,9 +114,15 @@ def _write_probe(self, hs_in, drop_sg=False):
         try:
             Wk_old = Wd @ k.detach()
             n_old = float(Wk_old.norm())
-            pred = Wk_old * (1.0 - self.eta * (self.alpha * float((k.detach() ** 2).sum())
-                                               + self.lam)) \
-                   + self.eta * self.lam * (self.W0 @ k.detach())
+            # ★ 精确恒等式（四个项一项都不能少）：
+            #   G k = alpha(Wk - v)||k||^2 + lam(W - W0)k
+            #   => W_{t+1}k = Wk(1 - eta(alpha||k||^2 + lam))
+            #               + eta*alpha*||k||^2 * v            <-- 曾漏掉这一项
+            #               + eta*lam*W0 k
+            ks = float((k.detach() ** 2).sum())
+            pred = (Wk_old * (1.0 - self.eta * (self.alpha * ks + self.lam))
+                    + self.eta * self.alpha * ks * v.detach()
+                    + self.eta * self.lam * (self.W0 @ k.detach()))
             W_new = Wd - self.eta * G.detach()
             n_new = float((W_new @ k.detach()).norm())
             n_pred = float(pred.norm())
