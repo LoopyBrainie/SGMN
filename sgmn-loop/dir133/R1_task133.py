@@ -696,14 +696,29 @@ def verdict():
     sig_on = sig.get(JUDGE_ARM, False)
     sig_mis = sig.get(CONTENT_PAIRS[JUDGE_ARM], False)
 
-    drift = [x for x in RES.get("stageA", []) if x.get("blocking") and not x.get("ok")]
-    if drift:
-        names = [x["name"] for x in drift]
+    # ★★ rev 1.3 §4.5b：守卫按**作用域**分成两类（这是卡片级裁定，不是本文件的自由发挥）：
+    #    · **装置/可算性**（其余 §8 守卫）—— 失败 ⇒ **任何**判决都不得给（全局阻断）
+    #    · **构造有效性**（`S133-11a` / `S133-11b`）—— 失败 ⇒ **只**阻断 `C133-ATTR`
+    #      理由（★ 可在看数据前算出）：`S133-11b` 是**逐 seed** 不等式（三 seed 全须 MIS ≤ ON），
+    #      无效应（H0）下每 seed 的序约 50/50 ⇒ **P(失败|H0) ≈ 1−(1/2)³ = 87.5%**。
+    #      作为全局阻断，它把**最可能的零结果**判成「不可判」而非「否证」—— 一台假阴性机器。
+    #    ★★ 反洗白：`C133-ATTR` **仍**要求构造有效性全过（序 4 消费 `attr_blocked`）。
+    #      本拆分**只**让 `FALSIFY`/`MID`/`NONCONTENT` 这些**不递增** `SUCCEEDED` 的分支可达。
+    #    ★ 不新造分支：`attr_blocked` 时不另起 `return`，而是让序 4 落空、自然落到序 5/6。
+    CONSTRUCTION_GUARDS = ("S133-11a", "S133-11b")
+    drift_all = [x for x in RES.get("stageA", []) if x.get("blocking") and not x.get("ok")]
+    drift_device = [x for x in drift_all if x["name"] not in CONSTRUCTION_GUARDS]
+    drift_construction = [x for x in drift_all if x["name"] in CONSTRUCTION_GUARDS]
+    out["drift_device"] = [x["name"] for x in drift_device]
+    out["drift_construction"] = [x["name"] for x in drift_construction]
+    out["attr_blocked"] = bool(drift_construction)
+    if drift_device:
+        names = [x["name"] for x in drift_device]
         out["code"] = "C133-UNDECIDABLE" \
             if ("S133-1" in names or "S133-2" in names or "S133-2b" in names) \
             else "C133-DEVICE-DRIFT"
-        out["reason"] = "阻断守卫失败 ⇒ 不得给判决：" + "；".join(
-            f"{x['name']}={x['detail'][:70]}" for x in drift)
+        out["reason"] = ("阻断守卫失败（**装置/可算性**类）⇒ 不得给判决：" + "；".join(
+            f"{x['name']}={x['detail'][:70]}" for x in drift_device))
         return out
 
 
@@ -730,7 +745,10 @@ def verdict():
                          + "★ 这是**测量能力的边界**，不是「收益不是内容性的」的证据")
         return out
     # ---- 序 4：归因（`H133` 证实）—— 主判臂达标且显著，而同剂量错值对照未同时达标
-    if on_mean >= T_STAR and sig_on and (mis_mean < T_STAR or not sig_mis):
+    #    ★★ `rev 1.3` §4.5b：本条**额外**要求构造有效性全过（`attr_blocked` 为假）。
+    #    未过 ⇒ 本分支落空 ⇒ 自然落到序 5/6，**不是**新造一个 code。
+    if on_mean >= T_STAR and sig_on and (mis_mean < T_STAR or not sig_mis) \
+            and not out["attr_blocked"]:
         out["code"] = "C133-ATTR"
         out["success"] = True
         m_on, k_on, km_on = (pair[JUDGE_ARM]["m_discordant"], pair[JUDGE_ARM]["k_wins"],
@@ -757,6 +775,14 @@ def verdict():
                      + f"{CONTENT_PAIRS[JUDGE_ARM]}={mis_mean:.1f}（显著={sig_mis}）落在判定带外"
                      + f"（T*={T_STAR}, 先验={PRIOR_N}, 归因线={TH_ATTR}）"
                      + " ⇒ 不构成对 `H133` 的支持，也不构成否证")
+    # ★★ rev 1.3：若归因线本可满足、却被**构造有效性**拦下，必须**显式说出** ——
+    #    否则「落在判定带外」会把「对照没造好」读成「读数不够高」，两种失败含义不同。
+    if out["attr_blocked"] and on_mean >= T_STAR and sig_on \
+            and (mis_mean < T_STAR or not sig_mis):
+        out["reason"] += (f"；★★ 但注意：`{JUDGE_ARM}` 的归因条件**本已满足**，"
+                          + f"是**构造有效性**守卫 {out['drift_construction']} 拦下了 `C133-ATTR`"
+                          + "（错值对照没按规格造出来 ⇒ 收益不得归因于内容），"
+                          + "**不是**因为读数不够高 —— 这两种失败含义不同，不得混读")
     return out
 
 
