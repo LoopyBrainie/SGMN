@@ -114,15 +114,34 @@ def card_literal_s133_2():
     return tuple(nums), f"{p.name}"
 
 
-ARMS = ("OFF", "ON_LO", "MIS_LO", "ON_HI")
+# ★★ rev 1.2：**单一写入剂量**。`ON_HI` 已删 —— `P133-2` 标定证明不存在第二个
+#    「既 3-seed 存活、又与 η_W 可区分」的剂量（见 revolve/P133-2-ETA-SEED.md §3）。
+#    ★ 四臂 → 三臂、正式轮 12 格 → 9 格。
+ARMS = ("OFF", "ON_LO", "MIS_LO")
 MODES = ("raw", "normmatch")
+# ★ 由臂集派生，不硬编码：任何「写臂」都是非 OFF 臂
+WRITE_ARMS = tuple(a for a in ARMS if a != "OFF")
 
-# 自变量（卡片 §4.2）：η 两档由 P133-0 实测给出；OFF 不生效
-ETA_OF = {"OFF": None, "ON_LO": 1e-6, "MIS_LO": 1e-6, "ON_HI": 1e-5}
-ETA_MIS = 1e-6                                               # ★ rev 1.1：错值对照必须与某个真值臂同 η
+# 自变量（卡片 §4.2/§4.4a）：η 由 P133-2 的**预注册规则**给出（规则先写、后跑）
+ETA_W = 3.3333333333333335e-07                              # = η*_MIS（P133-2 §0.3）
+# ★ 下面这个字面量与 ETA_W **必须相等**，由 `S133-P2` 在 precheck 里断言（AST 口径：
+#   precheck 不 import 本模块，故只能读字面量）⇒ 重复是**被守卫的**，不是漂移隐患。
+ETA_OF = {"OFF": None, "ON_LO": 3.3333333333333335e-07, "MIS_LO": 3.3333333333333335e-07}
+ETA_MIS = ETA_W                                              # 错值对照必须与真值臂同 η（S133-14b）
 ETA_FORBIDDEN = 3e-5                                        # S133-14：P133-0 实测首个不稳档，禁入正式格
-WREL_MIN_REL_GAP = 0.10                                     # S133-10：两档 wrel 相对差须 > 10%
-JUDGE_ARM = "ON_LO"                                         # ★ rev 1.1：内容性归因只在 η_LO 判定
+WREL_MIN_REL_GAP = 0.10                                     # S133-10：两档 wrel 相对差须 > 10%（★ 阈值未动）
+JUDGE_ARM = "ON_LO"                                         # ★ rev 1.1：内容性归因只在有活错值对照的臂判定
+# ★★ 真值臂 → 同剂量错值对照臂。**只有**出现在本表里的真值臂，其收益才**可判内容性**。
+#    分支 3（NONCONTENT-UNVERIFIABLE）的不可达性因此是**代码性质**，不是注释断言：
+#    `TRUE_ARMS_UNVERIFIABLE` 由本表机械派生，为空 ⇒ 该分支的 `any()` 恒假。
+CONTENT_PAIRS = {"ON_LO": "MIS_LO"}
+TRUE_ARMS = tuple(CONTENT_PAIRS)
+CONTENT_VERDICTABLE = tuple(
+    a for a in TRUE_ARMS
+    if CONTENT_PAIRS[a] in ARMS and ETA_OF.get(CONTENT_PAIRS[a]) == ETA_OF.get(a))
+TRUE_ARMS_UNVERIFIABLE = tuple(a for a in TRUE_ARMS if a not in CONTENT_VERDICTABLE)
+# ★ 写剂量的**互异档数**（S133-10 只在 ≥2 档时有意义）
+WRITE_ETAS = tuple(sorted({ETA_OF[a] for a in WRITE_ARMS if ETA_OF[a] is not None}))
 WC_DELTA_EXPECT = 1797                                      # S133-4：600 步 × 3 层 − 3（首步无 k）
 THETA_LOO_MIN = 40                                          # S133-13：16 类身份留一 ≥ 40/48
 
@@ -368,9 +387,11 @@ def stage_a(tok, model):
 
     # S133-14：禁用档 η=3e-5 不得出现在任何**会写入**的臂上（静态部分先行）
     active_etas = [ETA_OF[a] for a in ARMS if a != "OFF"]
-    ok14a = all(e is not None and abs(e - ETA_FORBIDDEN) > 1e-18 for e in active_etas)
+    ok14a = (len(WRITE_ETAS) >= 1
+             and all(e is not None and abs(e - ETA_FORBIDDEN) > 1e-18 for e in active_etas))
     ok &= rec("S133-14", ok14a,
-              f"会写入的臂的 η={active_etas}；禁用档={ETA_FORBIDDEN:g}"
+              f"会写入的臂的 η={active_etas}；互异写剂量档数={len(WRITE_ETAS)} {list(WRITE_ETAS)}"
+              + f"（须 ≥ 1，★ rev 1.2 由「两档互异」改为「≥ 1 档」）；禁用档={ETA_FORBIDDEN:g}"
               + f"（P133-0 实测该档 n_steps=13、wrel=inf）")
 
     # S133-14b：错值对照的 η **必须等于某个真值臂的 η**（否则对照不可配对）
@@ -464,15 +485,16 @@ def stage_a(tok, model):
               f"卡片 `s133-2-literal`={lit}（来源 {where}）vs 实测逐 seed={meas}"
               + f"（须相等；★ 字面从卡片的机器可读块取，不信散文）", blocking=True)
 
-    # S133-3：两档 η 在 600 步内全有限（防删失）
+    # S133-3（★ rev 1.2：单一剂量口径）：**每个写剂量**在 600 步内全有限（防删失）
     s3 = {}
-    for a in ("ON_LO", "ON_HI"):
+    for a in WRITE_ARMS:
         s3[a] = [(v["seed"], v["n_steps"], v["train_diverged"],
                   v["n_finite"], v["n_points"]) for v in wr[a]]
     ok3 = all((not dg) and nf == npt and ns == DOSE for v in s3.values()
               for (_s, ns, dg, nf, npt) in v)
     ok &= rec("S133-3", ok3,
-              f"两档 η 的 (seed, n_steps, diverged, n_finite/n_points)={s3}"
+              f"写剂量 η={list(WRITE_ETAS)}（{len(WRITE_ARMS)} 臂）的 "
+              f"(seed, n_steps, diverged, n_finite/n_points)={s3}"
               + f"（须 n_steps=={DOSE}、未发散、全 finite）")
 
     # S133-3b：★ rev 1.1 新增 —— 错值对照 MIS_LO 也必须在 600 步内全有限
@@ -504,13 +526,24 @@ def stage_a(tok, model):
               + f"／**非阻断、仅报告**：写入臂删失数="
               + f"{ {a: [v['n_points'] - v['n_finite'] for v in wr[a]] for a in wr} }")
 
-    # S133-10：ON_LO 与 ON_HI 的 wrel 互不相同（相对差 > 10%）
-    lo = [v["W_rel_drift_max"] for v in wr["ON_LO"]]
-    hi = [v["W_rel_drift_max"] for v in wr["ON_HI"]]
-    gaps = [abs(b - a) / max(abs(a), 1e-300) for a, b in zip(lo, hi)]
-    ok &= rec("S133-10", all(g > WREL_MIN_REL_GAP for g in gaps),
-              f"ON_LO wrel={[f'{x:.4e}' for x in lo]} · ON_HI wrel={[f'{x:.4e}' for x in hi]}"
-              + f" ⇒ 相对差={[f'{g:.3f}' for g in gaps]}（须逐 seed > {WREL_MIN_REL_GAP:g}）")
+    # S133-10（★ rev 1.2：单一写入剂量 ⇒ `N/A`）：两档 wrel 须逐 seed 可区分（相对差 > 10%）
+    #   ★★ 阈值 `WREL_MIN_REL_GAP` **一字未动**；只是当写剂量只有一档时，没有「两档」可比。
+    #   实测（P133-2 §3）：η_W 与 1e-6 的 Wrel 逐 seed 相对差 18.9% / 2.8% / 19.3%
+    #   ⇒ 「扩大剂量以拉开可区分度」这条路**不存在**（故删 ON_HI），不是把阈值调小凑出来的。
+    if len(WRITE_ETAS) < 2:
+        ok &= rec("S133-10", True,
+                  f"`N/A` —— 本卡只有 **{len(WRITE_ETAS)}** 个写剂量 {list(WRITE_ETAS)}，"
+                  + f"无「两档」可比（阈值 {WREL_MIN_REL_GAP:g} 未动；原判据仍见卡片 §8 的"
+                  + "「S133-10（原判据，仅两档时适用）」行）", blocking=True)
+    else:
+        ar = [a for a in WRITE_ARMS]
+        lo = [v["W_rel_drift_max"] for v in wr[ar[0]]]
+        hi = [v["W_rel_drift_max"] for v in wr[ar[1]]]
+        gaps = [abs(b - a) / max(abs(a), 1e-300) for a, b in zip(lo, hi)]
+        ok &= rec("S133-10", all(g > WREL_MIN_REL_GAP for g in gaps),
+                  f"{ar[0]} wrel={[f'{x:.4e}' for x in lo]} · {ar[1]} wrel={[f'{x:.4e}' for x in hi]}"
+                  + f" ⇒ 相对差={[f'{g:.3f}' for g in gaps]}（须逐 seed > {WREL_MIN_REL_GAP:g}）",
+                  blocking=True)
 
     # S133-11(b)：MIS_LO 命中率**不高于** ON_LO（同 η 对照；构造未意外造出「更好的错值」）
     mis = [n48(v["acc"].get(f"normmatch|{JUDGE_MULT:g}")) for v in wr["MIS_LO"]]
@@ -595,7 +628,8 @@ def verdict():
     out["thresholds"] = {"prior": PRIOR_N, "T_star": T_STAR, "attr": TH_ATTR,
                          "judge_mult": JUDGE_MULT, "n_item": N_ITEM,
                          "alpha_pair": ALPHA_PAIR,
-                         "eta_lo": ETA_OF["ON_LO"], "eta_hi": ETA_OF["ON_HI"]}
+                         "eta_w": ETA_W, "write_etas": list(WRITE_ETAS), "n_write_etas": len(WRITE_ETAS),
+                         "wrel_min_rel_gap": WREL_MIN_REL_GAP}
     out["arms"] = list(ARMS)
 
     if short:
@@ -604,20 +638,22 @@ def verdict():
         return out
 
     jm = JUDGE_MULT
-    # ★★ rev 1.1：内容性归因**固定用 ON_LO**（唯一有活错值对照的剂量）。
-    #    `ON_HI` 只作剂量参考；它达标而 `ON_LO` 不达标 ⇒ `C133-NONCONTENT-UNVERIFIABLE`。
+    # ★★ rev 1.2：本卡只有**一个**写剂量，故 `ON_best` 唯一 = `JUDGE_ARM`；内容性对照天然配对。
+    #    以下全部由臂集派生 —— 不再硬编码 on_lo/on_hi 两个变量。
     per = {a: _mean_at(a, "normmatch", jm) for a in ARMS}
-    on_lo_mean, on_lo_per = per["ON_LO"]
-    on_hi_mean, on_hi_per = per["ON_HI"]
-    mis_mean, mis_per = per["MIS_LO"]
+    mean_of = {a: per[a][0] for a in ARMS}
     off_mean, off_per = per["OFF"]
-    best_mean = max([x for x in (on_lo_mean, on_hi_mean) if x is not None], default=None)
-    best_arm = ("ON_LO" if (on_lo_mean is not None
-                            and (on_hi_mean is None or on_lo_mean >= on_hi_mean))
-                else "ON_HI")
+    # 真值臂（只有一个）+ 其同剂量错值对照
+    on_mean, on_per = mean_of[JUDGE_ARM], per[JUDGE_ARM][1]
+    mis_mean, mis_per = mean_of[CONTENT_PAIRS[JUDGE_ARM]], per[CONTENT_PAIRS[JUDGE_ARM]][1]
+    # 「最好真值臂」：由 TRUE_ARMS 机械取最大（本版塌缩为唯一）
+    _cand = [(mean_of[a], a) for a in TRUE_ARMS if mean_of[a] is not None]
+    best_mean, best_arm = max(_cand) if _cand else (None, None)
     out["judge_mult"] = jm
     out["judge_arm"] = JUDGE_ARM
     out["best_arm"] = best_arm
+    out["content_verdictable"] = list(CONTENT_VERDICTABLE)
+    out["true_arms_unverifiable"] = list(TRUE_ARMS_UNVERIFIABLE)
     out["mean_n48"] = {a: (None if per[a][0] is None else round(per[a][0], 3)) for a in ARMS}
     out["per_seed_n48"] = {a: per[a][1] for a in ARMS}
     for a in ARMS:
@@ -632,12 +668,33 @@ def verdict():
         "W_rel_drift_max": v["W_rel_drift_max"]}
         for v in C.values() if v["n_finite"] != v["n_points"] or v["prior_n"] is None}
     out["censoring"] = cens
-    if cens or on_lo_mean is None or off_mean is None or mis_mean is None:
+    if cens or on_mean is None or off_mean is None or mis_mean is None:
         out["code"] = "C133-CENSORED"
         out["reason"] = ("★★ **判据从未被计算**（删失，按纪律不得记 PASS/FAIL）："
                          + f"删失格={sorted(cens) or '主判点读数缺失'}。"
                          + "★ 每格都必须报出删失发生在多少步与 `Wrel` 读数。")
         return out
+
+    # ★★ CORR-39c：配对读数**必须在任何早退之前**算完 —— `rev 1.2` §4.5a 第 5 条要求
+    #    「完全存活的配对必须作为描述性读数给出，即便它对判据无贡献」。
+    #    上一版把本块放在 `drift` 早退之后 ⇒ 9 格全活却一条配对读数都没报（本 cycle 自查）。
+    # 配对检验：每个**真值臂** 对 OFF；错值对照也对 OFF（§4.5a 要求部分可观测必须报告）
+    pair = {}
+    for a in tuple(TRUE_ARMS) + tuple(CONTENT_PAIRS.values()):
+        if a not in ARMS:
+            continue
+        m, k, km, tl = _paired(a, "OFF", "normmatch", jm)
+        pair[a] = {"arm": a, "m_discordant": m, "k_wins": k, "k_min": km,
+                   "one_sided_p": None if tl is None else float(f"{tl:.6e}"),
+                   "significant": bool(km is not None and k >= km)}
+    out["pairs_vs_off"] = pair
+    sig = {a: pair[a]["significant"] for a in pair}
+    # ★ 向后兼容字段（旧 VERDICT/受众脚本读它们）
+    out["pair_on_lo_vs_off"] = pair.get(JUDGE_ARM)
+    out["pair_mis_lo_vs_off"] = pair.get(CONTENT_PAIRS[JUDGE_ARM])
+    out["pair_on_hi_vs_off"] = None            # ★ rev 1.2：臂已删，恒 None（不伪造空读数）
+    sig_on = sig.get(JUDGE_ARM, False)
+    sig_mis = sig.get(CONTENT_PAIRS[JUDGE_ARM], False)
 
     drift = [x for x in RES.get("stageA", []) if x.get("blocking") and not x.get("ok")]
     if drift:
@@ -649,67 +706,55 @@ def verdict():
             f"{x['name']}={x['detail'][:70]}" for x in drift)
         return out
 
-    m_lo, k_lo, km_lo, tail_lo = _paired("ON_LO", "OFF", "normmatch", jm)
-    m_hi, k_hi, km_hi, tail_hi = _paired("ON_HI", "OFF", "normmatch", jm)
-    m_mi, k_mi, km_mi, tail_mi = _paired("MIS_LO", "OFF", "normmatch", jm)
-    out["pair_on_lo_vs_off"] = {
-        "arm": "ON_LO", "m_discordant": m_lo, "k_wins": k_lo, "k_min": km_lo,
-        "one_sided_p": None if tail_lo is None else float(f"{tail_lo:.6e}"),
-        "significant": bool(km_lo is not None and k_lo >= km_lo)}
-    out["pair_on_hi_vs_off"] = {
-        "arm": "ON_HI", "m_discordant": m_hi, "k_wins": k_hi, "k_min": km_hi,
-        "one_sided_p": None if tail_hi is None else float(f"{tail_hi:.6e}"),
-        "significant": bool(km_hi is not None and k_hi >= km_hi)}
-    out["pair_mis_lo_vs_off"] = {
-        "arm": "MIS_LO", "m_discordant": m_mi, "k_wins": k_mi, "k_min": km_mi,
-        "one_sided_p": None if tail_mi is None else float(f"{tail_mi:.6e}"),
-        "significant": bool(km_mi is not None and k_mi >= km_mi)}
-    sig_lo = out["pair_on_lo_vs_off"]["significant"]
-    sig_hi = out["pair_on_hi_vs_off"]["significant"]
-    sig_mis = out["pair_mis_lo_vs_off"]["significant"]
 
-    # ---- 序 2：非内容性（**结论**：任意漂移即可）—— 只看 η_LO 的活对照
-    if on_lo_mean >= T_STAR and sig_lo and mis_mean >= T_STAR and sig_mis:
+    # ---- 序 2：非内容性（**结论**：任意漂移即可）—— 主判臂与其同剂量错值对照都达标
+    if on_mean >= T_STAR and sig_on and mis_mean >= T_STAR and sig_mis:
         out["code"] = "C133-NONCONTENT"
-        out["reason"] = (f"`ON_LO`（η={ETA_OF['ON_LO']:g}）{on_lo_mean:.1f}/48 ≥ T*={T_STAR} 且配对显著，"
-                         + f"**但**值错配臂 `MIS_LO` {mis_mean:.1f}/48 也 ≥ {T_STAR} 且显著"
+        m_mi, k_mi, km_mi = (pair[CONTENT_PAIRS[JUDGE_ARM]]["m_discordant"],
+                             pair[CONTENT_PAIRS[JUDGE_ARM]]["k_wins"],
+                             pair[CONTENT_PAIRS[JUDGE_ARM]]["k_min"])
+        out["reason"] = (f"`{JUDGE_ARM}`（η={ETA_OF[JUDGE_ARM]:g}）{on_mean:.1f}/48 ≥ T*={T_STAR} 且配对显著，"
+                         + f"**但**值错配臂 `{CONTENT_PAIRS[JUDGE_ARM]}` {mis_mean:.1f}/48 也 ≥ {T_STAR} 且显著"
                          + f"（m={m_mi}, k={k_mi} ≥ k_min={km_mi}）⇒ 收益**不是内容性的**"
                          + "（任意漂移即可）⇒ `E4` **不得**记证实，`SUCCEEDED` 不递增")
         return out
-    # ---- 序 3：★ rev 1.1 新增 —— 收益只在**无活对照**的剂量上出现 ⇒ 不可判内容性（测量能力边界）
-    if not (on_lo_mean >= T_STAR and sig_lo) and on_hi_mean is not None \
-            and on_hi_mean >= T_STAR and sig_hi:
+    # ---- 序 3：★ rev 1.2 下**不可达** —— 收益只在「无活错值对照」的真值臂上出现 ⇒ 不可判内容性
+    #    ★★ 不可达性是**代码性质**：`TRUE_ARMS_UNVERIFIABLE` 由 `CONTENT_PAIRS` 机械派生，
+    #    本卡为**空元组** ⇒ 下面的 `any()` 恒假。（不是「因为注释说 ON_HI 删了」）
+    _unv_hit = [a for a in TRUE_ARMS_UNVERIFIABLE
+                if mean_of.get(a) is not None and mean_of[a] >= T_STAR and sig.get(a)]
+    if not (on_mean >= T_STAR and sig_on) and _unv_hit:
         out["code"] = "C133-NONCONTENT-UNVERIFIABLE"
-        out["reason"] = (f"`ON_HI`（η={ETA_OF['ON_HI']:g}）{on_hi_mean:.1f}/48 ≥ T*={T_STAR} 且配对显著"
-                         + f"（m={m_hi}, k={k_hi} ≥ k_min={km_hi}），"
-                         + f"**但** `ON_LO`（η={ETA_OF['ON_LO']:g}）只有 {on_lo_mean:.1f}/48"
-                         + f"（显著={sig_lo}）⇒ 收益只出现在**无活错值对照**的剂量上"
-                         + f"（`MIS@η_HI` 实测 283 步删失，`P133-1`）"
-                         + " ⇒ **无法**判定内容性 ⇒ **不得**记 `C133-ATTR`，`SUCCEEDED` 不递增。"
+        out["reason"] = (f"真值臂 {_unv_hit} 达标且显著，但其剂量上**无活错值对照**"
+                         + f" ⇒ **无法**判定内容性 ⇒ **不得**记 `C133-ATTR`，`SUCCEEDED` 不递增。"
                          + "★ 这是**测量能力的边界**，不是「收益不是内容性的」的证据")
         return out
-    # ---- 序 4：归因（`H133` 证实）—— 只在 η_LO 判定
-    if on_lo_mean >= T_STAR and sig_lo and (mis_mean < T_STAR or not sig_mis):
+    # ---- 序 4：归因（`H133` 证实）—— 主判臂达标且显著，而同剂量错值对照未同时达标
+    if on_mean >= T_STAR and sig_on and (mis_mean < T_STAR or not sig_mis):
         out["code"] = "C133-ATTR"
         out["success"] = True
-        out["reason"] = (f"`ON_LO`（η={ETA_OF['ON_LO']:g}）{on_lo_mean:.1f}/48 ≥ T*={T_STAR} 且配对显著"
-                         + f"（m={m_lo}, k={k_lo} ≥ k_min={km_lo}）；同 η 的值错配臂 `MIS_LO` "
+        m_on, k_on, km_on = (pair[JUDGE_ARM]["m_discordant"], pair[JUDGE_ARM]["k_wins"],
+                             pair[JUDGE_ARM]["k_min"])
+        out["reason"] = (f"`{JUDGE_ARM}`（η={ETA_OF[JUDGE_ARM]:g}）{on_mean:.1f}/48 ≥ T*={T_STAR} 且配对显著"
+                         + f"（m={m_on}, k={k_on} ≥ k_min={km_on}）；同 η 的值错配臂 `{CONTENT_PAIRS[JUDGE_ARM]}` "
                          + f"{mis_mean:.1f}/48（显著={sig_mis}）未同时达标 ⇒ 收益是**内容性的**"
                          + " ⇒ `E4` 是瓶颈")
         return out
     # ---- 序 5：否证（`E4` 排除）
-    best_sig = sig_hi if best_arm == "ON_HI" else sig_lo
+    best_sig = sig.get(best_arm, False) if best_arm else False
     if best_mean is not None and best_mean <= PRIOR_N and not best_sig:
+        m_b, k_b, km_b = (pair[best_arm]["m_discordant"], pair[best_arm]["k_wins"],
+                          pair[best_arm]["k_min"])
         out["code"] = "C133-FALSIFY"
-        out["reason"] = (f"两档真值臂的较好者（{best_arm}）{best_mean:.1f}/48 ≤ 先验 {PRIOR_N} 且配对不显著"
-                         + f"（ON_LO: m={m_lo}, k={k_lo}, k_min={km_lo}；"
-                         + f"ON_HI: m={m_hi}, k={k_hi}, k_min={km_hi}）⇒ 写入救不回 ⇒ `E4` 排除、`E2′` 唯一")
+        out["reason"] = (f"真值臂 {best_arm}（写剂量 η={list(WRITE_ETAS)} 的较好者）{best_mean:.1f}/48 "
+                         + f"≤ 先验 {PRIOR_N} 且配对不显著（m={m_b}, k={k_b}, k_min={km_b}）"
+                         + "⇒ 写入救不回 ⇒ `E4` 排除、`E2′` 唯一"
+                         + "★ 本版只有**一个**写剂量且它 ≤ 先验 ⇒ 本否证**不覆盖**更大的 η（那些档 3-seed 不安全）")
         return out
-    # ---- 序 6：中间带
+    # ---- 序 6：中间带（★ §4.5a 反洗白：本条为「其余」，依赖集要求**全部臂可算**）
     out["code"] = "C133-MID"
-    out["reason"] = (f"真值臂 ON_LO={on_lo_mean:.1f}/48（显著={sig_lo}）、ON_HI={on_hi_mean}/48"
-                     + f"（显著={sig_hi}）、OFF={off_mean:.1f}、MIS_LO={mis_mean:.1f}"
-                     + f"（显著={sig_mis}）落在判定带外"
+    out["reason"] = (f"真值臂 {best_arm}={best_mean:.1f}/48（显著={best_sig}）、OFF={off_mean:.1f}、"
+                     + f"{CONTENT_PAIRS[JUDGE_ARM]}={mis_mean:.1f}（显著={sig_mis}）落在判定带外"
                      + f"（T*={T_STAR}, 先验={PRIOR_N}, 归因线={TH_ATTR}）"
                      + " ⇒ 不构成对 `H133` 的支持，也不构成否证")
     return out

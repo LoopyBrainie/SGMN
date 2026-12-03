@@ -14,7 +14,8 @@
 ★ 检查项（对应卡片的静态子集）：
   `S133-P0`  R1_task133 的 import 白名单里**不含**判据结局函数（`verdict`/`C133-*`/`k_min` 的判定外壳）
   `S133-P1`  R1_task133 冻结常量与卡片 §4.4 **逐字一致**（`T*=24`/`prior=17`/`attr=34`/`mult=1e4`/`48`/`α=0.001`/`DOSE=600`）
-  `S133-P2`  四臂恰为 `{"OFF","ON_LO","ON_HI","MIS_HI"}`、测量模式恰为 `{"raw","normmatch"}`
+  `S133-P2`  ★ rev 1.2：三臂恰为 `{"OFF","ON_LO","MIS_LO"}`、`ON_LO` 与 `MIS_LO` **同剂量** == `ETA_W`
+             （= `η*_MIS` = `3.3333333333333335e-07`，`P133-2` §0.3 预注册规则）、测量模式恰为 `{"raw","normmatch"}`
   `S133-P3`  判据分支**六条齐全且按序**（`CENSORED` → `NONCONTENT` → `NONCONTENT-UNVERIFIABLE` → `ATTR` → `FALSIFY` → `MID`）
   `S133-P4`  线性代数**不落在 cuda**（`.double()`/`np.linalg` 的调用点不得出现在 `device=DEV` 的表达式里）
   `S133-P5`  ★ `S133-14` 的静态面：`3e-5` **不得**出现在任何 `ETA_OF` 的有效臂上
@@ -220,14 +221,23 @@ def p1_constants(tree):
 def p2_arms(tree):
     cs = _assigned_consts(tree)
     arms, modes = cs.get("ARMS"), cs.get("MODES")
-    chk(arms == ("OFF", "ON_LO", "MIS_LO", "ON_HI"),
-        f"ARMS={arms!r}（须 4 臂，含 MIS_LO 值错配对照 —— rev 1.1）", "S133-P2")
+    # ★ rev 1.2：三臂（单一写入剂量 ⇒ `ON_HI` 已删）
+    chk(arms == ("OFF", "ON_LO", "MIS_LO"),
+        f"ARMS={arms!r}（须 3 臂：OFF + 真值写入 + 同剂量值错配对照 —— rev 1.2）", "S133-P2")
     chk(modes == ("raw", "normmatch"), f"MODES={modes!r}", "S133-P2")
-    eta = cs.get("ETA_OF")
-    # ★ rev 1.1：错值对照必须在 η_LO（η_HI 的冲突写入必删失，`P133-1` 实测 283 步）
-    chk(isinstance(eta, dict) and eta.get("ON_LO") == 1e-6 and eta.get("ON_HI") == 1e-5
-        and eta.get("MIS_LO") == 1e-6 and eta.get("OFF") is None,
-        f"ETA_OF={eta!r}（须 OFF=None、ON_LO=1e-6、ON_HI=1e-5、**MIS_LO=1e-6**）", "S133-P2")
+    eta, eta_w = cs.get("ETA_OF"), cs.get("ETA_W")
+    # ★★ rev 1.2：单一写入剂量，由 P133-2 的**预注册规则**给出（`η*_MIS`）
+    ok_eta = (isinstance(eta, dict) and eta.get("OFF") is None
+              and len([k for k in eta if k != "OFF"]) == 2
+              and eta.get("ON_LO") == eta_w and eta.get("MIS_LO") == eta_w)
+    chk(ok_eta,
+        f"ETA_OF={eta!r} · ETA_W={eta_w!r}"
+        + "（须 OFF=None、ON_LO == MIS_LO == ETA_W；★ 单一剂量、对照同剂量）", "S133-P2")
+    # ★★ 派生量：真值臂未配活对照的集合必须为空（否则分支 3 会**静默可达**）
+    chk(eta_w is not None and abs(eta_w - 3.3333333333333335e-07) < 1e-20,
+        f"ETA_W={eta_w!r}"
+        + "（须 = η*_MIS = 3.3333333333333335e-07，P133-2 §0.3 预注册规则）",
+        "S133-P2")
 
 
 # ---------------------------------------------------------------- P3
