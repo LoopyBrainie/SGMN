@@ -109,19 +109,18 @@ def read_clone(self, hs_in, drop_sg=False):
     `A136L-8` 用 AST 断言「除此之外逐节点相等」。
     """
     self.read_calls += 1
-    c = sg_clone_sg(hs_in, drop_sg)
+    c = _SG_(hs_in, drop_sg)
     cf = c.reshape(-1, c.shape[-1])
     q = (self.Wq @ cf.T).T
     W = (self.W0 + self.U @ self.V.T) if self.use_factorized else self.Wfull
-    y = (sg_clone_sg(W, drop_sg).clone() @ q.T).T
+    y = (_SG_(W, drop_sg).clone() @ q.T).T
     m = (self.Wo @ y.T).T
     self.injection = m.reshape(hs_in.shape)
     return self.injection
 
 
-def sg_clone_sg(x, drop=False):
-    """与 `sgmn_module.sg` **逐字相同**（`read_clone` 里用它，使 AST 差异只在 `.clone()`）。"""
-    return x if drop else x.detach()
+_SG_ = sgmn_module.sg          # ★ 直接用同一对象 ⇒ AST 上 `sg`/`_SG_` 是同名绑定差异，
+                               #   比较前由 `_norm_txt` 归一（见下）
 
 
 # ---------------------------------------------------------------- 评测（两装置共用）
@@ -241,7 +240,8 @@ def run_device(tag, allow_write, seed, clone_read=False):
                "violations": int(viol), "diverged": bool(div),
                "n_train_keys": len(keys), "read_steps": D90.READ_STEPS,
                "n_layers": len(st.mems), "seconds": round(secs, 1),
-               "loss_first": None, "loss_last": None}
+               "loss_first": None, "loss_last": None,
+               "n_steps_done": 0, "loss_trace": [], "w_all_finite": None}
         E.restore_w(st, SNAP[seed]["w"])
         G.restore_read(st, SNAP[seed]["r"])
         for m in st.mems.values():
@@ -265,6 +265,11 @@ def run_device(tag, allow_write, seed, clone_read=False):
         "s90_report_only": float(s90),
         "loss_first": losses[0] if losses else None,
         "loss_last": losses[-1] if losses else None,
+        "n_steps_done": len(losses),
+        "loss_trace": [(i, losses[i]) for i in (0, 1, 2, 10, 50, 100, 200, 400, 599)
+                       if i < len(losses)],
+        "w_all_finite": bool(all(bool(torch.isfinite(D90.W_of(m_)).all())
+                                 for m_ in st.mems.values())),
         "violations": int(viol), "diverged": bool(div),
         "n_train_keys": len(keys), "read_steps": D90.READ_STEPS,
         "n_layers": len(st.mems), "seconds": round(secs, 1),
@@ -304,11 +309,22 @@ def _norm_ast(fn):
     return fdef
 
 
+def _norm_txt(s):
+    """★ `DEF-136L-002`：比较前归一化**无关**差异（模块限定名、本地别名）。
+
+    复制体里写 `D90.read_params` / `D90.READ_STEPS`，stock 里写 `read_params` / `READ_STEPS`
+    —— 指向**同一对象**，不构成装置差异。若不归一，守卫会把它们报成第 2、3 处差异。
+    """
+    for a, b in (("D90.", ""), ("_SG_", "sg"), ("sgmn_module.", "")):
+        s = s.replace(a, b)
+    return s
+
+
 def _stmt_diffs(a_fn, b_fn):
-    """逐语句 unparse 比较，返回差异列表 `(i, a, b)`。"""
+    """逐语句 unparse（归一后）比较，返回差异列表 `(i, a, b)`。"""
     A, B = _norm_ast(a_fn), _norm_ast(b_fn)
-    sa = [ast.unparse(n) for n in A.body]
-    sb = [ast.unparse(n) for n in B.body]
+    sa = [_norm_txt(ast.unparse(n)) for n in A.body]
+    sb = [_norm_txt(ast.unparse(n)) for n in B.body]
     diffs = [(i, x, y) for i, (x, y) in enumerate(zip(sa, sb)) if x != y]
     if len(sa) != len(sb):
         diffs.append(("len", len(sa), len(sb)))
@@ -357,6 +373,10 @@ def stage_a():
                      ("%.4f" % r["acc_train"]) if r["acc_train"] is not None else "None",
                      ("%.4f" % r["s90_report_only"]) if r["s90_report_only"] is not None else "None",
                      r["seconds"]), flush=True)
+        if r.get("loss_trace"):
+            print("         loss_trace=%s  W_finite=%s  steps=%d"
+                  % ([(i, "%.4g" % v) for i, v in r["loss_trace"]],
+                     r["w_all_finite"], r["n_steps_done"]), flush=True)
 
     # ---- A136L-3：装置 A 的状态通道确实关着
     ok["A136L-3_A_closed"] = bool(
@@ -386,13 +406,15 @@ def stage_a():
     det["6"] = "阶段②前 W md5 三装置相同=%s（%s…）" % (
         len(set(md5s.values())) == 1, recA["w_md5_before_phase2"][:16])
 
-    # ---- A136L-7：读侧确实被训练（B2 的 loss 必须有限）
-    ok["A136L-7_read_trained"] = bool(
-        recB2["loss_first"] is not None and recB2["loss_last"] is not None
-        and math.isfinite(recB2["loss_first"]) and math.isfinite(recB2["loss_last"]))
-    det["7"] = ("读侧损失（B2）%.4f→%.4f（须有限）"
-                % (recB2["loss_first"] or float("nan"),
-                   recB2["loss_last"] or float("nan")))
+    # ---- A136L-7（★ 答案无关）：读侧训练**确实被执行**（有损失序列、首值有限）
+    #      ★★ `DEF-136L-004`：原版要求「末值也有限」，那是把**假设**掺进闸门 ——
+    #      「开写会不会让训练发散」正是自变量可能改变的东西 ⇒ 守卫必须对答案不变。
+    ok["A136L-7_loss_computed"] = bool(
+        recB2["n_steps_done"] is not None and recB2["n_steps_done"] > 0
+        and recB2["loss_first"] is not None and math.isfinite(recB2["loss_first"]))
+    det["7"] = ("B2 已执行 %s 步、首损失 %.4f（须有限）；★ 末损失 %.4f（**读数，不作门**）"
+                % (recB2["n_steps_done"], recB2["loss_first"] or float("nan"),
+                   recB2["loss_last"] if recB2["loss_last"] is not None else float("nan")))
 
     # ---- A136L-9：B1 的抛错就是版本计数错误（`V-L-2b` 的 Stage A 版）
     ri = (recB1.get("raised") or {})
