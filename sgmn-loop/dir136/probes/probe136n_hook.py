@@ -31,7 +31,8 @@ import torch                                                    # noqa: E402
 
 import probe136m_factorized as M                                # noqa: E402  ← 导入即施加三个派生点
 
-E, D90, L, G = M.E, M.D90, M.L, M.G
+E, D90, L = M.E, M.D90, M.L
+G = L.G                                                          # `G` 在 probe136l 里
 SEEDS = M.SEEDS
 
 
