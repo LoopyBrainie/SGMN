@@ -175,15 +175,107 @@ def run_anomaly(seed):
         torch.autograd.set_detect_anomaly(False)
 
 
+# --------------------------------------------------- ★ 毒化假说（纯 torch，1 秒）
+def synthetic_poison():
+    """★★★ 假说：**一次抛错的 `backward()` 会把 autograd 引擎留在脏状态**，
+    使**之后完全无关的干净 `backward()`** 也抛「inplace 版本」错。
+
+    若成立 ⇒ Stage A 的因果链是：`A136M-0` **故意**让非因子支路的 `backward` 抛错（那是
+    它的正读），**之后**的 `A136M-1`/`A136M-5` 所报的 `[896,896] is at version 7832` 是
+    **毒化的伪读**，不是真阻塞 —— 与本 cycle 普查「根本不存在 version 7832 的张量」吻合。
+    """
+    dev = D90.DEV
+    print("  [arm0] 先制造一次**注定失败**的 backward", flush=True)
+    a = torch.randn(4, 4, device=dev, requires_grad=True)
+    x = torch.randn(4, 4, device=dev)
+    y = (a @ x).sum()
+    with torch.no_grad():
+        a.copy_(a + 1.0)                       # a 被原地改 ⇒ backward 必抛版本错
+    try:
+        y.backward()
+        print("       ✗ 未抛错 —— 夹具没造出来", flush=True)
+    except RuntimeError as e:
+        print("       ✓ 如期抛错：%s" % str(e)[:90], flush=True)
+
+    print("  [arm0] 再做一次**完全无关、绝对干净**的 backward", flush=True)
+    p = torch.randn(8, 8, device=dev, requires_grad=True)
+    try:
+        (p * p).sum().backward()
+        print("       ★ 干净 backward **通过** ⇒ 毒化假说不成立", flush=True)
+        return False
+    except RuntimeError as e:
+        print("       ★★★ 干净 backward **也抛错** ⇒ **毒化确认**：%s"
+              % str(e)[:150], flush=True)
+        return True
+
+
+# --------------------------------------------------- ★ 毒化假说（真装置）
+def poison_real():
+    """同一假说，在**真装置**上：先跑 `worked_example()`（它故意让非因子支路 backward 抛错），
+    再让因子支路的写开训练走一步。"""
+    tok, model, facts, chunks, owner, train_keys = E.build()
+    st = M.make_stack_fac(gamma=D90.GAMMA0, no_write=False, seed=SEEDS[0])
+    D90.write_phase(model, st, chunks)
+
+    def one_step(tag):
+        import random as _r
+        rng = _r.Random(1000 + SEEDS[0] % 100)
+        keys = list(train_keys)
+        f0 = facts[keys[0]]
+        others = [gg["val"] for j, gg in enumerate(facts)
+                  if j != keys[0] and gg["val"] != f0["val"]]
+        distr = rng.sample(sorted(set(others)), D90.N_CAND - 1)
+        cands = [f0["val"]] + distr
+        rng.shuffle(cands)
+        ids = [tok(" " + c, add_special_tokens=False)["input_ids"][0] for c in cands]
+        P = len(f0["prompt_ids"])
+        seq = torch.tensor([f0["prompt_ids"] + [c] for c in ids],
+                           dtype=torch.long, device=D90.DEV)
+        tgt = cands.index(f0["val"])
+        opt = torch.optim.Adam(D90.read_params(st), lr=D90.READ_LR)
+        opt.zero_grad(set_to_none=True)
+        lg = model(input_ids=seq).logits.float()
+        idx = torch.arange(len(ids), device=D90.DEV)
+        pick = lg[idx, P - 1, torch.tensor(ids, device=D90.DEV)].unsqueeze(0)
+        loss = torch.nn.functional.cross_entropy(
+            pick, torch.tensor([tgt], device=D90.DEV))
+        wc = {li: m.write_calls for li, m in st.mems.items()}
+        try:
+            loss.backward()
+            print("       %s backward **通过**  w_calls=%s" % (tag, wc), flush=True)
+            return False
+        except RuntimeError as e:
+            print("       %s backward **抛错**  w_calls=%s  msg=%s"
+                  % (tag, wc, str(e)[:150]), flush=True)
+            return True
+
+    print("  ① 毒化前（因子支路，写开）", flush=True)
+    r1 = one_step("毒化前")
+    print("  ② 跑 worked_example()（它**故意**让非因子支路的 backward 抛错）", flush=True)
+    M.worked_example()
+    print("  ③ 毒化后再跑同一步（注意：现在 W 已被 worked_example 之外的步骤推进过）",
+          flush=True)
+    r2 = one_step("毒化后")
+    print("  ⇒ 毒化前抛错=%s · 毒化后抛错=%s" % (r1, r2), flush=True)
+    return r2 and not r1
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--census", action="store_true")
     ap.add_argument("--anomaly", action="store_true")
     ap.add_argument("--seed", type=int, default=None)
+    ap.add_argument("--synthetic", action="store_true", help="纯 torch 毒化假说（1 秒，无需模型）")
+    ap.add_argument("--poison", action="store_true", help="真装置毒化假说")
     a = ap.parse_args()
     seed = a.seed if a.seed is not None else SEEDS[0]
 
     print("  torch = %s" % torch.__version__, flush=True)
+    if a.synthetic:
+        return 0 if synthetic_poison() else 0
+    if a.poison:
+        poison_real()
+        return 0
     print("  ★ ensure(seed=%d) 开始（含 gamma_star，~5-6 min）…" % seed, flush=True)
     L.ensure(seed)
     print("  ✓ ensure 完", flush=True)
