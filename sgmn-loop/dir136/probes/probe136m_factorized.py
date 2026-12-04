@@ -528,7 +528,7 @@ def agg():
     return 0
 
 
-def sentinel_debug():
+def sentinel_debug(gamma=D90.GAMMA0, pre_steps=0):
     """★ 只做一件事：把「因子支路 + 写开」抛错的**完整 traceback** 拿出来。
 
     跳过 `gamma_star`（309 s）—— `γ` 只缩放注入，**不可能**影响版本计数，
@@ -539,11 +539,25 @@ def sentinel_debug():
     import traceback
     print("  torch = %s" % torch.__version__, flush=True)
     tok, model, facts, chunks, owner, train_keys = E.build()
-    st = make_stack_fac(gamma=D90.GAMMA0, no_write=False, seed=SEEDS[0])
-    print("  ✓ stack 建好（gamma=%.4f，因子支路）" % D90.GAMMA0, flush=True)
+    st = make_stack_fac(gamma=gamma, no_write=False, seed=SEEDS[0])
+    print("  ✓ stack 建好（gamma=%.6f，因子支路，pre_steps=%d）" % (gamma, pre_steps), flush=True)
     D90.write_phase(model, st, chunks)
     print("  ✓ write_phase 完；W_calls=%s" % {li: m.write_calls for li, m in st.mems.items()},
           flush=True)
+
+    if pre_steps:
+        import random as _r
+        snap = E.snapshot_w(st)
+        for _ in range(pre_steps):
+            old = D90.READ_STEPS
+            D90.READ_STEPS = 1
+            try:
+                L.train_read_task_flag(model, st, tok, facts, list(train_keys),
+                                       _r.Random(1), False)
+            finally:
+                D90.READ_STEPS = old
+        E.restore_w(st, snap)
+        print("  ✓ 已复现 Stage A 时序：写关跑 %d 次×1 步后 restore_w" % pre_steps, flush=True)
 
     for m in st.mems.values():
         m.no_write = False
@@ -585,13 +599,15 @@ def sentinel_debug():
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--sentinel-debug", action="store_true")
+    ap.add_argument("--gamma", type=float, default=D90.GAMMA0)
+    ap.add_argument("--pre-steps", type=int, default=0)
     ap.add_argument("--worked-example", action="store_true")
     ap.add_argument("--stage-a", action="store_true")
     ap.add_argument("--seed", type=int)
     ap.add_argument("--agg", action="store_true")
     a = ap.parse_args()
     if a.sentinel_debug:
-        return sentinel_debug()
+        return sentinel_debug(gamma=a.gamma, pre_steps=a.pre_steps)
     if a.worked_example:
         worked_example()
         return 0
