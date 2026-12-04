@@ -775,6 +775,11 @@ def main():
     ap.add_argument("--stage-a", action="store_true")
     ap.add_argument("--seed", type=int)
     ap.add_argument("--agg", action="store_true")
+    ap.add_argument("--formal", type=int, metavar="SEED",
+                    help="正式轮：单 seed 跑 A/B/Bp")
+    ap.add_argument("--formal-agg", action="store_true", help="正式轮：聚合判决")
+    ap.add_argument("--smoke", type=int, metavar="SEED",
+                    help="★ 烟测：只跑 5 步，写独立文件，**不得**用于判决")
     a = ap.parse_args()
     if a.sentinel_debug:
         return sentinel_debug(gamma=a.gamma, pre_steps=a.pre_steps)
