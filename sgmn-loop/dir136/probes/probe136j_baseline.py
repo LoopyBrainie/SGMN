@@ -174,6 +174,21 @@ def analyze(seq, period):
     else:
         d["speedup"] = None
     # ★ 同 slot 相邻两次写的 `k`/`v` 相对差 —— `A136J-4` 用（冻住了必须 == 0）
+    # ★★ `A136J-5`：**逐次写**验 `r_norm ≡ r_abs/‖v‖`（不是拿两个不同聚合相减）
+    nid = 0.0
+    for t_ in seq:
+        rhs = t_["r_abs"] / max(t_["v_norm"], 1e-30)
+        nid = max(nid, abs(t_["r_norm"] - rhs) / max(abs(rhs), 1e-30))
+    d["norm_id_max"] = nid
+    # ★ 报告项：中位比 vs 比之中位 的差（**散布**信号，不是错误）
+    if d["vnorm_end"] and d["r_abs_end"] is not None:
+        rat = d["r_abs_end"] / max(d["vnorm_end"], 1e-30)
+        d["ratio_of_medians"] = rat
+        d["med_vs_rom"] = (abs(d["r_end"] - rat) / max(abs(rat), 1e-30)
+                           if rat else None)
+    else:
+        d["ratio_of_medians"] = None
+        d["med_vs_rom"] = None
     dk = _slot_reldiff(seq, "k", period)
     dv = _slot_reldiff(seq, "v", period)
     d["k_slot_reldiff"] = dk
@@ -453,15 +468,19 @@ def stage_a():
                   max((r["v_slot_reldiff"] or 0.0) for r in S), REL_ID,
                   min((r["k_slot_reldiff"] or 0.0) for r in T), REL_ANCHOR))
 
+    # ★★ `DEF-136J-003`：原来拿 `r_end`（**中位比**）与 `r_abs_end/‖v_end‖`
+    #   （**比之中位**）相减 —— 两者本就不相等，报的 8.36e-01 是**聚合口径差**不是恒等式违反。
+    #   改为**逐次写**验恒等式（`norm_id_max`）；两口径之差另列为**散布报告项**。
     worst = 0.0
     for r in arms:
         for li, v in r["per_layer"].items():
-            if v["vnorm_end"] and v["r_abs_end"] is not None:
-                lhs = v["r_end"]
-                rhs = v["r_abs_end"] / max(v["vnorm_end"], 1e-30)
-                worst = max(worst, abs(lhs - rhs) / max(abs(rhs), 1e-30))
-    a["A136J-5_norm_identity"] = bool(worst == 0.0 or worst <= 1e-9)
-    dd["5"] = "r_end ≡ r_abs_end/‖v_end‖ 最大相对差=%.3e" % worst
+            worst = max(worst, v.get("norm_id_max") or 0.0)
+    a["A136J-5_norm_identity"] = bool(worst <= 1e-9)
+    spread = max((v.get("med_vs_rom") or 0.0)
+                 for r in arms for v in r["per_layer"].values())
+    dd["5"] = ("逐次写 |r_norm−r_abs/‖v‖| 最大相对差=%.3e（须 ≤1e-9）；"
+               "★ 报告：中位比 vs 比之中位 最大差=%.3e（散布信号，非错误）"
+               % (worst, spread))
 
     hand = (1 - 0.5) ** 8
     a["A136J-6_worked"] = bool(abs(hand - 0.00390625) < 1e-18)
@@ -558,9 +577,10 @@ def agg():
     # V-J-5 数值
     okv = all(v["r_end"] is not None and math.isfinite(v["r_end"]) and v["r_end"] >= 0
               and 0.0 <= v["u_med"] <= 1.0
+              and (v.get("norm_id_max") or 0.0) <= 1e-9
               for doc in docs for r in doc["arms"] for v in r["per_layer"].values())
     crit["V-J-5_valid"] = bool(okv)
-    detail["V-J-5"] = "全部 r_end 有限且 ≥0、0≤u_med≤1"
+    detail["V-J-5"] = "全部 r_end 有限且 ≥0、0≤u_med≤1、逐次写恒等式干净"
 
     # V-J-6 结构
     ok6 = all(doc["arms"][0]["period"] == 16 and doc["n_train_keys"] == 16
@@ -588,6 +608,9 @@ def agg():
     rep["abs_table"] = [(doc["seed"], r["arm"], r["r_abs_first"], r["r_abs_end"],
                          r["vnorm_first"], r["vnorm_end"])
                         for doc in docs for r in doc["arms"]]
+    rep["med_vs_rom"] = [(doc["seed"], r["arm"], _med([v.get("med_vs_rom")
+                                                       for v in r["per_layer"].values()]))
+                         for doc in docs for r in doc["arms"]]
 
     print("\n===== 判据 =====")
     for k in sorted(crit):
@@ -599,6 +622,9 @@ def agg():
     print("  corrected_floor = static_frac^T / static_frac^S（松档）：")
     for s, a_, v in cf:
         print("    seed %d %-6s corrected_floor=%.6g" % (s, a_, v))
+    print("  ★ 中位比 vs 比之中位（散布信号）：")
+    for s, a_, v in rep["med_vs_rom"]:
+        print("    seed %d %-12s med_vs_rom=%s" % (s, a_, ("%.4g" % v) if v else "None"))
     print("  ★ 绝对值表（seed, 臂, r_abs_first, r_abs_end, ‖v‖_first, ‖v‖_end）：")
     for row in rep["abs_table"]:
         print("    %d %-12s ra=%.5g→%.5g  ‖v‖=%.5g→%.5g" % row)
