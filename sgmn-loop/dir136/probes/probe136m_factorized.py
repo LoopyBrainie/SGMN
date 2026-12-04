@@ -109,10 +109,15 @@ def worked_example():
     res["toy_fac_shares_storage_with_U"] = bool(s2.data_ptr() == U.data_ptr())
 
     # ---- (3) 测量对象跟随 U/V（不是陈旧副本）
-    before = (W0 + U @ V.T).clone()
-    dU = torch.randn(896, 8) * 1e-3
-    after = W0 + (U + dU) @ V.T
-    res["tracking_max_abs_err"] = float((after - before - dU @ V.T).abs().max())
+    # ★ `DEF-136M-001`：卡片 §3.2 写的是**float64 相对误差 < 1e-10**，初版我按 float32 实现
+    #   ⇒ 实测 3.5e-6（正是 float32 舍入量级）被误报为失败。**错在探针，不在卡片**：
+    #   阈值不动，按卡片的规定改在 float64 上算。
+    W0d, Ud, Vd = W0.double(), U.detach().double(), V.detach().double()
+    before = W0d + Ud @ Vd.T
+    dU = torch.randn(896, 8).double() * 1e-3
+    after = W0d + (Ud + dU) @ Vd.T
+    res["tracking_max_abs_err"] = float((after - before - dU @ Vd.T).abs().max())
+    res["tracking_scale"] = float(before.abs().max())
 
     # ---- (4) ★★ 真 `LayerMem` 微测：生产代码路径，非玩具
     for tag, fac in (("nonfac", False), ("fac", True)):
