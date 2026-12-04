@@ -654,6 +654,72 @@ def sentinel_debug(gamma=D90.GAMMA0, pre_steps=0):
     return 0
 
 
+# ================================================================ 诊断：B 为什么发散
+def diag_div(seed=20261028, n_steps=12):
+    """★ **诊断（非判据）**：`B` 在 4 步内 `W=inf`，但**不抛** inplace 错。
+    本函数只测一件事：`W = W0 + U@V.T` 的**乘积因子**是否在发散的**同时**长大
+    —— 即 scale degeneracy（`U→cU, V→V/c` 不改变 `W`，故无任何项约束 `‖U‖/‖V‖`）。
+
+    ★ 不经任何冻结判据；不进 `agg()`；只作报告。
+    """
+    import random
+    L.ensure(seed)
+    tok, model, facts, chunks, owner, g, st = L.BASE[seed]
+    keys = L.TRAIN_KEYS[seed]
+    E.restore_w(st, L.SNAP[seed]["w"])
+    L.G.restore_read(st, L.SNAP[seed]["r"])
+    for m in st.mems.values():
+        m.no_write = False
+        m.lam = float(L.G.LAM)
+        m.eta = float(L.G.ETA_WRITE)
+
+    rng = random.Random(1000 + seed % 100)
+    batches = []
+    for ki in keys:
+        f = facts[ki]
+        others = [gg["val"] for j, gg in enumerate(facts) if j != ki and gg["val"] != f["val"]]
+        distr = rng.sample(sorted(set(others)), D90.N_CAND - 1)
+        cands = [f["val"]] + distr
+        rng.shuffle(cands)
+        ids = [tok(" " + c, add_special_tokens=False)["input_ids"][0] for c in cands]
+        batches.append((f["prompt_ids"], ids, cands.index(f["val"])))
+
+    opt = torch.optim.Adam(D90.read_params(st), lr=D90.READ_LR)
+    li0 = sorted(st.mems)[0]                 # ★ 固定看同一层，避免每步取不同的层
+    print("  （只看 layer %d）" % li0)
+    print("  步  ‖U‖_F        ‖V‖_F        ‖W‖_F        ‖ΔW‖/‖ΔW₀‖   loss")
+    prevW = W_of_branch(st.mems[li0]).clone().float()
+    dW0 = None
+    for step in range(n_steps):
+        prompt_ids, ids, tgt = batches[step % len(batches)]
+        P = len(prompt_ids)
+        seq = torch.tensor([prompt_ids + [c] for c in ids], dtype=torch.long, device=D90.DEV)
+        opt.zero_grad(set_to_none=True)
+        lg = model(input_ids=seq).logits.float()
+        idx = torch.arange(len(ids), device=D90.DEV)
+        pick = lg[idx, P - 1, torch.tensor(ids, device=D90.DEV)].unsqueeze(0)
+        loss = F.cross_entropy(pick, torch.tensor([tgt], device=D90.DEV))
+        loss.backward()
+        opt.step()
+        m = st.mems[li0]
+        nU = float(m.U.detach().float().norm())
+        nV = float(m.V.detach().float().norm())
+        W = W_of_branch(m).float()
+        nW = float(W.norm())
+        dW = float((W - prevW).norm())
+        if dW0 is None:
+            dW0 = dW if dW > 0 else 1.0
+        prevW = W.clone()
+        fin = all(bool(torch.isfinite(W_of_branch(mm)).all()) for mm in st.mems.values())
+        print("  %2d  %-12.5e %-12.5e %-12.5e %-13.4e %.6g%s"
+              % (step, nU, nV, nW, dW / dW0, float(loss),
+                 "" if fin else "   ★ W 已非有限"))
+        if not fin:
+            print("  ⇒ 第 %d 步 `W` 已含非有限值 ⇒ 与 `B` 的 `W_finite=False` 同因" % step)
+            break
+    return 0
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--sentinel-debug", action="store_true")
@@ -663,6 +729,8 @@ def main():
     ap.add_argument("--stage-a", action="store_true")
     ap.add_argument("--seed", type=int)
     ap.add_argument("--agg", action="store_true")
+    ap.add_argument("--diag-div", type=int, metavar="SEED",
+                    help="★ 诊断（非判据）：B 为何发散 —— 测乘积因子范数是否同步长大")
     a = ap.parse_args()
     if a.sentinel_debug:
         return sentinel_debug(gamma=a.gamma, pre_steps=a.pre_steps)
@@ -676,6 +744,8 @@ def main():
         return 0
     if a.agg:
         return agg()
+    if a.diag_div is not None:
+        return diag_div(a.diag_div)
     ap.print_help()
     return 2
 
