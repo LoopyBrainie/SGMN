@@ -476,7 +476,9 @@ def agg():
     # ---- V-M-9：装置一致性（阶段②前 W md5 三臂逐位相同）
     ok9 = [len({_dev(d, t)["w_md5_before_phase2"] for t in ("A", "B", "Bp")}) == 1
            for d in docs]
-    crit["V-M-9_same_w"] = bool(sum(ok9) == n)
+    # ★ `DEF-136M-007`：键名与守卫表不一致 —— 此处原写 `crit["V-M-9_same_w"]`，
+    #   而 `guard_red` 查 `crit["V-M-9"]` ⇒ `KeyError` ⇒ **`agg()` 从未跑通过**。
+    crit["V-M-9"] = bool(sum(ok9) == n)
     detail["V-M-9"] = "阶段②前 W md5 三臂逐位相同：%d/%d" % (sum(ok9), n)
 
     guard_red = [k for k in ("V-M-0", "V-M-2", "V-M-2l", "V-M-3", "V-M-4", "V-M-5",
