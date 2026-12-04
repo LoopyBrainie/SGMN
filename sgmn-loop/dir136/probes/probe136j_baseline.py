@@ -614,7 +614,9 @@ def agg():
 
     print("\n===== 判据 =====")
     for k in sorted(crit):
-        print("  %-22s %s ｜%s" % (k, "PASS" if crit[k] else "FAIL", detail[k]))
+        base = k.split("_")[0]                       # "V-J-1_calib" -> "V-J-1"
+        print("  %-22s %s ｜%s" % (k, "PASS" if crit[k] else "FAIL",
+                                   detail.get(base, detail.get(k, ""))))
     print("\n===== 报告项（不做门）=====")
     print("  speedup = (1−u)^n / static_frac（臂 S）：")
     for s, a_, v in sp:
