@@ -793,6 +793,21 @@ def main():
         return 0
     if a.agg:
         return agg()
+    if a.smoke is not None:
+        # ★ 烟测：证明协议可执行，**永不**产出判据判决（Round standard 阶段 4）
+        old_rs = D90.READ_STEPS
+        D90.READ_STEPS = 5
+        L.READ_STEPS = 5
+        try:
+            do_seed_fac(a.smoke, suffix="_SMOKE")
+        finally:
+            D90.READ_STEPS, L.READ_STEPS = old_rs, 600
+        return 0
+    if a.formal is not None:
+        do_seed_fac(a.formal)
+        return 0
+    if a.formal_agg:
+        return formal_agg()
     ap.print_help()
     return 2
 
