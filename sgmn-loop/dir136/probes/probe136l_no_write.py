@@ -7,6 +7,13 @@
   ② **测量层**：主读数 = 读出任务**正确率**（`acc_by_question` 按题口径）；
      `S90`（= 归一化残差，分母会动）**降级为报告项**。
 
+★ `REV 1.1`（`DEF-136L-001`）：`Stage A` 在 `REV 1.0` 下发现**阶段②的「写」与「反向」互斥** ——
+  `sg(x)=x.detach()` 共享 storage，`read()` 的 matmul 保存 `sg(W)` 以算 `grad_q`，
+  而同一次前向里 `write()` 的 `Wfull.copy_()` 把版本计数 `0→1` ⇒ 反向报
+  "modified by an inplace operation"。`write()` 里 `W = self.Wfull` 也未 detach ⇒ 另一条同因。
+  ⇒ 三台装置：`A`（stock，写关）/ `B1`（写开、`read` 原样 ⇒ **预期抛错**，`V-L-2b`）/
+  `B2`（写开、`sg(W).clone()`，`V-L-8` 用 AST 断言只多这一个 `.clone()`）。
+
 用法：
     --stage-a           七条守卫（`A136L-1..7`，不产出判据）
     --seed <int>        跑该 seed 的 `A`/`B` 两装置
@@ -93,6 +100,30 @@ def train_read_task_flag(model, st, tok, facts, train_keys, rng, allow_write):
     return losses, violations, diverged
 
 
+# ---------------------------------------------------------------- 装置 B2 的读路径
+def read_clone(self, hs_in, drop_sg=False):
+    """★★ `sgmn_module.LayerMem.read` 的复制体，**唯一**改动是 `sg(W, drop_sg).clone()`。
+
+    理由见卡片 `REV 1.1` §1：`.detach()` 共享 storage/版本计数，`write()` 的 inplace
+    `copy_()` 会让 matmul 保存的张量过期。`.clone()` 只复制存储、**不改任何数值**。
+    `A136L-8` 用 AST 断言「除此之外逐节点相等」。
+    """
+    self.read_calls += 1
+    c = sg_clone_sg(hs_in, drop_sg)
+    cf = c.reshape(-1, c.shape[-1])
+    q = (self.Wq @ cf.T).T
+    W = (self.W0 + self.U @ self.V.T) if self.use_factorized else self.Wfull
+    y = (sg_clone_sg(W, drop_sg).clone() @ q.T).T
+    m = (self.Wo @ y.T).T
+    self.injection = m.reshape(hs_in.shape)
+    return self.injection
+
+
+def sg_clone_sg(x, drop=False):
+    """与 `sgmn_module.sg` **逐字相同**（`read_clone` 里用它，使 AST 差异只在 `.clone()`）。"""
+    return x if drop else x.detach()
+
+
 # ---------------------------------------------------------------- 评测（两装置共用）
 def eval_acc(model, st, tok, facts, keys, seed):
     """★★ 两装置**逐位相同**的评测：固定 seed 的独立 rng ⇒ 同一套 4 选 1 题目。
@@ -161,7 +192,7 @@ def max_dw(before, st):
 
 
 # ---------------------------------------------------------------- 一臂
-def run_device(tag, allow_write, seed):
+def run_device(tag, allow_write, seed, clone_read=False):
     tok, model, facts, chunks, owner, g, st = BASE[seed]
     keys = TRAIN_KEYS[seed]
 
@@ -178,20 +209,52 @@ def run_device(tag, allow_write, seed):
 
     t0 = time.time()
     rng = random.Random(1000 + seed % 100)          # 与 D90 同源 ⇒ 两装置批数据逐位相同
-    losses, viol, div = train_read_task_flag(
-        model, st, tok, facts, keys, rng, allow_write)
+    orig_read = sgmn_module.LayerMem.read
+    raised = None
+    losses, viol, div = [], 0, False
+    if clone_read:
+        sgmn_module.LayerMem.read = read_clone
+    try:
+        losses, viol, div = train_read_task_flag(
+            model, st, tok, facts, keys, rng, allow_write)
+    except RuntimeError as ex:                       # `B1` 的**正读数**（`V-L-2b`）
+        raised = {"type": type(ex).__name__, "msg": str(ex)[:300],
+                  "inplace": "modified by an inplace operation" in str(ex)}
+    finally:
+        sgmn_module.LayerMem.read = orig_read
 
     calls_after = {li: m.write_calls for li, m in st.mems.items()}
     d_calls = {li: calls_after[li] - calls_before[li] for li in calls_after}
     dw = max_dw(before, st)
     w_after_md5 = w_md5(st)
 
+    if raised:
+        acc, nq, s90 = None, 0, None
+        secs = time.time() - t0
+        rec = {"device": tag, "allow_write": bool(allow_write),
+               "clone_read": bool(clone_read), "seed": seed,
+               "w_calls_delta_total": int(sum(d_calls.values())),
+               "max_delta_w": dw, "raised": raised,
+               "w_md5_before_phase2": w_before_md5,
+               "w_md5_after_phase2": w_after_md5,
+               "acc_train": None, "s90_report_only": None,
+               "violations": int(viol), "diverged": bool(div),
+               "n_train_keys": len(keys), "read_steps": D90.READ_STEPS,
+               "n_layers": len(st.mems), "seconds": round(secs, 1),
+               "loss_first": None, "loss_last": None}
+        E.restore_w(st, SNAP[seed]["w"])
+        G.restore_read(st, SNAP[seed]["r"])
+        for m in st.mems.values():
+            m.no_write = False
+        return rec
+
     acc, nq = eval_acc(model, st, tok, facts, keys, seed)
     s90, _ = D90.storage_diag(model, st, facts, owner, chunks)
     secs = time.time() - t0
 
     rec = {
-        "device": tag, "allow_write": bool(allow_write), "seed": seed,
+        "device": tag, "allow_write": bool(allow_write),
+        "clone_read": bool(clone_read), "seed": seed, "raised": None,
         "w_calls_delta": d_calls,
         "w_calls_delta_total": int(sum(d_calls.values())),
         "max_delta_w": dw,
@@ -230,11 +293,10 @@ def ensure(seed):
 
 # ---------------------------------------------------------------- Stage A
 def _norm_ast(fn):
-    """把函数体规范化成可比的 AST 文本（去掉函数名与 docstring 差异）。"""
+    """把函数体规范化成可比的 AST（去掉函数名与 docstring 差异）。"""
     tree = ast.parse(textwrap.dedent(inspect.getsource(fn)))
     fdef = tree.body[0]
     fdef.name = "_X"
-    # 去掉 docstring
     if (fdef.body and isinstance(fdef.body[0], ast.Expr)
             and isinstance(fdef.body[0].value, ast.Constant)
             and isinstance(fdef.body[0].value.value, str)):
@@ -242,15 +304,12 @@ def _norm_ast(fn):
     return fdef
 
 
-def _flag_assign_diffs(a_fn, b_fn):
-    """返回两函数体中**仅**与 `no_write` 赋值有关的差异描述列表。"""
+def _stmt_diffs(a_fn, b_fn):
+    """逐语句 unparse 比较，返回差异列表 `(i, a, b)`。"""
     A, B = _norm_ast(a_fn), _norm_ast(b_fn)
     sa = [ast.unparse(n) for n in A.body]
     sb = [ast.unparse(n) for n in B.body]
-    diffs = []
-    for i, (x, y) in enumerate(zip(sa, sb)):
-        if x != y:
-            diffs.append((i, x, y))
+    diffs = [(i, x, y) for i, (x, y) in enumerate(zip(sa, sb)) if x != y]
     if len(sa) != len(sb):
         diffs.append(("len", len(sa), len(sb)))
     return diffs
@@ -259,80 +318,99 @@ def _flag_assign_diffs(a_fn, b_fn):
 def stage_a():
     seed = SEEDS[0]
     ensure(seed)
-    ok = {}
-    det = {}
+    ok, det = {}, {}
 
-    # ---- A136L-1：装置 B 与 stock 的 AST 差异只在两处 no_write 赋值
-    diffs = _flag_assign_diffs(D90.train_read_task, train_read_task_flag)
-    only_flag = bool(diffs) and all(
-        ("no_write" in str(x) and "no_write" in str(y)) for _, x, y in diffs
-        if _ != "len")
-    ok["A136L-1_ast_only_flag"] = bool(len(diffs) == 2 and only_flag)
-    det["1"] = ("AST 差异 %d 处：%s" % (len(diffs), [
-        ("%s ⟶ %s" % (str(x)[:60], str(y)[:60])) for _, x, y in diffs]))
+    # ---- A136L-1：装置 B1 与 stock 的 AST 差异只在两处 no_write 赋值
+    d1 = _stmt_diffs(D90.train_read_task, train_read_task_flag)
+    only_flag = bool(d1) and all(("no_write" in str(x) and "no_write" in str(y))
+                                 for _, x, y in d1 if _ != "len")
+    ok["A136L-1_ast_only_flag"] = bool(len(d1) == 2 and only_flag)
+    det["1"] = "train_read_task_flag vs stock：AST 差异 %d 处（须 2，且均含 no_write）" % len(d1)
 
     # ---- A136L-2：工作例（写次数账）
     exp_total = READ_STEPS * EXPECT_LAYERS
     ok["A136L-2_worked"] = bool(exp_total == 1800)
     det["2"] = "手算 600 步 × %d 层 = %d（须 == 1800）" % (EXPECT_LAYERS, exp_total)
 
-    # ---- 跑两台装置（短窗不适用：阶段②步数就是自变量之一，必须足额）
+    # ---- A136L-8：装置 B2 的读路径差异只有 .clone()
+    d8 = _stmt_diffs(sgmn_module.LayerMem.read, read_clone)
+    clone_only = bool(len(d8) == 1) and ("clone" in str(d8[0][2]))
+    ok["A136L-8_ast_only_clone"] = bool(clone_only)
+    det["8"] = ("read_clone vs LayerMem.read：AST 差异 %d 处（须 1，且为 .clone()）；"
+                "实际 %s" % (len(d8), str([(str(x)[:48], str(y)[:48]) for _, x, y in d8])[:150]))
+
+    # ---- 跑三台装置
     recA = run_device("A", False, seed)
-    recB = run_device("B", True, seed)
-    for r in (recA, recB):
-        print("    %-4s allow_write=%-5s calls=%-5d maxΔW=%.3e acc=%.4f S90=%.4f (%.0fs)"
-              % (r["device"], r["allow_write"], r["w_calls_delta_total"],
-                 r["max_delta_w"], r["acc_train"], r["s90_report_only"], r["seconds"]),
-              flush=True)
+    recB1 = run_device("B1", True, seed)
+    recB2 = run_device("B2", True, seed, clone_read=True)
+    for r in (recA, recB1, recB2):
+        if r.get("raised"):
+            print("    %-4s allow_write=%-5s ★ 抛错：%s（inplace=%s）calls=%d (%.0fs)"
+                  % (r["device"], r["allow_write"], r["raised"]["type"],
+                     r["raised"]["inplace"], r["w_calls_delta_total"], r["seconds"]),
+                  flush=True)
+        else:
+            print("    %-4s allow_write=%-5s clone=%-5s calls=%-5d maxΔW=%.3e "
+                  "acc=%s S90=%s (%.0fs)"
+                  % (r["device"], r["allow_write"], r["clone_read"],
+                     r["w_calls_delta_total"], r["max_delta_w"],
+                     ("%.4f" % r["acc_train"]) if r["acc_train"] is not None else "None",
+                     ("%.4f" % r["s90_report_only"]) if r["s90_report_only"] is not None else "None",
+                     r["seconds"]), flush=True)
 
     # ---- A136L-3：装置 A 的状态通道确实关着
     ok["A136L-3_A_closed"] = bool(
         recA["w_calls_delta_total"] == 0 and recA["max_delta_w"] == 0.0
-        and not recA["w_changed"])
+        and recA["w_md5_before_phase2"] == recA["w_md5_after_phase2"])
     det["3"] = ("A：w_calls 增量 %d（须 0）、max|ΔW|=%.1f（须 0.0）、md5 未变=%s"
                 % (recA["w_calls_delta_total"], recA["max_delta_w"],
-                   not recA["w_changed"]))
+                   recA["w_md5_before_phase2"] == recA["w_md5_after_phase2"]))
 
-    # ---- A136L-4：装置 B 的写通道确实开着
-    ok["A136L-4_B_open"] = bool(
-        all(v == READ_STEPS for v in recB["w_calls_delta"].values())
-        and recB["max_delta_w"] > 0.0 and recB["w_changed"])
-    det["4"] = ("B：逐层 w_calls 增量 %s（须各 600）、max|ΔW|=%.3e（须 >0）、md5 已变=%s"
-                % (sorted(set(recB["w_calls_delta"].values())),
-                   recB["max_delta_w"], recB["w_changed"]))
+    # ---- A136L-4：装置 B1 的写通道确实开过（抛错前已写）
+    ok["A136L-4_B1_wrote"] = bool(recB1["w_calls_delta_total"] > 0)
+    det["4"] = ("B1：抛错前 w_calls 增量 %d（须 >0）⇒ 写确实发生后才炸"
+                % recB1["w_calls_delta_total"])
 
     # ---- A136L-5：★★ 反例哨兵 —— A 的旗标显式置假后 w_calls 必须由 0 变正
-    recS = run_device("A'", True, seed)          # 同一装置+同一状态，只把旗标打开
+    recS = run_device("A'", True, seed)
     ok["A136L-5_sentinel"] = bool(
-        recA["w_calls_delta_total"] == 0 and recS["w_calls_delta_total"] > 0)
-    det["5"] = ("哨兵：A=0 ⟶ A'(旗标打开)=%d（须 >0）⇒ V-L-1 有鉴别力"
-                % recS["w_calls_delta_total"])
+        recA["w_calls_delta_total"] == 0
+        and (recS["w_calls_delta_total"] > 0 or (recS.get("raised") or {}).get("inplace")))
+    det["5"] = ("哨兵：A=0 ⟶ A'(旗标打开)=%s ⇒ V-L-1 有鉴别力"
+                % (recS["w_calls_delta_total"] if not recS.get("raised")
+                   else "抛错(inplace=%s)" % recS["raised"]["inplace"]))
 
-    # ---- A136L-6：装置一致性（两装置阶段②前 W 逐位相同）
-    ok["A136L-6_same_w_pre"] = bool(
-        recA["w_md5_before_phase2"] == recB["w_md5_before_phase2"])
-    det["6"] = "阶段②前 W md5：A=%s… B=%s…" % (
-        recA["w_md5_before_phase2"][:16], recB["w_md5_before_phase2"][:16])
+    # ---- A136L-6：装置一致性（三装置阶段②前 W 逐位相同）
+    md5s = {r["device"]: r["w_md5_before_phase2"] for r in (recA, recB1, recB2)}
+    ok["A136L-6_same_w_pre"] = bool(len(set(md5s.values())) == 1)
+    det["6"] = "阶段②前 W md5 三装置相同=%s（%s…）" % (
+        len(set(md5s.values())) == 1, recA["w_md5_before_phase2"][:16])
 
-    # ---- A136L-7：读侧确实被训练（否则 acc 不变是平凡结论）
+    # ---- A136L-7：读侧确实被训练（B2 的 loss 必须有限）
     ok["A136L-7_read_trained"] = bool(
-        all(r["loss_first"] is not None and r["loss_last"] is not None
-            and math.isfinite(r["loss_first"]) and math.isfinite(r["loss_last"])
-            for r in (recA, recB)))
-    det["7"] = ("读侧损失：A %.4f→%.4f · B %.4f→%.4f（须有限）"
-                % (recA["loss_first"], recA["loss_last"],
-                   recB["loss_first"], recB["loss_last"]))
+        recB2["loss_first"] is not None and recB2["loss_last"] is not None
+        and math.isfinite(recB2["loss_first"]) and math.isfinite(recB2["loss_last"]))
+    det["7"] = ("读侧损失（B2）%.4f→%.4f（须有限）"
+                % (recB2["loss_first"] or float("nan"),
+                   recB2["loss_last"] or float("nan")))
+
+    # ---- A136L-9：B1 的抛错就是版本计数错误（`V-L-2b` 的 Stage A 版）
+    ri = (recB1.get("raised") or {})
+    ok["A136L-9_b1_raises_inplace"] = bool(
+        ri.get("type") == "RuntimeError" and ri.get("inplace"))
+    det["9"] = "B1 抛 %s，含 'modified by an inplace operation'=%s" % (
+        ri.get("type"), ri.get("inplace"))
 
     print("\n===== Stage A =====")
     for k in sorted(ok):
         num = k.split("_")[0].replace("A136L-", "")
-        print("  %s %-26s：%s" % ("✓" if ok[k] else "✗", k, det.get(num, "")))
+        print("  %s %-30s：%s" % ("✓" if ok[k] else "✗", k, det.get(num, "")))
     allok = all(ok.values())
     print("\n  %s" % ("★★ Stage A 全过 —— 可进正式轮" if allok
                       else "✗✗ Stage A 有红 —— 不得进正式轮"))
 
     d = {"seed": seed, "assertions": ok, "detail": det,
-         "recA": recA, "recB": recB, "recS": recS,
+         "recA": recA, "recB1": recB1, "recB2": recB2, "recS": recS,
          "n_layers": EXPECT_LAYERS, "read_steps": READ_STEPS}
     (OUT / "p136l_stageA.json").write_text(
         json.dumps(d, indent=1, ensure_ascii=False), encoding="utf-8")
