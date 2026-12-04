@@ -222,8 +222,13 @@ def stage_a():
     arm = {r["arm"]: r for r in arch["arms"]}
 
     g = {}
-    g["A136H-1_object_anchor"] = abs(A - 0.198561) <= 1e-6
-    d1 = "S90_pre(A)=%.9f（锚 0.198561）" % A
+    # ★★ `DEF-136H-001`：首版此处断言的是四格的 `A`（`_errs_W(kv_ref, W₀)`），
+    #   但锚 `0.198561` 属于 `s90_pre_ref`（`measure()` → `D90.storage_diag`）——
+    #   **两个不同的量**（`A = 0.198114574`，差 0.2%）。谓词没写错，被比较的**对象**错了，
+    #   同族于 `DEF-136G-002`。★ 锚不动（冻结阈值不改），改的是读哪个变量。
+    s90_pre = doc["s90_pre_ref"]
+    g["A136H-1_object_anchor"] = abs(s90_pre - 0.198561) <= 1e-6
+    d1 = "s90_pre_ref=%.15f（锚 0.198561）· 四格 A=%.15f（另一量，仅报告）" % (s90_pre, A)
 
     i0 = I["G002"]["0"]["I"]
     e2a = abs(i0 - D) / max(abs(D), 1e-30) <= RELTOL
