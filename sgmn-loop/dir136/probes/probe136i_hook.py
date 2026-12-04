@@ -42,7 +42,13 @@ import probe136e_norm as E                                      # noqa: E402
 OUT = G.OUT
 CAPS = dict(G.CAPS)
 ARMS = ["G002", "G010", "G025", "G050"]        # 卡片 §6：四臂
-N_VISIT_INTERVALS = 18                          # 卡片 §3：600 步 ⇒ 18 整周期 + 24
+# ★★★ `REV 1.1` §1：`n` 与 `n_tail` 一律**由装置导出**，不再是冻结常量。
+#   `REV 1.0` 把它冻结成 18（并误以为 period == n_facts == 32），`A136I-2` 当场抓到
+#   `period=16` ⇒ `n = (600−1)//16 = 37`。错误读数全部作废（见 `REV 1.1` §0）。
+def derive(n_steps, period):
+    """`n := (n_steps−1)//period`；`n_tail := n_steps − period·n`。"""
+    n = (n_steps - 1) // period
+    return n, n_steps - period * n
 REL_ID = 1e-12                                  # 卡片 §2 `V-6`
 REL_ANCHOR = 1e-6                               # 卡片 §2 `V-5`
 FLOOR_KILL = 10.0                               # 卡片 §2 `V-3`
@@ -139,18 +145,19 @@ def analyze(tr_layer, n_steps, period):
       才有第 18 次访问 ⇒ `r_first` 与 `r_end` 都取这 `n_tail` 个（**不得**混总体，
       那是 `DEF-136G-002` 的同族）。
     """
-    n_tail = max(n_steps - period * N_VISIT_INTERVALS, 0)      # 600 − 32·18 = 24
-    assert n_tail > 0, "步数不足以构成 18 个访问间隔"
+    N = (n_steps - 1) // period            # ★ 导出，不是冻结常量
+    n_tail = n_steps - period * N
+    assert N >= 2 and n_tail > 0, "步数不足以构成 >=2 个访问间隔（period=%d）" % period
     rs = [t["r"] for t in tr_layer]
     r_first = _med([rs[i] for i in range(n_tail)])
-    r_end = _med([rs[i + period * N_VISIT_INTERVALS] for i in range(n_tail)])
+    r_end = _med([rs[i + period * N] for i in range(n_tail)])
     ks = [t["k"] for t in tr_layer]
     vs = [t["v"] for t in tr_layer]
     mk_all = _motion(ks, 0, n_steps - period - 1, period)
     mv_all = _motion(vs, 0, n_steps - period - 1, period)
     # 末间隔：visit 17 → 18，写作下标 f+period*17 → f+period*18
     # ⇒ i ∈ [period*(N-1), period*N - 1]（共 n_tail 个，正是有 19 次访问的那批 fact）
-    lo = period * (N_VISIT_INTERVALS - 1)
+    lo = period * (N - 1)
     hi = lo + n_tail - 1          # ★ 只有 i+period ≤ n_steps-1 的起点才存在
     mk_end = _med([mk_all[i] for i in range(lo, hi + 1)])
     mv_end = _med([mv_all[i] for i in range(lo, hi + 1)])
@@ -162,9 +169,9 @@ def analyze(tr_layer, n_steps, period):
     u_med = _med(us)
     return {"r_first": r_first, "r_end": r_end, "u_med": u_med,
             "m_k_first": mk_first, "m_k_end": mk_end, "m_v_end": mv_end,
-            "n_interval": N_VISIT_INTERVALS, "n_tail_facts": n_tail,
+            "n_interval": N, "n_tail": n_tail,
             "n_writes": len(tr_layer),
-            "motion_floor": (r_end / (r_first * (1.0 - u_med) ** N_VISIT_INTERVALS)
+            "motion_floor": (r_end / (r_first * (1.0 - u_med) ** N)
                              if (r_first and u_med is not None and u_med < 1.0
                                  and r_first > 0) else None)}
 
@@ -271,8 +278,12 @@ def do_seed(seed, names):
     _ = kv_ref
     batches = E.build_batches(tok, facts, train_keys, random.Random(1000 + seed % 100))
     ref_md5 = G.md5_read(st)
-    print("  ✓ write_phase；s90_pre_ref=%.15f；batch=%d；read_md5=%s"
-          % (s90_pre, len(batches), ref_md5), flush=True)
+    period = len(batches)
+    n_der, n_tail_der = derive(600, period)
+    print("  ✓ write_phase；s90_pre_ref=%.15f；read_md5=%s" % (s90_pre, ref_md5), flush=True)
+    print("  ✓ 结构：period=len(batches)=%d  len(train_keys)=%d  n_facts=%d  "
+          "⇒ n=%d  n_tail=%d"
+          % (period, len(train_keys), len(facts), n_der, n_tail_der), flush=True)
 
     arms = []
     for nm in names:
@@ -293,7 +304,8 @@ def do_seed(seed, names):
     doc = {"seed": seed, "gamma_star": g, "d_k": model.config.hidden_size,
            "n_facts": len(facts), "n_layers": len(st.mems),
            "s90_pre_ref": s90_pre, "arms": arms, "caps": {n: CAPS[n] for n in names},
-           "period": len(batches), "n_interval": N_VISIT_INTERVALS}
+           "period": len(batches), "n_train_keys": len(train_keys),
+           "n_interval": n_der, "n_tail": n_tail_der}
     pathlib.Path(OUT / ("p136i_seed%d.json" % seed)).write_text(
         json.dumps(doc, ensure_ascii=False, indent=1, default=float), encoding="utf-8")
     print("  ✓ 读数 → %s" % (OUT / ("p136i_seed%d.json" % seed)), flush=True)
@@ -311,11 +323,17 @@ def stage_a():
     d["1"] = "s90_pre_ref=%.15f（锚 0.198561；★★ 读 s90_pre_ref 而非四格 A）" % doc["s90_pre_ref"]
 
     per_ok = all(len(doc["arms"][i]["per_layer"]) == doc["n_layers"]
-                 and all(v == 600 for v in doc["arms"][i]["per_layer"].values())
+                 and all(v["n_writes"] == 600 for v in doc["arms"][i]["per_layer"].values())
                  for i in range(len(doc["arms"])))
-    a["A136I-2_period"] = bool(doc["period"] == doc["n_facts"] == 32 and per_ok)
-    d["2"] = "period=%d n_facts=%d；逐层 steps=%s" % (
-        doc["period"], doc["n_facts"], doc["arms"][0]["per_layer"])
+    # ★★ `REV 1.1` §4：只断言**结构自洽**，不再断言 period == n_facts（那是 REV 1.0 的错源）
+    a["A136I-2_period"] = bool(doc["period"] == doc["n_train_keys"]
+                               and doc["period"] != doc["n_facts"]
+                               and doc["n_interval"] == (600 - 1) // doc["period"]
+                               and doc["n_tail"] == 600 - doc["period"] * doc["n_interval"]
+                               and per_ok)
+    d["2"] = ("period=%d == len(train_keys)=%d ≠ n_facts=%d；n=%d n_tail=%d；逐层 writes=600"
+              % (doc["period"], doc["n_train_keys"], doc["n_facts"],
+                 doc["n_interval"], doc["n_tail"]))
 
     ok3 = True; seen3 = []
     for r in doc["arms"]:
@@ -343,9 +361,13 @@ def stage_a():
     a["A136I-5_numeric"] = bool(ok5)
     d["5"] = "逐臂逐层 r_end 有限且 ≥0、0≤u_med≤1"
 
-    hand = (1 - 0.5) ** 18
-    a["A136I-6_worked_example"] = bool(abs(hand - 3.814697265625e-06) < 1e-18)
-    d["6"] = "手算 (1−0.5)^18 = %.15e（须 = 3.814697265625e-06）" % hand
+    NN = doc["n_interval"]
+    hand = (1 - 0.5) ** NN
+    ref = (1 - 0.5) ** 37
+    a["A136I-6_worked_example"] = bool(doc["period"] == 16 and NN == 37
+                                       and abs(hand - 7.275957614183426e-12) < 1e-24)
+    d["6"] = "n=%d；手算 (1−0.5)^%d = %.15e（n=37 锚 7.275957614183426e-12，差 %.2e）" % (
+        NN, NN, hand, abs(hand - ref))
 
     a["A136I-7_bind_reported"] = bool(all(r["cap_bind_frac"] is not None
                                           and 0.0 <= r["cap_bind_frac"] <= 1.0
