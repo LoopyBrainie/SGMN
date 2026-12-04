@@ -183,7 +183,7 @@ def _micro_train(st, model, tok, facts, keys, allow_write, steps, seed):
                                random.Random(1000 + seed % 100), allow_write)
     except Exception as e:                      # noqa: BLE001 —— 诊断期需要看见任何异常
         raised = {"type": type(e).__name__, "inplace": "inplace operation" in str(e),
-                  "msg": str(e)[:400]}
+                  "msg": str(e)[:600]}
     finally:
         D90.READ_STEPS = old
     return raised
@@ -292,7 +292,7 @@ def stage_a():
         all(v == 0 for v in closed_calls.values()) and closed_md5 == base_md5)
     det["A136M-1"] = ("写关 2 步：w_calls 增量 %s、W md5 未变=%s、抛错=%s"
                       % (closed_calls, closed_md5 == base_md5,
-                         None if not closed_raised else closed_raised["msg"][:90]))
+                         None if not closed_raised else closed_raised["msg"][:300]))
 
     # ---- A136M-5：反例哨兵 —— 旗标置假后通道必须打开
     E.restore_w(st, L.SNAP[SEEDS[0]]["w"])
