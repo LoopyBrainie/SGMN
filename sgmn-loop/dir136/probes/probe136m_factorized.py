@@ -527,13 +527,70 @@ def agg():
     return 0
 
 
+def sentinel_debug():
+    """★ 只做一件事：把「因子支路 + 写开」抛错的**完整 traceback** 拿出来。
+
+    跳过 `gamma_star`（309 s）—— `γ` 只缩放注入，**不可能**影响版本计数，
+    故取 `gamma=GAMMA0` 对「有没有 inplace 阻塞」这个问题是等价的。
+    ★ 本函数是**前提诊断**，不是正式读数，不进判据。
+    """
+    import random
+    import traceback
+    print("  torch = %s" % torch.__version__, flush=True)
+    tok, model, facts, chunks, owner, train_keys = E.build()
+    st = make_stack_fac(gamma=D90.GAMMA0, no_write=False, seed=SEEDS[0])
+    print("  ✓ stack 建好（gamma=%.4f，因子支路）" % D90.GAMMA0, flush=True)
+    D90.write_phase(model, st, chunks)
+    print("  ✓ write_phase 完；W_calls=%s" % {li: m.write_calls for li, m in st.mems.items()},
+          flush=True)
+
+    for m in st.mems.values():
+        m.no_write = False
+    opt = torch.optim.Adam(D90.read_params(st), lr=D90.READ_LR)
+    rng = random.Random(1000 + SEEDS[0] % 100)
+    keys = list(train_keys)
+    f0 = facts[keys[0]]
+    others = [gg["val"] for j, gg in enumerate(facts) if j != keys[0] and gg["val"] != f0["val"]]
+    distr = rng.sample(sorted(set(others)), D90.N_CAND - 1)
+    cands = [f0["val"]] + distr
+    rng.shuffle(cands)
+    ids = [tok(" " + c, add_special_tokens=False)["input_ids"][0] for c in cands]
+    prompt_ids = f0["prompt_ids"]
+    P = len(prompt_ids)
+    seq = torch.tensor([prompt_ids + [c] for c in ids], dtype=torch.long, device=D90.DEV)
+    tgt = cands.index(f0["val"])
+
+    for step in range(2):
+        opt.zero_grad(set_to_none=True)
+        lg = model(input_ids=seq).logits.float()
+        idx = torch.arange(len(ids), device=D90.DEV)
+        pick = lg[idx, P - 1, torch.tensor(ids, device=D90.DEV)].unsqueeze(0)
+        loss = F.cross_entropy(pick, torch.tensor([tgt], device=D90.DEV))
+        print("  step %d: loss=%.6f  w_calls=%s"
+              % (step, float(loss), {li: m.write_calls for li, m in st.mems.items()}),
+              flush=True)
+        try:
+            loss.backward()
+            print("  step %d: backward OK" % step, flush=True)
+        except RuntimeError:
+            print("  ★★★ step %d backward 抛错，完整 traceback：" % step, flush=True)
+            traceback.print_exc()
+            return 1
+        opt.step()
+    print("  ★★ 两 step 全过 ⇒ 该 gamma 下因子支路不阻塞")
+    return 0
+
+
 def main():
     ap = argparse.ArgumentParser()
+    ap.add_argument("--sentinel-debug", action="store_true")
     ap.add_argument("--worked-example", action="store_true")
     ap.add_argument("--stage-a", action="store_true")
     ap.add_argument("--seed", type=int)
     ap.add_argument("--agg", action="store_true")
     a = ap.parse_args()
+    if a.sentinel_debug:
+        return sentinel_debug()
     if a.worked_example:
         worked_example()
         return 0
