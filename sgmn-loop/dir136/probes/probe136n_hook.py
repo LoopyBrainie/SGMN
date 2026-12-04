@@ -344,7 +344,10 @@ def residue():
     r_before = one_step("残留时")
 
     # ---- ⑤ 把残留栈真正摘掉：从 layer 的钩子表里找出不属于主栈的
-    keep = set(getattr(st, "_handles", []))
+    # ★ 首版把 `keep` 写成了 `RemovableHandle` 对象集合，而 layer 钩子表的**键是 `.id`**
+    #   ⇒ 比对恒假 ⇒ 把主栈的 6 个也一起摘了（读数「钩子=0」+ 后续报 `does not require grad`
+    #   就是铁证）。这里改按 `.id` 取键。
+    keep = {getattr(h, "id", None) for h in getattr(st, "_handles", [])}
     removed = 0
     for _, mod in model.named_modules():
         for tbl in ("_forward_pre_hooks", "_forward_hooks"):
