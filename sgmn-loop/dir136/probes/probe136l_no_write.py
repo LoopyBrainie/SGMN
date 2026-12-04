@@ -443,26 +443,48 @@ def stage_a():
 
 
 # ---------------------------------------------------------------- 正式轮
+def _fmt_acc(r):
+    return "None" if r["acc_train"] is None else "%.4f" % r["acc_train"]
+
+
+def _fmt_s90(r):
+    return "None" if r["s90_report_only"] is None else "%.4f" % r["s90_report_only"]
+
+
 def do_seed(seed):
     ensure(seed)
-    recs = []
-    for tag, aw in (("A", False), ("B", True)):
-        r = run_device(tag, aw, seed)
-        recs.append(r)
-        print("    %-4s allow_write=%-5s calls=%-5d maxΔW=%.3e acc=%.4f S90=%.4f (%.0fs)"
-              % (r["device"], r["allow_write"], r["w_calls_delta_total"],
-                 r["max_delta_w"], r["acc_train"], r["s90_report_only"], r["seconds"]),
-              flush=True)
+    recs = [run_device("A", False, seed),
+            run_device("B1", True, seed),
+            run_device("B2", True, seed, clone_read=True)]
+    for r in recs:
+        if r.get("raised"):
+            print("    %-3s allow_write=%-5s ★ 抛错 %s（inplace=%s）calls=%d steps=%d"
+                  % (r["device"], r["allow_write"], r["raised"]["type"],
+                     r["raised"]["inplace"], r["w_calls_delta_total"],
+                     r["n_steps_done"]), flush=True)
+        else:
+            print("    %-3s allow_write=%-5s clone=%-5s calls=%-5d maxΔW=%-10.3e "
+                  "acc=%-7s S90=%-7s W_finite=%s steps=%d"
+                  % (r["device"], r["allow_write"], r["clone_read"],
+                     r["w_calls_delta_total"], r["max_delta_w"],
+                     _fmt_acc(r), _fmt_s90(r), r["w_all_finite"],
+                     r["n_steps_done"]), flush=True)
+        if r.get("loss_trace"):
+            print("        loss_trace=%s" % [(i, "%.4g" % v) for i, v in r["loss_trace"]],
+                  flush=True)
+
     dA = [r for r in recs if r["device"] == "A"][0]
-    dB = [r for r in recs if r["device"] == "B"][0]
-    doc = {"seed": seed, "arms": recs,
-           "delta": dB["acc_train"] - dA["acc_train"],
+    d1 = [r for r in recs if r["device"] == "B1"][0]
+    d2 = [r for r in recs if r["device"] == "B2"][0]
+    delta = (None if (d2["acc_train"] is None or dA["acc_train"] is None)
+             else d2["acc_train"] - dA["acc_train"])
+    doc = {"seed": seed, "arms": recs, "delta": delta,
            "anchor_s90_pre": ANCHORS[seed],
            "n_train_keys": len(TRAIN_KEYS[seed]),
            "n_layers": len(BASE[seed][6].mems)}
     (OUT / ("p136l_seed%d.json" % seed)).write_text(
         json.dumps(doc, indent=1, ensure_ascii=False), encoding="utf-8")
-    print("    δ = %+.4f" % doc["delta"], flush=True)
+    print("    δ(A→B2) = %s" % ("None" if delta is None else "%+.4f" % delta), flush=True)
     return doc
 
 
@@ -476,136 +498,171 @@ def _med(v):
     return v[n // 2] if n % 2 else 0.5 * (v[n // 2 - 1] + v[n // 2])
 
 
+def _dev(doc, tag):
+    return [r for r in doc["arms"] if r["device"] == tag][0]
+
+
 def agg():
     docs = []
     for s in SEEDS:
-        p = OUT / ("p136l_seed%d.json" % s)
-        if not p.exists():
-            print("  ✗ 缺 %s" % p)
+        q = OUT / ("p136l_seed%d.json" % s)
+        if not q.exists():
+            print("  ✗ 缺 %s" % q)
             return 1
-        docs.append(json.loads(p.read_text(encoding="utf-8")))
-
+        docs.append(json.loads(q.read_text(encoding="utf-8")))
+    n = len(docs)
     crit, detail, rep = {}, {}, {}
 
-    # V-L-1 装置 A 状态通道关
-    a_ok = []
-    for d in docs:
-        a = [r for r in d["arms"] if r["device"] == "A"][0]
-        a_ok.append(a["w_calls_delta_total"] == 0 and a["max_delta_w"] == 0.0
-                    and not a["w_changed"])
-    crit["V-L-1_A_closed"] = bool(sum(a_ok) == len(docs))
-    detail["V-L-1"] = "A 关着（calls==0 且 |ΔW|==0 且 md5 未变）：%d/%d" % (
-        sum(a_ok), len(docs))
+    # ---- V-L-1 装置 A 状态通道关
+    ok1 = [(_dev(d, "A")["w_calls_delta_total"] == 0
+            and _dev(d, "A")["max_delta_w"] == 0.0
+            and _dev(d, "A")["w_md5_before_phase2"] == _dev(d, "A")["w_md5_after_phase2"])
+           for d in docs]
+    crit["V-L-1_A_closed"] = bool(sum(ok1) == n)
+    detail["V-L-1"] = "A 关着（calls==0 且 |ΔW|==0 且 md5 未变）：%d/%d" % (sum(ok1), n)
 
-    # V-L-2 装置 B 写通道开
-    b_ok = []
-    for d in docs:
-        b = [r for r in d["arms"] if r["device"] == "B"][0]
-        b_ok.append(all(v == READ_STEPS for v in b["w_calls_delta"].values())
-                    and b["max_delta_w"] > 0.0 and b["w_changed"])
-    crit["V-L-2_B_open"] = bool(sum(b_ok) == len(docs))
-    detail["V-L-2"] = "B 开着（逐层 600 且 |ΔW|>0 且 md5 已变）：%d/%d" % (
-        sum(b_ok), len(docs))
+    # ---- V-L-2 装置 B1 抛错前确实写过（写通道开了）
+    ok2 = [_dev(d, "B1")["w_calls_delta_total"] > 0 for d in docs]
+    crit["V-L-2_B1_wrote"] = bool(sum(ok2) == n)
+    detail["V-L-2"] = "B1 抛错前 w_calls 增量 >0：%d/%d（%s）" % (
+        sum(ok2), n, [_dev(d, "B1")["w_calls_delta_total"] for d in docs])
 
-    # V-L-3 反例哨兵（从 Stage A 读）
+    # ---- V-L-2b 结构性阻塞可复现
+    ok2b = []
+    for d in docs:
+        ri = _dev(d, "B1").get("raised") or {}
+        ok2b.append(ri.get("type") == "RuntimeError" and bool(ri.get("inplace")))
+    crit["V-L-2b_inplace_block"] = bool(sum(ok2b) == n)
+    detail["V-L-2b"] = "B1 抛 RuntimeError 且含 'modified by an inplace operation'：%d/%d" % (
+        sum(ok2b), n)
+
+    # ---- V-L-3 反例哨兵（从 Stage A 读）
     sa_p = OUT / "p136l_stageA.json"
     if sa_p.exists():
         sa = json.loads(sa_p.read_text(encoding="utf-8"))
         crit["V-L-3_sentinel"] = bool(sa["assertions"].get("A136L-5_sentinel"))
-        detail["V-L-3"] = "哨兵：A=0 ⟶ A'(旗标打开)=%d（须 >0）" % \
-            sa["recS"]["w_calls_delta_total"]
+        rs = sa["recS"]
+        detail["V-L-3"] = ("哨兵：A=0 ⟶ A'(旗标打开)=%s（须 >0 或抛 inplace 错）"
+                           % (rs["w_calls_delta_total"] if not rs.get("raised")
+                              else "抛错(inplace=%s)" % rs["raised"]["inplace"]))
     else:
         crit["V-L-3_sentinel"] = False
         detail["V-L-3"] = "缺 Stage A 读数 ⇒ 无法判"
 
-    # V-L-4 主判据
-    deltas = [d["delta"] for d in docs]
-    big = [abs(x) >= DELTA for x in deltas]
-    signs = [1 if x > 0 else (-1 if x < 0 else 0) for x in deltas]
-    n_big = sum(big)
-    same_sign = len(set(signs)) == 1 and 0 not in signs
-    all_small = all(abs(x) < DELTA for x in deltas)
-    if n_big >= 2 and same_sign:
-        crit["V-L-4_main"] = True
-        verdict = "C136L-WRITES-CHANGE-OUTCOME"
-    elif all_small:
-        crit["V-L-4_main"] = False
-        verdict = "C136L-WRITES-INERT"
+    # ---- V-L-8 B2 的读路径差异只有 .clone()
+    if sa_p.exists():
+        crit["V-L-8_ast_only_clone"] = bool(
+            sa["assertions"].get("A136L-8_ast_only_clone"))
+        detail["V-L-8"] = sa["detail"].get("8", "")
     else:
+        crit["V-L-8_ast_only_clone"] = False
+        detail["V-L-8"] = "缺 Stage A 读数 ⇒ 无法判"
+
+    # ---- V-L-4 / B2 发散（REV 1.2 §5）
+    b2_acc = [_dev(d, "B2")["acc_train"] for d in docs]
+    b2_wfin = [bool(_dev(d, "B2")["w_all_finite"]) for d in docs]
+    b2_done = [_dev(d, "B2")["n_steps_done"] for d in docs]
+    n_bad = sum(1 for x in b2_acc if x is None)
+    n_wbad = sum(1 for x in b2_wfin if not x)
+    deltas = [d["delta"] for d in docs]
+    have_all = all(x is not None for x in deltas)
+
+    guard_red = [k for k in ("V-L-1_A_closed", "V-L-2_B1_wrote", "V-L-2b_inplace_block",
+                             "V-L-3_sentinel", "V-L-8_ast_only_clone") if not crit[k]]
+
+    if n_bad >= 2 or n_wbad >= 2:
+        crit["V-L-4_main"] = False
+        verdict = "C136L-B2-DIVERGES"
+        detail["V-L-4"] = ("B2 不可算 acc 的 seed %d/%d、W 非有限 %d/%d、步数 %s ⇒ "
+                           "V-L-4 **从未被计算**（第三态，不记 PASS/FAIL）"
+                           % (n_bad, n, n_wbad, n, b2_done))
+    elif not have_all:
         crit["V-L-4_main"] = False
         verdict = "C136L-INCONCLUSIVE"
-    detail["V-L-4"] = ("δ_s = %s；|δ|≥%.2f 的 seed %d/%d；符号一致=%s ⇒ %s"
-                       % (["%+.4f" % x for x in deltas], DELTA, n_big, len(deltas),
-                          same_sign, verdict))
+        detail["V-L-4"] = "有 seed 缺 acc ⇒ 不可算"
+    else:
+        big = [abs(x) >= DELTA for x in deltas]
+        signs = [1 if x > 0 else (-1 if x < 0 else 0) for x in deltas]
+        same = len(set(signs)) == 1 and 0 not in signs
+        if sum(big) >= 2 and same:
+            crit["V-L-4_main"] = True
+            verdict = "C136L-WRITES-CHANGE-OUTCOME"
+        elif all(abs(x) < DELTA for x in deltas):
+            crit["V-L-4_main"] = False
+            verdict = "C136L-WRITES-INERT"
+        else:
+            crit["V-L-4_main"] = False
+            verdict = "C136L-INCONCLUSIVE"
+        detail["V-L-4"] = ("δ_s = %s；|δ|≥%.2f 的 seed %d/%d；符号一致=%s ⇒ %s"
+                           % (["%+.4f" % x for x in deltas], DELTA, sum(big), n,
+                              same, verdict))
 
-    # V-L-5 数值有效
-    v5 = all(r["acc_train"] is not None and math.isfinite(r["acc_train"])
-             and 0.0 <= r["acc_train"] <= 1.0 and not r["diverged"]
-             for d in docs for r in d["arms"])
-    crit["V-L-5_valid"] = bool(v5)
-    detail["V-L-5"] = "acc 有限且 ∈[0,1]；无发散"
+    # ---- V-L-5 数值有效（A 必须有效；B2 的有效性由 V-L-4 的第三态承载）
+    ok5 = all(_dev(d, "A")["acc_train"] is not None
+              and math.isfinite(_dev(d, "A")["acc_train"])
+              and 0.0 <= _dev(d, "A")["acc_train"] <= 1.0
+              and not _dev(d, "A")["diverged"] for d in docs)
+    crit["V-L-5_A_valid"] = bool(ok5)
+    detail["V-L-5"] = "A 的 acc 有限且 ∈[0,1] 且未发散"
 
-    # V-L-6 结构自洽
-    v6 = all(d["n_train_keys"] == 16 and r["read_steps"] == READ_STEPS
-             and r["n_layers"] == EXPECT_LAYERS
-             for d in docs for r in d["arms"])
-    crit["V-L-6_structure"] = bool(v6)
-    detail["V-L-6"] = "n_train_keys==16、read_steps==%d、n_layers==%d（两装置逐位相同）" % (
+    # ---- V-L-6 结构自洽
+    ok6 = all(d["n_train_keys"] == 16 and r["read_steps"] == READ_STEPS
+              and r["n_layers"] == EXPECT_LAYERS for d in docs for r in d["arms"])
+    crit["V-L-6_structure"] = bool(ok6)
+    detail["V-L-6"] = "n_train_keys==16、read_steps==%d、n_layers==%d" % (
         READ_STEPS, EXPECT_LAYERS)
 
-    # V-L-7 装置一致性（两装置阶段②前 W 逐位相同）
-    v7 = all([r for r in d["arms"] if r["device"] == "A"][0]["w_md5_before_phase2"]
-             == [r for r in d["arms"] if r["device"] == "B"][0]["w_md5_before_phase2"]
-             for d in docs)
-    crit["V-L-7_same_w"] = bool(v7)
-    detail["V-L-7"] = "阶段②前 W md5 两装置逐位相同：%s" % v7
+    # ---- V-L-7 装置一致性：阶段②前 W md5 三装置逐位相同
+    ok7 = []
+    for d in docs:
+        md5s = {_dev(d, tg)["w_md5_before_phase2"] for tg in ("A", "B1", "B2")}
+        ok7.append(len(md5s) == 1)
+    crit["V-L-7_same_w"] = bool(sum(ok7) == n)
+    detail["V-L-7"] = "阶段②前 W md5 三装置逐位相同：%d/%d" % (sum(ok7), n)
 
     # ---- 报告项
-    rep["accA"] = [("%d" % d["seed"],
-                    [r for r in d["arms"] if r["device"] == "A"][0]["acc_train"])
-                   for d in docs]
-    rep["accB"] = [("%d" % d["seed"],
-                    [r for r in d["arms"] if r["device"] == "B"][0]["acc_train"])
-                   for d in docs]
+    rep["accA"] = [(d["seed"], _dev(d, "A")["acc_train"]) for d in docs]
+    rep["accB2"] = [(d["seed"], _dev(d, "B2")["acc_train"]) for d in docs]
     rep["deltas"] = deltas
-    rep["s90"] = [(d["seed"],
-                   [r for r in d["arms"] if r["device"] == "A"][0]["s90_report_only"],
-                   [r for r in d["arms"] if r["device"] == "B"][0]["s90_report_only"])
-                  for d in docs]
-    rep["calls"] = [(d["seed"],
-                     [r for r in d["arms"] if r["device"] == "A"][0]["w_calls_delta_total"],
-                     [r for r in d["arms"] if r["device"] == "B"][0]["w_calls_delta_total"])
-                    for d in docs]
-    rep["loss"] = [(d["seed"],
-                    [r for r in d["arms"] if r["device"] == "A"][0]["loss_first"],
-                    [r for r in d["arms"] if r["device"] == "A"][0]["loss_last"],
-                    [r for r in d["arms"] if r["device"] == "B"][0]["loss_first"],
-                    [r for r in d["arms"] if r["device"] == "B"][0]["loss_last"])
-                   for d in docs]
+    rep["b2_finite"] = [(d["seed"], _dev(d, "B2")["w_all_finite"],
+                         _dev(d, "B2")["n_steps_done"],
+                         _dev(d, "B2")["max_delta_w"]) for d in docs]
+    rep["s90"] = [(d["seed"], _dev(d, "A")["s90_report_only"],
+                   _dev(d, "B2")["s90_report_only"]) for d in docs]
+    rep["calls"] = [(d["seed"], _dev(d, "A")["w_calls_delta_total"],
+                     _dev(d, "B1")["w_calls_delta_total"],
+                     _dev(d, "B2")["w_calls_delta_total"]) for d in docs]
+    rep["traceA"] = [(d["seed"], _dev(d, "A")["loss_trace"]) for d in docs]
+    rep["traceB2"] = [(d["seed"], _dev(d, "B2")["loss_trace"]) for d in docs]
 
     print("\n===== 判据 =====")
     for k in sorted(crit):
         base = k.split("_")[0]
-        print("  %-22s %s ｜%s" % (k, "PASS" if crit[k] else "FAIL",
+        print("  %-24s %s ｜%s" % (k, "PASS" if crit[k] else "FAIL",
                                    detail.get(base, detail.get(k, ""))))
 
     print("\n===== 报告项（不做门）=====")
-    print("  acc_train（seed, A, B）：")
-    for (s, a), (_, b) in zip(rep["accA"], rep["accB"]):
-        print("    seed %s  A=%.4f  B=%.4f  δ=%+.4f" % (s, a, b, b - a))
-    print("  ★ S90（**仅报告**；分母会动，不得用于论证）：")
-    for s, a, b in rep["s90"]:
-        print("    seed %d  A=%.4f  B=%.4f" % (s, a, b))
-    print("  ★ 阶段② 写次数（A, B）：")
-    for s, a, b in rep["calls"]:
-        print("    seed %d  A=%d  B=%d" % (s, a, b))
-    print("  ★ 读侧损失（A first→last, B first→last）：")
-    for s, a1, a2, b1, b2 in rep["loss"]:
-        print("    seed %d  A %.4f→%.4f  B %.4f→%.4f" % (s, a1, a2, b1, b2))
+    print("  ★ 读侧损失轨迹（A，作稳定裕度证据）：")
+    for s, tr in rep["traceA"]:
+        print("    seed %d  %s" % (s, [(i, "%.4g" % v) for i, v in tr]))
+    print("  ★ 读侧损失轨迹（B2）：")
+    for s, tr in rep["traceB2"]:
+        print("    seed %d  %s（步数 %s）"
+              % (s, [(i, "%.4g" % v) for i, v in tr],
+                 [x[2] for x in rep["b2_finite"] if x[0] == s][0]))
+    print("  ★ acc_train（seed, A, B2）：")
+    for (s, a_), (_, b_) in zip(rep["accA"], rep["accB2"]):
+        print("    seed %d  A=%-7s B2=%-7s" % (s, a_, b_))
+    print("  ★ S90（**仅报告**；分母会动）：")
+    for s, a_, b_ in rep["s90"]:
+        print("    seed %d  A=%-7s B2=%-7s" % (s, a_, b_))
+    print("  ★ 阶段② 写次数（A, B1, B2）：")
+    for s, a_, b1, b2 in rep["calls"]:
+        print("    seed %d  A=%d  B1=%d  B2=%d" % (s, a_, b1, b2))
+    print("  ★ B2 的 W 有限性 / 步数 / max|ΔW|：")
+    for s, fin, st_, dw in rep["b2_finite"]:
+        print("    seed %d  W_finite=%s  steps=%d  max|ΔW|=%.3e" % (s, fin, st_, dw))
 
-    # 守卫红 ⇒ 装置坏，优先于判决
-    guard_red = [k for k in ("V-L-1_A_closed", "V-L-2_B_open", "V-L-3_sentinel",
-                             "V-L-7_same_w") if not crit[k]]
     if guard_red:
         verdict = "C136L-DEVICE-BROKEN"
         print("\n  ✗✗ 守卫红（%s）⇒ **C136L-DEVICE-BROKEN**，判决不成立"
@@ -613,8 +670,9 @@ def agg():
     else:
         print("\n  ★★ 判决：%s" % verdict)
 
-    out = {"criteria": crit, "detail": detail, "report": rep,
-           "verdict": verdict, "guard_red": guard_red, "delta_threshold": DELTA}
+    out = {"criteria": crit, "detail": detail, "report": rep, "verdict": verdict,
+           "guard_red": guard_red, "delta_threshold": DELTA,
+           "n_seeds": n, "n_b2_uncomputable": n_bad, "n_b2_nonfinite": n_wbad}
     (OUT / "p136l_agg.json").write_text(
         json.dumps(out, indent=1, ensure_ascii=False), encoding="utf-8")
     print("  ✓ 读数 → %s" % (OUT / "p136l_agg.json"))
