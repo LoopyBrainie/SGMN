@@ -74,6 +74,15 @@ def make_stack_fac(gamma=D90.GAMMA0, no_write=False, seed=20261028):
 
 
 D90.make_stack = make_stack_fac
+
+# ================================================================ 派生点 3：write_params
+# ★ `DEF-136M-003`：`R1_task90.write_params` 无条件 `ps += [..., m.Wfull]`，
+#   而 `sgmn_module.SGMNStack.write_params` **本来就**有
+#   `if getattr(m, "Wfull", None) is not None` 的过滤 —— 前者是后者的**副本且漏了过滤**。
+#   因子支路下 `Wfull is None` ⇒ 列表里出现 None ⇒ `p.grad` 抛 AttributeError。
+#   修法：按类的**原语义**过滤 None。★ 对非因子支路**惰性**（那里没有 None）。
+_wp_stock = D90.write_params
+D90.write_params = lambda st: [p for p in _wp_stock(st) if p is not None]
 # ★ 注意：`G.build_seed` 在**调用时**解析 `D90.make_stack`，故重绑定后它即构建因子支路。
 
 
@@ -172,9 +181,9 @@ def _micro_train(st, model, tok, facts, keys, allow_write, steps, seed):
     try:
         L.train_read_task_flag(model, st, tok, facts, keys,
                                random.Random(1000 + seed % 100), allow_write)
-    except RuntimeError as e:
-        raised = {"type": "RuntimeError", "inplace": "inplace operation" in str(e),
-                  "msg": str(e)[:200]}
+    except Exception as e:                      # noqa: BLE001 —— 诊断期需要看见任何异常
+        raised = {"type": type(e).__name__, "inplace": "inplace operation" in str(e),
+                  "msg": str(e)[:400]}
     finally:
         D90.READ_STEPS = old
     return raised
@@ -276,13 +285,14 @@ def stage_a():
     base_calls = {li: m.write_calls for li, m in st.mems.items()}
     E.restore_w(st, L.SNAP[SEEDS[0]]["w"])
     L.G.restore_read(st, L.SNAP[SEEDS[0]]["r"])
-    _micro_train(st, model, tok, facts, keys, False, 2, SEEDS[0])
+    closed_raised = _micro_train(st, model, tok, facts, keys, False, 2, SEEDS[0])
     closed_calls = {li: m.write_calls - base_calls[li] for li, m in st.mems.items()}
     closed_md5 = _w_md5(st)
     ok["A136M-1_write_off_frozen"] = bool(
         all(v == 0 for v in closed_calls.values()) and closed_md5 == base_md5)
-    det["A136M-1"] = ("写关 2 步：w_calls 增量 %s、W md5 未变=%s"
-                      % (closed_calls, closed_md5 == base_md5))
+    det["A136M-1"] = ("写关 2 步：w_calls 增量 %s、W md5 未变=%s、抛错=%s"
+                      % (closed_calls, closed_md5 == base_md5,
+                         None if not closed_raised else closed_raised["msg"][:90]))
 
     # ---- A136M-5：反例哨兵 —— 旗标置假后通道必须打开
     E.restore_w(st, L.SNAP[SEEDS[0]]["w"])
