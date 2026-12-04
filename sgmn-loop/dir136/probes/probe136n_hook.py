@@ -264,6 +264,108 @@ def poison_real():
     return r2 and not r1
 
 
+# --------------------------------------------- ★★★ 残留辅助栈（因果证明）
+def _hook_total(model):
+    n = 0
+    for _, mod in model.named_modules():
+        n += len(getattr(mod, "_forward_pre_hooks", {}) or {})
+        n += len(getattr(mod, "_forward_hooks", {}) or {})
+    return n
+
+
+def _live_stacks():
+    return [o for o in gc.get_objects() if type(o).__name__ == "SGMNStack"]
+
+
+def residue():
+    """★★★ `stage_a` 里 `A136M-2b`/`A136M-7` 建了**辅助栈**（含非因子 `stN`、`stA`）却只 `del`，
+    **没有 `remove()`** —— `del` 只丢局部名，钩子由 layer 模块持有，闭包反过来把栈和它的
+    `Wfull`（`[896,896]`）**钉住**。⇒ 之后每一次 forward 都同时跑**4 台装置**，
+    其中非因子那台的 `read()` 先存 `sg(W)=Wfull.detach()`，同一 forward 里 `write()` 再
+    `Wfull.copy_()` ⇒ **真 inplace 错**，且**与本栈写不写无关**。
+
+    本函数把它做成**可判**的四步。
+    """
+    tok, model, facts, chunks, owner, train_keys = E.build()
+    print("  起始钩子 = %d" % _hook_total(model), flush=True)
+
+    st = M.make_stack_fac(gamma=D90.GAMMA0, no_write=False, seed=SEEDS[0])
+    D90.write_phase(model, st, chunks)
+    h_main = _hook_total(model)
+    print("  ① 建主栈（因子）后：钩子 = %d（期望 6）· 存活栈 = %d"
+          % (h_main, len(_live_stacks())), flush=True)
+
+    stN = M._make_stack_stock(gamma=D90.GAMMA0, no_write=False, seed=SEEDS[0])
+    D90.write_phase(model, stN, chunks)                 # 让它也到工作点（复现版本计数）
+    h_two = _hook_total(model)
+    print("  ② 再建一台**非因子**辅助栈（= `A136M-2b` 的 `stN`）后：钩子 = %d（期望 12）· 存活栈 = %d"
+          % (h_two, len(_live_stacks())), flush=True)
+
+    del stN
+    gc.collect()
+    h_after_del = _hook_total(model)
+    n_alive = len(_live_stacks())
+    print("  ③ ★ `del stN` 之后：钩子 = %d（**仍 12 即证明 `del` ≠ `remove()`**）· 存活栈 = %d"
+          % (h_after_del, n_alive), flush=True)
+
+    def one_step(tag):
+        import random as _r
+        rng = _r.Random(1000 + SEEDS[0] % 100)
+        keys = list(train_keys)
+        f0 = facts[keys[0]]
+        others = [gg["val"] for j, gg in enumerate(facts)
+                  if j != keys[0] and gg["val"] != f0["val"]]
+        distr = rng.sample(sorted(set(others)), D90.N_CAND - 1)
+        cands = [f0["val"]] + distr
+        rng.shuffle(cands)
+        ids = [tok(" " + c, add_special_tokens=False)["input_ids"][0] for c in cands]
+        P = len(f0["prompt_ids"])
+        seq = torch.tensor([f0["prompt_ids"] + [c] for c in ids],
+                           dtype=torch.long, device=D90.DEV)
+        tgt = cands.index(f0["val"])
+        opt = torch.optim.Adam(D90.read_params(st), lr=D90.READ_LR)
+        opt.zero_grad(set_to_none=True)
+        lg = model(input_ids=seq).logits.float()
+        idx = torch.arange(len(ids), device=D90.DEV)
+        pick = lg[idx, P - 1, torch.tensor(ids, device=D90.DEV)].unsqueeze(0)
+        loss = torch.nn.functional.cross_entropy(
+            pick, torch.tensor([tgt], device=D90.DEV))
+        wc = {li: m.write_calls for li, m in st.mems.items()}
+        try:
+            loss.backward()
+            print("       %s backward **通过** 本栈 w_calls=%s" % (tag, wc), flush=True)
+            return False
+        except RuntimeError as e:
+            print("       %s backward **抛错** 本栈 w_calls=%s  msg=%s"
+                  % (tag, wc, str(e)[:170]), flush=True)
+            return True
+
+    print("  ④ 残留状态下跑一步：", flush=True)
+    r_before = one_step("残留时")
+
+    # ---- ⑤ 把残留栈真正摘掉：从 layer 的钩子表里找出不属于主栈的
+    keep = set(getattr(st, "_handles", []))
+    removed = 0
+    for _, mod in model.named_modules():
+        for tbl in ("_forward_pre_hooks", "_forward_hooks"):
+            d = getattr(mod, tbl, None)
+            if not d:
+                continue
+            for hid in list(d.keys()):
+                if hid not in keep:
+                    d.pop(hid)
+                    removed += 1
+    h_clean = _hook_total(model)
+    print("  ⑤ 摘掉 %d 个残余钩子后：钩子 = %d（期望 6）· 存活栈 = %d"
+          % (removed, h_clean, len(_live_stacks())), flush=True)
+    print("  ⑥ 干净状态下再跑一步：", flush=True)
+    r_after = one_step("摘净后")
+
+    print("  ⇒ ★★★ 残留时抛错=%s · 摘净后抛错=%s ⇒ **因果成立=%s**"
+          % (r_before, r_after, bool(r_before and not r_after)), flush=True)
+    return r_before and not r_after
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--census", action="store_true")
@@ -271,6 +373,7 @@ def main():
     ap.add_argument("--seed", type=int, default=None)
     ap.add_argument("--synthetic", action="store_true", help="纯 torch 毒化假说（1 秒，无需模型）")
     ap.add_argument("--poison", action="store_true", help="真装置毒化假说")
+    ap.add_argument("--residue", action="store_true", help="★★★ 残留辅助栈因果证明")
     a = ap.parse_args()
     seed = a.seed if a.seed is not None else SEEDS[0]
 
@@ -280,6 +383,8 @@ def main():
     if a.poison:
         poison_real()
         return 0
+    if a.residue:
+        return 0 if residue() else 1
     print("  ★ ensure(seed=%d) 开始（含 gamma_star，~5-6 min）…" % seed, flush=True)
     L.ensure(seed)
     print("  ✓ ensure 完", flush=True)
