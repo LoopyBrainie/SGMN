@@ -187,7 +187,7 @@ def main():
     print("  ★ ensure(seed=%d) 开始（含 gamma_star，~5-6 min）…" % seed, flush=True)
     L.ensure(seed)
     print("  ✓ ensure 完", flush=True)
-    _, model, _, _, _, _, g, st = L.BASE[seed]
+    _, model, _, _, _, g, st = L.BASE[seed]        # (tok, model, facts, chunks, owner, g, st)
 
     rec = census(model, st, "ensure 之后")
     print("  ⇒ %s" % {k: v for k, v in rec.items() if k != "big_versions"}, flush=True)
