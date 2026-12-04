@@ -340,8 +340,10 @@ def stage_a():
     d1 = _stmt_diffs(D90.train_read_task, train_read_task_flag)
     only_flag = bool(d1) and all(("no_write" in str(x) and "no_write" in str(y))
                                  for _, x, y in d1 if _ != "len")
-    ok["A136L-1_ast_only_flag"] = bool(len(d1) == 2 and only_flag)
-    det["1"] = "train_read_task_flag vs stock：AST 差异 %d 处（须 2，且均含 no_write）" % len(d1)
+    ok["A136L-1_ast_only_flag"] = bool(len(d1) == 1 and only_flag)
+    det["1"] = ("train_read_task_flag vs stock：归一后 AST 差异 %d 处（须 1，且含 no_write）；"
+                "实际 %s" % (len(d1), str([(str(x)[:44], str(y)[:44])
+                                          for _, x, y in d1])[:160]))
 
     # ---- A136L-2：工作例（写次数账）
     exp_total = READ_STEPS * EXPECT_LAYERS
