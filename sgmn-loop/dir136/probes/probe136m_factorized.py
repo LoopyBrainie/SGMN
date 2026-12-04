@@ -370,8 +370,29 @@ def stage_a():
 
 
 # ================================================================ 正式轮
+def _census(model):
+    """★ `A136M-9` 的**正式轮入口**版：只数 forward 钩子与存活 `SGMNStack`，
+    **不看任何结果读数**（答案无关）。`DEF-136M-006` 的直接后果：入口不普查，
+    残留辅助栈会让整套正式轮读数作废。"""
+    n = 0
+    for _, mod in model.named_modules():
+        n += len(getattr(mod, "_forward_pre_hooks", {}) or {})
+        n += len(getattr(mod, "_forward_hooks", {}) or {})
+    stacks = [o for o in gc.get_objects() if type(o).__name__ == "SGMNStack"]
+    return n, len(stacks)
+
+
 def do_seed(seed):
     L.ensure(seed)
+    _tok, _model = L.BASE[seed][0], L.BASE[seed][1]
+    _nh, _ns = _census(_model)
+    print("  seed=%d 入口普查：钩子=%d（须 6）· 存活 SGMNStack=%d（须 1）"
+          % (seed, _nh, _ns), flush=True)
+    if not (_nh == 6 and _ns == 1):
+        # ★ 普查不过 ⇒ 不跑，整套作废（不得把污染读数写进 out/）
+        print("  ✗ A136M-9 入口普查不过 ⇒ 本 seed 不跑，**不写结果**", flush=True)
+        return {"seed": seed, "aborted": "A136M-9_hook_census@formal",
+                "n_hooks": _nh, "n_stacks": _ns}
     t0 = time.time()
     recs = [L.run_device("A", False, seed),
             L.run_device("B", True, seed),
@@ -396,7 +417,7 @@ def do_seed(seed):
     doc = {"seed": seed, "arms": recs, "sec": round(time.time() - t0, 1),
            "n_train_keys": len(L.TRAIN_KEYS[seed]), "n_layers": len(L.BASE[seed][6].mems),
            "use_factorized": True}
-    (OUT / ("p136m%s_seed%d.json" % (suffix, seed))).write_text(
+    (OUT / ("p136m_seed%d.json" % seed)).write_text(
         json.dumps(doc, indent=1, ensure_ascii=False), encoding="utf-8")
     return doc
 
@@ -631,141 +652,6 @@ def sentinel_debug(gamma=D90.GAMMA0, pre_steps=0):
     return 0
 
 
-# ================================================================ 正式轮（卡片 §2.1/§5）
-def _census(model):
-    """★ `A136M-9` 的正式轮入口版：只数钩子与存活的栈，**不看任何结果读数**。"""
-    n = 0
-    for _, mod in model.named_modules():
-        n += len(getattr(mod, "_forward_pre_hooks", {}) or {})
-        n += len(getattr(mod, "_forward_hooks", {}) or {})
-    stacks = [o for o in gc.get_objects() if type(o).__name__ == "SGMNStack"]
-    return n, len(stacks)
-
-
-def do_seed_fac(seed, suffix=""):
-    """★ 一臂不复制：**原样调用** `L.run_device`（同一代码对象），
-    故「只换了 `use_factorized`」由对象身份保证，不是我的声明。
-
-    差异只在**测量层**：本函数额外做正式轮入口的 `A136M-9` 普查。
-    """
-    L.ensure(seed)
-    tok, model, facts, chunks, owner, g, st = L.BASE[seed]
-    n_hooks, n_stacks = _census(model)
-    print("  seed=%d 装置就绪 γ*=%.6f · 入口普查 钩子=%d（须6）存活栈=%d（须1）"
-          % (seed, g, n_hooks, n_stacks), flush=True)
-    if not (n_hooks == 6 and n_stacks == 1):
-        # ★ 入口普查不过 ⇒ 整套读数作废，**不得**继续跑（`DEF-136M-006` 的直接后果）
-        return {"seed": seed, "aborted": "A136M-9_hook_census@formal",
-                "n_hooks": n_hooks, "n_stacks": n_stacks}
-
-    t0 = time.time()
-    recs = [L.run_device("A", False, seed),
-            L.run_device("B", True, seed),
-            L.run_device("Bp", True, seed, clone_read=True)]
-    for r in recs:
-        if r.get("raised"):
-            print("    %-3s allow_write=%-5s ★ 抛错 %s（inplace=%s）calls=%d steps=%d"
-                  % (r["device"], r["allow_write"], r["raised"]["type"],
-                     r["raised"]["inplace"], r["w_calls_delta_total"],
-                     r["n_steps_done"]), flush=True)
-        else:
-            print("    %-3s allow_write=%-5s clone=%-5s calls=%-5d maxΔW=%-10.3e "
-                  "acc=%-7s S90=%-7s W_finite=%s steps=%d"
-                  % (r["device"], r["allow_write"], r["clone_read"],
-                     r["w_calls_delta_total"], r["max_delta_w"],
-                     L._fmt_acc(r), L._fmt_s90(r), r["w_all_finite"],
-                     r["n_steps_done"]), flush=True)
-
-    dA = [r for r in recs if r["device"] == "A"][0]
-    dB = [r for r in recs if r["device"] == "B"][0]
-    dBp = [r for r in recs if r["device"] == "Bp"][0]
-    ds = (None if (dB["acc_train"] is None or dA["acc_train"] is None)
-          else dB["acc_train"] - dA["acc_train"])
-    doc = {"seed": seed, "arms": recs, "delta_s": ds,
-           "delta_s_Bp": (None if (dBp["acc_train"] is None or dA["acc_train"] is None)
-                          else dBp["acc_train"] - dA["acc_train"]),
-           "gamma_star": g, "n_layers": len(st.mems),
-           "rank_target": R_FAC, "aborted": None}
-    (OUT / ("p136m_seed%d.json" % seed)).write_text(
-        json.dumps(doc, indent=1, ensure_ascii=False), encoding="utf-8")
-    print("    δ_s(A→B) = %s   （%.1fs）"
-          % ("None" if ds is None else "%+.4f" % ds, time.time() - t0), flush=True)
-    return doc
-
-
-def _load_docs():
-    docs = []
-    for s in SEEDS:
-        f = OUT / ("p136m_seed%d.json" % s)
-        if f.exists():
-            docs.append(json.loads(f.read_text(encoding="utf-8")))
-    return docs
-
-
-def formal_agg():
-    """主判据 `V-M-1/1b/1c` 逐 seed、逐条；条件判据 `δ_s`（§5.2）。"""
-    docs = _load_docs()
-    if not docs:
-        print("  ✗ 没有任何 seed 结果文件"); return 2
-    ok1, ok1b, ok1c, rows = [], [], [], []
-    for d in docs:
-        if d.get("aborted"):
-            print("  ✗ seed=%d 入口普查不过：%s" % (d["seed"], d["aborted"]))
-            return 2
-        a = {r["device"]: r for r in d["arms"]}
-        B = a["B"]
-        inpl = bool(B.get("raised") and B["raised"].get("inplace"))
-        ok1.append(not inpl)
-        ok1b.append(int(B["w_calls_delta_total"]) > 0)
-        ok1c.append(B["n_steps_done"] is not None and B["n_steps_done"] >= 1)
-        rows.append((d["seed"], inpl, B.get("raised"), B["w_calls_delta_total"],
-                     B["n_steps_done"], d["delta_s"]))
-    print()
-    print("  ===== 主判据逐 seed（`B` = 因子支路 · 阶段②写开）=====")
-    for (s, inpl, raised, calls, steps, ds) in rows:
-        print("    seed=%d  V-M-1 未抛inplace=%-5s  calls=%-5d steps=%-4d δ_s=%-8s %s"
-              % (s, not inpl, calls, steps,
-                 "—" if ds is None else "%+.4f" % ds,
-                 "" if not raised else ("抛 " + raised["type"])))
-    n1, n1b, n1c = sum(ok1), sum(ok1b), sum(ok1c)
-    N = len(docs)
-    print("    合计 V-M-1 %d/%d · V-M-1b %d/%d · V-M-1c %d/%d"
-          % (n1, N, n1b, N, n1c, N))
-
-    full = (n1 == N and n1b == N and n1c == N)
-    all_inpl = all(not x for x in ok1)     # B 每个 seed 都抛 inplace 错
-    if full:
-        verdict = "C136M-FACTORIZED-UNBLOCKED"
-    elif all_inpl:
-        verdict = "C136M-STILL-BLOCKED"
-    else:
-        verdict = "C136M-INCONCLUSIVE"
-    print("  ⇒ 主判决 = **%s**" % verdict)
-
-    # ---- §5.2 条件判据 δ_s：仅当 B 在**全部** seed 上跑完 600 步
-    READY = L.READ_STEPS
-    ds_ok = [d["delta_s"] for d in docs
-             if d["delta_s"] is not None
-             and [r for r in d["arms"] if r["device"] == "B"][0]["n_steps_done"] >= READY]
-    if len(ds_ok) < 2:
-        print("  ⇒ δ_s 判决：**从未被计算**（第三态）—— `B` 跑满 %d 步的 seed 只有 %d 个"
-              % (READY, len(ds_ok)))
-        ds_verdict = "UNCOMPUTED"
-    else:
-        big = [x for x in ds_ok if abs(x) >= DELTA]
-        same = (len(set(1 if x > 0 else -1 for x in big)) == 1) if big else False
-        if len(big) >= 2 and same:
-            ds_verdict = "C136M-WRITES-CHANGE-OUTCOME"
-        elif all(abs(x) < DELTA for x in ds_ok):
-            ds_verdict = "C136M-WRITES-INERT"
-        else:
-            ds_verdict = "C136M-WRITES-INCONCLUSIVE"
-        print("  ⇒ δ_s 判决 = **%s**（参与 %d 个 seed：%s）"
-              % (ds_verdict, len(ds_ok), ["%+.4f" % x for x in ds_ok]))
-    print("  ★ δ_s 不改变主判决（卡片 §5.2）。")
-    return 0 if verdict == "C136M-FACTORIZED-UNBLOCKED" else 1
-
-
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--sentinel-debug", action="store_true")
@@ -775,11 +661,6 @@ def main():
     ap.add_argument("--stage-a", action="store_true")
     ap.add_argument("--seed", type=int)
     ap.add_argument("--agg", action="store_true")
-    ap.add_argument("--formal", type=int, metavar="SEED",
-                    help="正式轮：单 seed 跑 A/B/Bp")
-    ap.add_argument("--formal-agg", action="store_true", help="正式轮：聚合判决")
-    ap.add_argument("--smoke", type=int, metavar="SEED",
-                    help="★ 烟测：只跑 5 步，写独立文件，**不得**用于判决")
     a = ap.parse_args()
     if a.sentinel_debug:
         return sentinel_debug(gamma=a.gamma, pre_steps=a.pre_steps)
@@ -793,21 +674,6 @@ def main():
         return 0
     if a.agg:
         return agg()
-    if a.smoke is not None:
-        # ★ 烟测：证明协议可执行，**永不**产出判据判决（Round standard 阶段 4）
-        old_rs = D90.READ_STEPS
-        D90.READ_STEPS = 5
-        L.READ_STEPS = 5
-        try:
-            do_seed_fac(a.smoke, suffix="_SMOKE")
-        finally:
-            D90.READ_STEPS, L.READ_STEPS = old_rs, 600
-        return 0
-    if a.formal is not None:
-        do_seed_fac(a.formal)
-        return 0
-    if a.formal_agg:
-        return formal_agg()
     ap.print_help()
     return 2
 
