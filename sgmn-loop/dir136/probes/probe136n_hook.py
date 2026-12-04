@@ -254,6 +254,9 @@ def poison_real():
     r1 = one_step("毒化前")
     print("  ② 跑 worked_example()（它**故意**让非因子支路的 backward 抛错）", flush=True)
     M.worked_example()
+    print("  ★②b `worked_example()` **之后**再普查一次（前一次普查在它之前 ⇒ 看不见它留下的东西）",
+          flush=True)
+    census(model, st, "worked_example 之后")
     print("  ③ 毒化后再跑同一步（注意：现在 W 已被 worked_example 之外的步骤推进过）",
           flush=True)
     r2 = one_step("毒化后")
