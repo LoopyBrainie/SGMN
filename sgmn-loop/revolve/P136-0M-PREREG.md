@@ -241,3 +241,24 @@ assert s2._version == v2    # ★ 未被推进 ⇒ 机制成立
 * `SUCCEEDED` 是否递增**只取决于** §5.1 的 `V-M-1/1b/1c`。
 * 证据行**待产**（若 `H136M` 成立则为新行；若否证亦为新行，`SUCCEEDED` 不增）。
 * 本卡**不**触碰 `evidence/table.md` 任何已有行。
+
+---
+
+## ★ `REV 1.1` 增量（Cycle 371 追加 · **`REV 1.0` 上方的原文一字未改**）
+
+★ 只增两件，**阈值与判决表一个字没动**：
+
+1. **Stage A 守卫集 `10 → 11`**：新增 **`A136M-9_hook_census`**（**答案无关**：只数
+   forward 钩子与存活 `SGMNStack`，不看任何结果读数）。判据：`ensure()` 之后
+   forward 钩子须**恰 6**（3 层 × (1 pre + 1 fwd)）、存活 `SGMNStack` 须**恰 1**。
+   依据：`DEF-136M-006`。
+2. **`A136M-1` 判据收紧**：由「`w_calls` 增量全 0 ∧ `W` md5 未变」
+   改为「… ∧ **`raised is None`**」。依据：`DEF-136M-005`（此前训练步抛错也照报 PASS）。
+
+★ **`DEF-136M-006`（残留辅助栈：`del` ≠ `remove()`）判定为装置缺陷，非判据缺陷**
+⇒ **不触发**阈值重议。
+
+★★ **因 `DEF-136M-006` 的污染从 `A136M-2b` 起就在**（`L.ensure()` 的 `gamma_star`、写相位、
+`SNAP` 快照、`measure` 全跑在 4 台装置之下）⇒ **`REV 1.0` 下的 Stage A 读数全部作废**；
+`REV 1.1` 下的重跑（11/11 全绿）是**唯一有效**的 Stage A。
+详见 `revolve/P136M-ROOT-CAUSE.md`。
