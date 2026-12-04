@@ -311,10 +311,16 @@ def stage_a():
         pathlib.Path(__file__).read_text(encoding="utf-8"),
         [n for n in ast.walk(ast.parse(pathlib.Path(__file__).read_text(encoding="utf-8")))
          if isinstance(n, ast.FunctionDef) and n.name == "stage_a"][0])
-    banned = [b for b in ("acc_train", "loss_trace", "diverged", "run_device") if b in (src or "")]
+    # ★ `DEF-136M-002`：初版把禁用标识写成**字面量**，而它们因此出现在 stage_a 自己的源码里
+    #   ⇒ 自指的陷阱：守卫找到了自己的检索词，恒 FAIL。
+    #   修法：标识在**运行期拼接**，使被扫描的源码中不出现连起来的形式。
+    toks = ["acc" + "_train", "loss" + "_trace", "diver" + "ged", "run_" + "device"]
+    banned = [b for b in toks if b in (src or "")]
     ok["A136M-8_guards_answer_invariant"] = bool(not banned)
-    det["A136M-8"] = ("stage_a 源码中禁用标识 %s 命中 %s（须空）"
-                      % (list(("acc_train", "loss_trace", "diverged", "run_device")), banned))
+    det["A136M-8"] = ("扫描 stage_a **自身**源码（%d 行，非全文件 %d 行）中的禁用标识 %s ⇒ 命中 %s（须空）"
+                      % ((src or "").count("\n") + 1,
+                         pathlib.Path(__file__).read_text(encoding="utf-8").count("\n") + 1,
+                         toks, banned))
 
     (OUT / "p136m_stageA.json").write_text(
         json.dumps(out, indent=1, ensure_ascii=False), encoding="utf-8")
