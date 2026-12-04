@@ -484,7 +484,8 @@ def stage_a():
 
     print("\n===== Stage A =====")
     for k in sorted(a):
-        print("  %s %-26s：%s" % ("✓" if a[k] else "✗", k, dd[k.split("_", 1)[1].split("_")[0]]))
+        num = k.split("_")[0].replace("A136J-", "")      # "A136J-1_anchor" -> "1"
+        print("  %s %-26s：%s" % ("✓" if a[k] else "✗", k, dd.get(num, dd.get(k, ""))))
     allok = all(a.values())
     print("\n  %s" % ("★★ Stage A 全过 —— 可进正式轮" if allok
                       else "✗✗ Stage A 有红 —— 不得进正式轮"))
