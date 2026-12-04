@@ -19,6 +19,7 @@
 """
 import argparse
 import ast
+import gc
 import json
 import math
 import pathlib
@@ -222,6 +223,11 @@ def stage_a():
         same = same and bool(torch.equal(a, b))
     ok["A136M-2b_W_of_inert_on_noncaf"] = bool(same)
     det["A136M-2b"] = "非因子支路上 `W_of_branch` 与 stock **逐位相等**=%s（故 P136-0L 不受影响）" % same
+    # ★★★ `DEF-136M-006`：`del` ≠ `remove()`。`SGMNStack.__init__` 的 `_install()` 把钩子注册到
+    #   **layer 模块**上；`del` 只丢局部名，layer 持有闭包 ⇒ 栈与它的 `Wfull` 被钉住、钩子继续
+    #   生效 ⇒ 之后每次 forward 同跑多台装置。`--residue` 已实测因果（残留时抛
+    #   `[896,896] is at version 600; expected 599`，摘净后同一步通过）。
+    stN.remove()
     del stN
 
     # ---- A136M-7：跨支路同 seed 参数恒等（断言「只换了 use_factorized」）
@@ -242,6 +248,9 @@ def stage_a():
     ok["A136M-7_same_seed_params"] = bool(ident)
     det["A136M-7"] = ("两分支同 seed 的 W0/Pk/Pv/Wq/Wo/gamma/U/V **逐位相同**=%s（max|Δ|=%.3e）"
                       " ⇒ 生成器消耗不受支路影响" % (ident, worst))
+    # ★★★ 同上 `DEF-136M-006`：`stA` 是**非因子**栈，残留会把它的 `Wfull` 带上真装置。
+    stA.remove()
+    stB.remove()
     del stA, stB
 
     # ---- 上真装置（因子支路）跑阶段①
@@ -251,6 +260,19 @@ def stage_a():
     keys = L.TRAIN_KEYS[SEEDS[0]]
     print("  ✓ 因子支路装置就绪（seed=%d, γ*=%.6f, %.1fs）"
           % (SEEDS[0], g, time.time() - t0), flush=True)
+
+    # ---- A136M-9：★ 装置洁净度（**答案无关**：只数钩子与存活的栈，不看任何结果读数）
+    #   `DEF-136M-006` 的教训：辅助栈只 `del` 不 `remove()` 会残留，使一次 forward 同跑多台
+    #   装置、并让非因子支路的 `Wfull` 参与本次 forward ⇒ 后续所有臂的读数**全部作废**。
+    #   期望：3 层 × (1 pre + 1 fwd) = 6 个钩子；存活 `SGMNStack` 恰好 1 台。
+    _n_hooks = 0
+    for _nm, _mod in model.named_modules():
+        _n_hooks += len(getattr(_mod, "_forward_pre_hooks", {}) or {})
+        _n_hooks += len(getattr(_mod, "_forward_hooks", {}) or {})
+    _stacks = [o for o in gc.get_objects() if type(o).__name__ == "SGMNStack"]
+    ok["A136M-9_hook_census"] = bool(_n_hooks == 6 and len(_stacks) == 1)
+    det["A136M-9"] = ("装置洁净度：forward 钩子 = %d（须 6）· 存活 SGMNStack = %d（须 1）"
+                      % (_n_hooks, len(_stacks)))
 
     # ---- A136M-2：因子参数化真的在用
     fac_ok = all(m.use_factorized and m.Wfull is None and m.U is not None and m.V is not None
@@ -288,8 +310,11 @@ def stage_a():
     closed_raised = _micro_train(st, model, tok, facts, keys, False, 2, SEEDS[0])
     closed_calls = {li: m.write_calls - base_calls[li] for li, m in st.mems.items()}
     closed_md5 = _w_md5(st)
+    # ★★★ `DEF-136M-005`：只看 `w_calls`/md5 时，**训练步抛错也照样 PASS**（上一轮实测如此）。
+    #   「冻结」的前提是那两步真的跑完了 ⇒ 必须同时要求 `closed_raised is None`。
     ok["A136M-1_write_off_frozen"] = bool(
-        all(v == 0 for v in closed_calls.values()) and closed_md5 == base_md5)
+        all(v == 0 for v in closed_calls.values()) and closed_md5 == base_md5
+        and closed_raised is None)
     det["A136M-1"] = ("写关 2 步：w_calls 增量 %s、W md5 未变=%s、抛错=%s"
                       % (closed_calls, closed_md5 == base_md5,
                          None if not closed_raised else closed_raised["msg"][:300]))
