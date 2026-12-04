@@ -188,7 +188,8 @@ def synthetic_poison():
     print("  [arm0] 先制造一次**注定失败**的 backward", flush=True)
     a = torch.randn(4, 4, device=dev, requires_grad=True)
     x = torch.randn(4, 4, device=dev)
-    y = (a @ x).sum()
+    y = (a * x).sum()                          # ★ 逐元素乘会**保存 a**（matmul 不一定，
+    #    `a @ x` 只需保存 x 就能算 grad_a ⇒ 首版夹具因此没造出失败）
     with torch.no_grad():
         a.copy_(a + 1.0)                       # a 被原地改 ⇒ backward 必抛版本错
     try:
