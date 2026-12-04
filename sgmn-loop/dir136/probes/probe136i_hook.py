@@ -444,8 +444,23 @@ def agg():
                             and r["u_med"] is not None and 0.0 <= r["u_med"] <= 1.0
                             for s in seeds for r in data[s]["arms"])
     detail["V-6"] = "全部 r_end 有限且 ≥0、0≤u_med≤1"
-    crit["V-7_period"] = all(data[s]["period"] == data[s]["n_facts"] == 32 for s in seeds)
-    detail["V-7"] = "period == n_facts == 32"
+    # ★★ `DEF-136I-001`：此处曾残留 `REV 1.0` 的谓词（`period == n_facts == 32`），
+    #   而 `REV 1.1` §3 已把 `V-7` 定义为**结构自洽**（`period == len(batches) == len(train_keys)`，
+    #   且 `n`、`n_tail` 与之一致，逐层 600 次写）。`Stage A` 的 `A136I-2` 当时已按新版通过，
+    #   只有 `agg` 这一份副本没跟上 ⇒ **代码对齐冻结文字**，阈值一个未动。
+    #   ★ 披露：此修正使判决由 `CENSORED` 变为 `FALSIFY`（不是相反方向）。
+    crit["V-7_period"] = all(
+        data[s]["period"] == data[s]["n_train_keys"]
+        and data[s]["period"] != data[s]["n_facts"]
+        and data[s]["n_interval"] == (600 - 1) // data[s]["period"]
+        and data[s]["n_tail"] == 600 - data[s]["period"] * data[s]["n_interval"]
+        and all(v["n_writes"] == 600
+                for r in data[s]["arms"] for v in r["per_layer"].values())
+        for s in seeds)
+    detail["V-7"] = "；".join(
+        "%d: period=%d==train_keys=%d≠n_facts=%d n=%d n_tail=%d"
+        % (s, data[s]["period"], data[s]["n_train_keys"], data[s]["n_facts"],
+           data[s]["n_interval"], data[s]["n_tail"]) for s in seeds)
 
     # ── 报告项（不做门）：H136I-2 / H136I-3 / 方差份额
     rep = {}
