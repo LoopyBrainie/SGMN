@@ -1,0 +1,1581 @@
+{
+ "root": "/home/brra1n0/.sandbox/experiment/1107/sgmn-loop",
+ "n_files": 20,
+ "skipped": 33,
+ "bad_parse": [
+  "dir20/_blk_crit.py",
+  "dir20/_blk_main.py",
+  "dir20/_blk_stageA.py",
+  "dir21/_blk_crit21.py",
+  "dir21/_blk_main21.py",
+  "dir21/_blk_stageA21.py",
+  "revolve/DIR-20/_blk_crit.py",
+  "revolve/DIR-20/_blk_main.py",
+  "revolve/DIR-20/_blk_stageA.py"
+ ],
+ "factories": [
+  "_mk20",
+  "build",
+  "build_stack",
+  "build_stack_white",
+  "capture",
+  "capture_keys",
+  "capture_y",
+  "case_absent_small",
+  "case_absent_t",
+  "case_band",
+  "case_band_pos",
+  "case_censored",
+  "case_degraded",
+  "case_drift",
+  "case_flat",
+  "case_generic",
+  "case_rescue",
+  "case_value_specific",
+  "collect_diverse_pairs",
+  "content",
+  "dev_kv",
+  "item_z",
+  "key_matrices",
+  "key_matrices_arm",
+  "key_matrices_tf",
+  "lam",
+  "main",
+  "make_stack",
+  "make_stack_fac",
+  "mean_hidden",
+  "mk",
+  "model_checks",
+  "offline_pairs",
+  "period2_ortho",
+  "period2_variant",
+  "prompt_reads",
+  "qr2_step",
+  "ref_logits_at",
+  "rollout",
+  "run",
+  "stack",
+  "stageA"
+ ],
+ "direct": [
+  "build",
+  "build_stack",
+  "build_stack_white",
+  "main",
+  "make_stack",
+  "make_stack_fac",
+  "mean_hidden",
+  "mk",
+  "model_checks",
+  "run",
+  "stack"
+ ],
+ "ambiguous": [
+  "build",
+  "case_censored",
+  "case_drift",
+  "content",
+  "main",
+  "make_stack",
+  "mk",
+  "rollout",
+  "run",
+  "stageA"
+ ],
+ "files": [
+  {
+   "path": "dir136/probes/probe136n_hook.py",
+   "n_construct": 2,
+   "n_paired": 0,
+   "delta": 2,
+   "constructs": [
+    {
+     "line": 218,
+     "callee": "M.make_stack_fac",
+     "recv": "st",
+     "recvs": [
+      "st"
+     ],
+     "tier": "B"
+    },
+    {
+     "line": 292,
+     "callee": "M.make_stack_fac",
+     "recv": "st",
+     "recvs": [
+      "st"
+     ],
+     "tier": "B"
+    }
+   ],
+   "residue": [
+    {
+     "line": 218,
+     "callee": "M.make_stack_fac",
+     "recv": "st",
+     "recvs": [
+      "st"
+     ],
+     "tier": "B"
+    },
+    {
+     "line": 292,
+     "callee": "M.make_stack_fac",
+     "recv": "st",
+     "recvs": [
+      "st"
+     ],
+     "tier": "B"
+    }
+   ],
+   "del_only": [],
+   "inferred": [],
+   "unbound_removes": [],
+   "unjudged": [],
+   "unresolved": [
+    {
+     "line": 298,
+     "callee": "M._make_stack_stock"
+    }
+   ],
+   "c4": "double"
+  },
+  {
+   "path": "R1R3_causality.py",
+   "n_construct": 7,
+   "n_paired": 6,
+   "delta": 1,
+   "constructs": [
+    {
+     "line": 185,
+     "callee": "make_stack",
+     "recv": "md",
+     "recvs": [
+      "md",
+      "st"
+     ],
+     "tier": "B"
+    },
+    {
+     "line": 193,
+     "callee": "make_stack",
+     "recv": "md",
+     "recvs": [
+      "md",
+      "st"
+     ],
+     "tier": "B"
+    },
+    {
+     "line": 203,
+     "callee": "make_stack",
+     "recv": "md",
+     "recvs": [
+      "md",
+      "st"
+     ],
+     "tier": "B"
+    },
+    {
+     "line": 214,
+     "callee": "make_stack",
+     "recv": "md",
+     "recvs": [
+      "md",
+      "st"
+     ],
+     "tier": "B"
+    },
+    {
+     "line": 232,
+     "callee": "make_stack",
+     "recv": "md",
+     "recvs": [
+      "md",
+      "st"
+     ],
+     "tier": "B"
+    },
+    {
+     "line": 153,
+     "callee": "make_stack",
+     "recv": "md",
+     "recvs": [
+      "md",
+      "st"
+     ],
+     "tier": "B"
+    },
+    {
+     "line": 272,
+     "callee": "make_stack",
+     "recv": "md",
+     "recvs": [
+      "md",
+      "st",
+      "mt",
+      "dd"
+     ],
+     "tier": "B"
+    }
+   ],
+   "residue": [],
+   "del_only": [],
+   "inferred": [],
+   "unbound_removes": [],
+   "unjudged": [],
+   "unresolved": [],
+   "c4": "single"
+  },
+  {
+   "path": "dbg_recon.py",
+   "n_construct": 1,
+   "n_paired": 0,
+   "delta": 1,
+   "constructs": [
+    {
+     "line": 11,
+     "callee": "SGMNStack",
+     "recv": "st",
+     "recvs": [
+      "st"
+     ],
+     "tier": "A"
+    }
+   ],
+   "residue": [
+    {
+     "line": 11,
+     "callee": "SGMNStack",
+     "recv": "st",
+     "recvs": [
+      "st"
+     ],
+     "tier": "A"
+    }
+   ],
+   "del_only": [],
+   "inferred": [],
+   "unbound_removes": [],
+   "unjudged": [],
+   "unresolved": [],
+   "c4": "single"
+  },
+  {
+   "path": "dir136/probes/probe136m_factorized.py",
+   "n_construct": 4,
+   "n_paired": 3,
+   "delta": 1,
+   "constructs": [
+    {
+     "line": 218,
+     "callee": "_make_stack_stock",
+     "recv": "stN",
+     "recvs": [
+      "stN"
+     ],
+     "tier": "B"
+    },
+    {
+     "line": 234,
+     "callee": "_make_stack_stock",
+     "recv": "stA",
+     "recvs": [
+      "stA"
+     ],
+     "tier": "B"
+    },
+    {
+     "line": 235,
+     "callee": "make_stack_fac",
+     "recv": "stB",
+     "recvs": [
+      "stB"
+     ],
+     "tier": "B"
+    },
+    {
+     "line": 600,
+     "callee": "make_stack_fac",
+     "recv": "st",
+     "recvs": [
+      "st"
+     ],
+     "tier": "B"
+    }
+   ],
+   "residue": [
+    {
+     "line": 600,
+     "callee": "make_stack_fac",
+     "recv": "st",
+     "recvs": [
+      "st"
+     ],
+     "tier": "B"
+    }
+   ],
+   "del_only": [],
+   "inferred": [],
+   "unbound_removes": [],
+   "unjudged": [],
+   "unresolved": [],
+   "c4": "single"
+  },
+  {
+   "path": "R1_joint_read.py",
+   "n_construct": 10,
+   "n_paired": 10,
+   "delta": 0,
+   "constructs": [
+    {
+     "line": 317,
+     "callee": "make_stack",
+     "recv": "st",
+     "recvs": [
+      "st"
+     ],
+     "tier": "B"
+    },
+    {
+     "line": 332,
+     "callee": "make_stack",
+     "recv": "st2",
+     "recvs": [
+      "st2"
+     ],
+     "tier": "B"
+    },
+    {
+     "line": 350,
+     "callee": "make_stack",
+     "recv": "st",
+     "recvs": [
+      "st"
+     ],
+     "tier": "B"
+    },
+    {
+     "line": 358,
+     "callee": "make_stack",
+     "recv": "st",
+     "recvs": [
+      "st"
+     ],
+     "tier": "B"
+    },
+    {
+     "line": 583,
+     "callee": "make_stack",
+     "recv": "st",
+     "recvs": [
+      "st"
+     ],
+     "tier": "B"
+    },
+    {
+     "line": 371,
+     "callee": "make_stack",
+     "recv": "st",
+     "recvs": [
+      "st"
+     ],
+     "tier": "B"
+    },
+    {
+     "line": 413,
+     "callee": "make_stack",
+     "recv": "st",
+     "recvs": [
+      "st"
+     ],
+     "tier": "B"
+    },
+    {
+     "line": 421,
+     "callee": "make_stack",
+     "recv": "st",
+     "recvs": [
+      "st"
+     ],
+     "tier": "B"
+    },
+    {
+     "line": 444,
+     "callee": "make_stack",
+     "recv": "st",
+     "recvs": [
+      "st"
+     ],
+     "tier": "B"
+    },
+    {
+     "line": 455,
+     "callee": "make_stack",
+     "recv": "st",
+     "recvs": [
+      "st"
+     ],
+     "tier": "B"
+    }
+   ],
+   "residue": [],
+   "del_only": [],
+   "inferred": [],
+   "unbound_removes": [],
+   "unjudged": [],
+   "unresolved": [],
+   "c4": "none"
+  },
+  {
+   "path": "R1_retrievability.py",
+   "n_construct": 7,
+   "n_paired": 7,
+   "delta": 0,
+   "constructs": [
+    {
+     "line": 356,
+     "callee": "make_stack",
+     "recv": "st",
+     "recvs": [
+      "st"
+     ],
+     "tier": "B"
+    },
+    {
+     "line": 394,
+     "callee": "make_stack",
+     "recv": "st",
+     "recvs": [
+      "st"
+     ],
+     "tier": "B"
+    },
+    {
+     "line": 401,
+     "callee": "make_stack",
+     "recv": "st",
+     "recvs": [
+      "st"
+     ],
+     "tier": "B"
+    },
+    {
+     "line": 312,
+     "callee": "make_stack",
+     "recv": "st",
+     "recvs": [
+      "st"
+     ],
+     "tier": "B"
+    },
+    {
+     "line": 331,
+     "callee": "make_stack",
+     "recv": "st2",
+     "recvs": [
+      "st2"
+     ],
+     "tier": "B"
+    },
+    {
+     "line": 421,
+     "callee": "make_stack",
+     "recv": "st",
+     "recvs": [
+      "st"
+     ],
+     "tier": "B"
+    },
+    {
+     "line": 458,
+     "callee": "make_stack",
+     "recv": "st",
+     "recvs": [
+      "st"
+     ],
+     "tier": "B"
+    }
+   ],
+   "residue": [],
+   "del_only": [],
+   "inferred": [],
+   "unbound_removes": [
+    {
+     "line": 368,
+     "recv": "h_"
+    },
+    {
+     "line": 382,
+     "recv": "h_"
+    },
+    {
+     "line": 248,
+     "recv": "h_"
+    },
+    {
+     "line": 244,
+     "recv": "h_"
+    }
+   ],
+   "unjudged": [],
+   "unresolved": [],
+   "c4": "none"
+  },
+  {
+   "path": "R2_capacity_control.py",
+   "n_construct": 7,
+   "n_paired": 7,
+   "delta": 0,
+   "constructs": [
+    {
+     "line": 374,
+     "callee": "make_stack",
+     "recv": "st",
+     "recvs": [
+      "st"
+     ],
+     "tier": "B"
+    },
+    {
+     "line": 412,
+     "callee": "make_stack",
+     "recv": "st",
+     "recvs": [
+      "st"
+     ],
+     "tier": "B"
+    },
+    {
+     "line": 419,
+     "callee": "make_stack",
+     "recv": "st",
+     "recvs": [
+      "st"
+     ],
+     "tier": "B"
+    },
+    {
+     "line": 329,
+     "callee": "make_stack",
+     "recv": "st",
+     "recvs": [
+      "st"
+     ],
+     "tier": "B"
+    },
+    {
+     "line": 349,
+     "callee": "make_stack",
+     "recv": "st2",
+     "recvs": [
+      "st2"
+     ],
+     "tier": "B"
+    },
+    {
+     "line": 440,
+     "callee": "make_stack",
+     "recv": "st",
+     "recvs": [
+      "st"
+     ],
+     "tier": "B"
+    },
+    {
+     "line": 481,
+     "callee": "make_stack",
+     "recv": "st",
+     "recvs": [
+      "st"
+     ],
+     "tier": "B"
+    }
+   ],
+   "residue": [],
+   "del_only": [],
+   "inferred": [],
+   "unbound_removes": [
+    {
+     "line": 386,
+     "recv": "h_"
+    },
+    {
+     "line": 400,
+     "recv": "h_"
+    },
+    {
+     "line": 259,
+     "recv": "h_"
+    },
+    {
+     "line": 255,
+     "recv": "h_"
+    }
+   ],
+   "unjudged": [],
+   "unresolved": [],
+   "c4": "none"
+  },
+  {
+   "path": "R2_stageA_recheck.py",
+   "n_construct": 3,
+   "n_paired": 3,
+   "delta": 0,
+   "constructs": [
+    {
+     "line": 130,
+     "callee": "make_stack",
+     "recv": "st",
+     "recvs": [
+      "st"
+     ],
+     "tier": "B"
+    },
+    {
+     "line": 141,
+     "callee": "make_stack",
+     "recv": "st1",
+     "recvs": [
+      "st1"
+     ],
+     "tier": "B"
+    },
+    {
+     "line": 147,
+     "callee": "make_stack",
+     "recv": "st2",
+     "recvs": [
+      "st2"
+     ],
+     "tier": "B"
+    }
+   ],
+   "residue": [],
+   "del_only": [],
+   "inferred": [],
+   "unbound_removes": [],
+   "unjudged": [],
+   "unresolved": [],
+   "c4": "none"
+  },
+  {
+   "path": "R3_clean_memory.py",
+   "n_construct": 7,
+   "n_paired": 7,
+   "delta": 0,
+   "constructs": [
+    {
+     "line": 382,
+     "callee": "make_stack",
+     "recv": "st",
+     "recvs": [
+      "st"
+     ],
+     "tier": "B"
+    },
+    {
+     "line": 420,
+     "callee": "make_stack",
+     "recv": "st",
+     "recvs": [
+      "st"
+     ],
+     "tier": "B"
+    },
+    {
+     "line": 427,
+     "callee": "make_stack",
+     "recv": "st",
+     "recvs": [
+      "st"
+     ],
+     "tier": "B"
+    },
+    {
+     "line": 337,
+     "callee": "make_stack",
+     "recv": "st",
+     "recvs": [
+      "st"
+     ],
+     "tier": "B"
+    },
+    {
+     "line": 357,
+     "callee": "make_stack",
+     "recv": "st2",
+     "recvs": [
+      "st2"
+     ],
+     "tier": "B"
+    },
+    {
+     "line": 449,
+     "callee": "make_stack",
+     "recv": "st",
+     "recvs": [
+      "st"
+     ],
+     "tier": "B"
+    },
+    {
+     "line": 495,
+     "callee": "make_stack",
+     "recv": "st",
+     "recvs": [
+      "st"
+     ],
+     "tier": "B"
+    }
+   ],
+   "residue": [],
+   "del_only": [],
+   "inferred": [],
+   "unbound_removes": [
+    {
+     "line": 394,
+     "recv": "h_"
+    },
+    {
+     "line": 408,
+     "recv": "h_"
+    },
+    {
+     "line": 264,
+     "recv": "h_"
+    },
+    {
+     "line": 260,
+     "recv": "h_"
+    }
+   ],
+   "unjudged": [],
+   "unresolved": [],
+   "c4": "none"
+  },
+  {
+   "path": "R3_explore.py",
+   "n_construct": 4,
+   "n_paired": 4,
+   "delta": 0,
+   "constructs": [
+    {
+     "line": 251,
+     "callee": "make_stack",
+     "recv": "st",
+     "recvs": [
+      "st"
+     ],
+     "tier": "B"
+    },
+    {
+     "line": 262,
+     "callee": "make_stack",
+     "recv": "st",
+     "recvs": [
+      "st"
+     ],
+     "tier": "B"
+    },
+    {
+     "line": 274,
+     "callee": "make_stack",
+     "recv": "st",
+     "recvs": [
+      "st"
+     ],
+     "tier": "B"
+    },
+    {
+     "line": 211,
+     "callee": "make_stack",
+     "recv": "st",
+     "recvs": [
+      "st"
+     ],
+     "tier": "B"
+    }
+   ],
+   "residue": [],
+   "del_only": [],
+   "inferred": [],
+   "unbound_removes": [],
+   "unjudged": [],
+   "unresolved": [],
+   "c4": "none"
+  },
+  {
+   "path": "dir102/R1_task102.py",
+   "n_construct": 1,
+   "n_paired": 1,
+   "delta": 0,
+   "constructs": [
+    {
+     "line": 187,
+     "callee": "build_stack_white",
+     "recv": "st",
+     "recvs": [
+      "st"
+     ],
+     "tier": "B"
+    }
+   ],
+   "residue": [],
+   "del_only": [],
+   "inferred": [],
+   "unbound_removes": [],
+   "unjudged": [],
+   "unresolved": [
+    {
+     "line": 160,
+     "callee": "R91.make_stack"
+    }
+   ],
+   "c4": "none"
+  },
+  {
+   "path": "dir102/diag102_channel.py",
+   "n_construct": 1,
+   "n_paired": 1,
+   "delta": 0,
+   "constructs": [
+    {
+     "line": 43,
+     "callee": "D102.build_stack_white",
+     "recv": "st",
+     "recvs": [
+      "st"
+     ],
+     "tier": "B"
+    }
+   ],
+   "residue": [],
+   "del_only": [],
+   "inferred": [],
+   "unbound_removes": [],
+   "unjudged": [],
+   "unresolved": [],
+   "c4": "none"
+  },
+  {
+   "path": "dir102/diag102_leak.py",
+   "n_construct": 1,
+   "n_paired": 1,
+   "delta": 0,
+   "constructs": [
+    {
+     "line": 23,
+     "callee": "D102.build_stack_white",
+     "recv": "st",
+     "recvs": [
+      "st"
+     ],
+     "tier": "B"
+    }
+   ],
+   "residue": [],
+   "del_only": [],
+   "inferred": [],
+   "unbound_removes": [],
+   "unjudged": [],
+   "unresolved": [],
+   "c4": "none"
+  },
+  {
+   "path": "dir86/R1_task86.py",
+   "n_construct": 6,
+   "n_paired": 6,
+   "delta": 0,
+   "constructs": [
+    {
+     "line": 118,
+     "callee": "build_stack",
+     "recv": "st",
+     "recvs": [
+      "st"
+     ],
+     "tier": "B"
+    },
+    {
+     "line": 219,
+     "callee": "build_stack",
+     "recv": "st",
+     "recvs": [
+      "st"
+     ],
+     "tier": "B"
+    },
+    {
+     "line": 244,
+     "callee": "build_stack",
+     "recv": "st",
+     "recvs": [
+      "st"
+     ],
+     "tier": "B"
+    },
+    {
+     "line": 256,
+     "callee": "build_stack",
+     "recv": "st",
+     "recvs": [
+      "st"
+     ],
+     "tier": "B"
+    },
+    {
+     "line": 272,
+     "callee": "build_stack",
+     "recv": "sa",
+     "recvs": [
+      "sa"
+     ],
+     "tier": "B"
+    },
+    {
+     "line": 273,
+     "callee": "build_stack",
+     "recv": "sb",
+     "recvs": [
+      "sb"
+     ],
+     "tier": "B"
+    }
+   ],
+   "residue": [],
+   "del_only": [],
+   "inferred": [],
+   "unbound_removes": [],
+   "unjudged": [],
+   "unresolved": [],
+   "c4": "none"
+  },
+  {
+   "path": "dir90/R1_task90.py",
+   "n_construct": 9,
+   "n_paired": 9,
+   "delta": 0,
+   "constructs": [
+    {
+     "line": 349,
+     "callee": "make_stack",
+     "recv": "st0",
+     "recvs": [
+      "st0"
+     ],
+     "tier": "B"
+    },
+    {
+     "line": 370,
+     "callee": "make_stack",
+     "recv": "stN",
+     "recvs": [
+      "stN"
+     ],
+     "tier": "B"
+    },
+    {
+     "line": 381,
+     "callee": "make_stack",
+     "recv": "stW",
+     "recvs": [
+      "stW"
+     ],
+     "tier": "B"
+    },
+    {
+     "line": 394,
+     "callee": "make_stack",
+     "recv": "stD",
+     "recvs": [
+      "stD"
+     ],
+     "tier": "B"
+    },
+    {
+     "line": 414,
+     "callee": "make_stack",
+     "recv": "stR",
+     "recvs": [
+      "stR"
+     ],
+     "tier": "B"
+    },
+    {
+     "line": 448,
+     "callee": "make_stack",
+     "recv": "stB",
+     "recvs": [
+      "stB"
+     ],
+     "tier": "B"
+    },
+    {
+     "line": 457,
+     "callee": "make_stack",
+     "recv": "stF",
+     "recvs": [
+      "stF"
+     ],
+     "tier": "B"
+    },
+    {
+     "line": 477,
+     "callee": "make_stack",
+     "recv": "stT",
+     "recvs": [
+      "stT"
+     ],
+     "tier": "B"
+    },
+    {
+     "line": 494,
+     "callee": "make_stack",
+     "recv": "st",
+     "recvs": [
+      "st"
+     ],
+     "tier": "B"
+    }
+   ],
+   "residue": [],
+   "del_only": [],
+   "inferred": [],
+   "unbound_removes": [],
+   "unjudged": [],
+   "unresolved": [],
+   "c4": "none"
+  },
+  {
+   "path": "dir91/R2_task91.py",
+   "n_construct": 11,
+   "n_paired": 11,
+   "delta": 0,
+   "constructs": [
+    {
+     "line": 468,
+     "callee": "make_stack",
+     "recv": "st0",
+     "recvs": [
+      "st0"
+     ],
+     "tier": "B"
+    },
+    {
+     "line": 501,
+     "callee": "make_stack",
+     "recv": "stR",
+     "recvs": [
+      "stR"
+     ],
+     "tier": "B"
+    },
+    {
+     "line": 559,
+     "callee": "make_stack",
+     "recv": "stN",
+     "recvs": [
+      "stN"
+     ],
+     "tier": "B"
+    },
+    {
+     "line": 572,
+     "callee": "make_stack",
+     "recv": "stK",
+     "recvs": [
+      "stK"
+     ],
+     "tier": "B"
+    },
+    {
+     "line": 593,
+     "callee": "make_stack",
+     "recv": "stF",
+     "recvs": [
+      "stF"
+     ],
+     "tier": "B"
+    },
+    {
+     "line": 609,
+     "callee": "make_stack",
+     "recv": "stC",
+     "recvs": [
+      "stC"
+     ],
+     "tier": "B"
+    },
+    {
+     "line": 653,
+     "callee": "make_stack",
+     "recv": "stS",
+     "recvs": [
+      "stS"
+     ],
+     "tier": "B"
+    },
+    {
+     "line": 674,
+     "callee": "make_stack",
+     "recv": "_gst",
+     "recvs": [
+      "_gst"
+     ],
+     "tier": "B"
+    },
+    {
+     "line": 691,
+     "callee": "make_stack",
+     "recv": "_wst",
+     "recvs": [
+      "_wst"
+     ],
+     "tier": "B"
+    },
+    {
+     "line": 728,
+     "callee": "make_stack",
+     "recv": "st",
+     "recvs": [
+      "st"
+     ],
+     "tier": "B"
+    },
+    {
+     "line": 395,
+     "callee": "make_stack",
+     "recv": "st",
+     "recvs": [
+      "st"
+     ],
+     "tier": "B"
+    }
+   ],
+   "residue": [],
+   "del_only": [],
+   "inferred": [],
+   "unbound_removes": [],
+   "unjudged": [],
+   "unresolved": [],
+   "c4": "none"
+  },
+  {
+   "path": "dir92/R1_task92.py",
+   "n_construct": 13,
+   "n_paired": 13,
+   "delta": 0,
+   "constructs": [
+    {
+     "line": 426,
+     "callee": "make_stack",
+     "recv": "st0",
+     "recvs": [
+      "st0"
+     ],
+     "tier": "B"
+    },
+    {
+     "line": 447,
+     "callee": "make_stack",
+     "recv": "stN",
+     "recvs": [
+      "stN"
+     ],
+     "tier": "B"
+    },
+    {
+     "line": 458,
+     "callee": "make_stack",
+     "recv": "stW",
+     "recvs": [
+      "stW"
+     ],
+     "tier": "B"
+    },
+    {
+     "line": 484,
+     "callee": "make_stack",
+     "recv": "_stO",
+     "recvs": [
+      "_stO"
+     ],
+     "tier": "B"
+    },
+    {
+     "line": 492,
+     "callee": "make_stack",
+     "recv": "_stB",
+     "recvs": [
+      "_stB"
+     ],
+     "tier": "B"
+    },
+    {
+     "line": 501,
+     "callee": "make_stack",
+     "recv": "stD",
+     "recvs": [
+      "stD"
+     ],
+     "tier": "B"
+    },
+    {
+     "line": 521,
+     "callee": "make_stack",
+     "recv": "stR",
+     "recvs": [
+      "stR"
+     ],
+     "tier": "B"
+    },
+    {
+     "line": 555,
+     "callee": "make_stack",
+     "recv": "stB",
+     "recvs": [
+      "stB"
+     ],
+     "tier": "B"
+    },
+    {
+     "line": 564,
+     "callee": "make_stack",
+     "recv": "stF",
+     "recvs": [
+      "stF"
+     ],
+     "tier": "B"
+    },
+    {
+     "line": 584,
+     "callee": "make_stack",
+     "recv": "stT",
+     "recvs": [
+      "stT"
+     ],
+     "tier": "B"
+    },
+    {
+     "line": 611,
+     "callee": "make_stack",
+     "recv": "st",
+     "recvs": [
+      "st"
+     ],
+     "tier": "B"
+    },
+    {
+     "line": 475,
+     "callee": "make_stack",
+     "recv": "_st",
+     "recvs": [
+      "_st"
+     ],
+     "tier": "B"
+    },
+    {
+     "line": 681,
+     "callee": "make_stack",
+     "recv": "st_c",
+     "recvs": [
+      "st_c"
+     ],
+     "tier": "B"
+    }
+   ],
+   "residue": [],
+   "del_only": [],
+   "inferred": [],
+   "unbound_removes": [],
+   "unjudged": [],
+   "unresolved": [],
+   "c4": "none"
+  },
+  {
+   "path": "dir93/R1_task93.py",
+   "n_construct": 13,
+   "n_paired": 13,
+   "delta": 0,
+   "constructs": [
+    {
+     "line": 488,
+     "callee": "make_stack",
+     "recv": "st0",
+     "recvs": [
+      "st0"
+     ],
+     "tier": "B"
+    },
+    {
+     "line": 509,
+     "callee": "make_stack",
+     "recv": "stN",
+     "recvs": [
+      "stN"
+     ],
+     "tier": "B"
+    },
+    {
+     "line": 520,
+     "callee": "make_stack",
+     "recv": "stW",
+     "recvs": [
+      "stW"
+     ],
+     "tier": "B"
+    },
+    {
+     "line": 546,
+     "callee": "make_stack",
+     "recv": "_stO",
+     "recvs": [
+      "_stO"
+     ],
+     "tier": "B"
+    },
+    {
+     "line": 554,
+     "callee": "make_stack",
+     "recv": "_stB",
+     "recvs": [
+      "_stB"
+     ],
+     "tier": "B"
+    },
+    {
+     "line": 563,
+     "callee": "make_stack",
+     "recv": "stD",
+     "recvs": [
+      "stD"
+     ],
+     "tier": "B"
+    },
+    {
+     "line": 583,
+     "callee": "make_stack",
+     "recv": "stR",
+     "recvs": [
+      "stR"
+     ],
+     "tier": "B"
+    },
+    {
+     "line": 617,
+     "callee": "make_stack",
+     "recv": "stB",
+     "recvs": [
+      "stB"
+     ],
+     "tier": "B"
+    },
+    {
+     "line": 626,
+     "callee": "make_stack",
+     "recv": "stF",
+     "recvs": [
+      "stF"
+     ],
+     "tier": "B"
+    },
+    {
+     "line": 646,
+     "callee": "make_stack",
+     "recv": "stT",
+     "recvs": [
+      "stT"
+     ],
+     "tier": "B"
+    },
+    {
+     "line": 673,
+     "callee": "make_stack",
+     "recv": "st",
+     "recvs": [
+      "st"
+     ],
+     "tier": "B"
+    },
+    {
+     "line": 537,
+     "callee": "make_stack",
+     "recv": "_st",
+     "recvs": [
+      "_st"
+     ],
+     "tier": "B"
+    },
+    {
+     "line": 743,
+     "callee": "make_stack",
+     "recv": "st_c",
+     "recvs": [
+      "st_c"
+     ],
+     "tier": "B"
+    }
+   ],
+   "residue": [],
+   "del_only": [],
+   "inferred": [],
+   "unbound_removes": [],
+   "unjudged": [],
+   "unresolved": [],
+   "c4": "none"
+  },
+  {
+   "path": "R1_task_gain.py",
+   "n_construct": 10,
+   "n_paired": 11,
+   "delta": -1,
+   "constructs": [
+    {
+     "line": 311,
+     "callee": "make_stack",
+     "recv": "st",
+     "recvs": [
+      "st"
+     ],
+     "tier": "B"
+    },
+    {
+     "line": 326,
+     "callee": "make_stack",
+     "recv": "st2",
+     "recvs": [
+      "st2"
+     ],
+     "tier": "B"
+    },
+    {
+     "line": 344,
+     "callee": "make_stack",
+     "recv": "st",
+     "recvs": [
+      "st"
+     ],
+     "tier": "B"
+    },
+    {
+     "line": 359,
+     "callee": "make_stack",
+     "recv": "st_b",
+     "recvs": [
+      "st_b"
+     ],
+     "tier": "B"
+    },
+    {
+     "line": 361,
+     "callee": "make_stack",
+     "recv": "st_c",
+     "recvs": [
+      "st_c"
+     ],
+     "tier": "B"
+    },
+    {
+     "line": 373,
+     "callee": "make_stack",
+     "recv": "st",
+     "recvs": [
+      "st"
+     ],
+     "tier": "B"
+    },
+    {
+     "line": 383,
+     "callee": "make_stack",
+     "recv": "st",
+     "recvs": [
+      "st"
+     ],
+     "tier": "B"
+    },
+    {
+     "line": 396,
+     "callee": "make_stack",
+     "recv": "stp",
+     "recvs": [
+      "stp"
+     ],
+     "tier": "B"
+    },
+    {
+     "line": 417,
+     "callee": "make_stack",
+     "recv": "st",
+     "recvs": [
+      "st"
+     ],
+     "tier": "B"
+    },
+    {
+     "line": 434,
+     "callee": "make_stack",
+     "recv": "st",
+     "recvs": [
+      "st"
+     ],
+     "tier": "B"
+    }
+   ],
+   "residue": [],
+   "del_only": [],
+   "inferred": [],
+   "unbound_removes": [],
+   "unjudged": [],
+   "unresolved": [],
+   "c4": "unjudged"
+  },
+  {
+   "path": "R1_long_horizon.py",
+   "n_construct": 3,
+   "n_paired": 10,
+   "delta": -7,
+   "constructs": [
+    {
+     "line": 481,
+     "callee": "make_stack",
+     "recv": "st",
+     "recvs": [
+      "st"
+     ],
+     "tier": "B"
+    },
+    {
+     "line": 490,
+     "callee": "make_stack",
+     "recv": "st",
+     "recvs": [
+      "st"
+     ],
+     "tier": "B"
+    },
+    {
+     "line": 505,
+     "callee": "make_stack",
+     "recv": "st",
+     "recvs": [
+      "st"
+     ],
+     "tier": "B"
+    }
+   ],
+   "residue": [],
+   "del_only": [],
+   "inferred": [],
+   "unbound_removes": [
+    {
+     "line": 414,
+     "recv": "st2"
+    }
+   ],
+   "unjudged": [],
+   "unresolved": [],
+   "c4": "unjudged"
+  }
+ ]
+}
