@@ -279,7 +279,9 @@ def run(root):
     files = [r for r in (scan_file(p, root, factories, ambiguous) for p, _ in trees)
              if r and r["n_construct"]]
     files.sort(key=lambda f: (-f["delta"], f["path"]))
-    return {"root": str(root), "n_files": len(files), "skipped": skipped,
+    # ★ 不写绝对路径：产物必须在本地镜像与 trainer 上**逐字节相同**
+    #   （写 `str(root)` 会让 md5 恒不同 ⇒ tree_gate 方向3 永久假分叉）。
+    return {"root": ".", "n_files": len(files), "skipped": skipped,
             "bad_parse": bad, "factories": sorted(factories),
             "direct": sorted(direct), "ambiguous": sorted(ambiguous),
             "files": files}
