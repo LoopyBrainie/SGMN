@@ -41,13 +41,18 @@ POS_TOL = 0.25                  # `A16` 锚格与 `P136-0J` 的一致性带（`R
 REF_J = 0.137368                # `P136-0J` seed 20261028 `G050|both` 的 `r_end^S`
 
 # `REV 1.1` §2：主判五格「每键写 38 次」；`A16` 锚格 `600` 步（与上游同口径）
+# `REV 1.3` §1（`DEF-136K-006`）：`cap=0.50` 在 `n>=4` 精确绑定 ⇒ 必须补一组
+# **`cap` 不绑定**的同 `n` 格，才能把「交织数」与「`cap` 截断」分开。
+CAP_FREE = 1e6                  # 实际等于不截断（`u<=1` 恒成立）
 CELLS = [
-    ("C1",   1,  0.05, 38,  True),
-    ("C4",   4,  0.05, 152, True),
-    ("C16",  16, 0.05, 608, True),
-    ("L01",  16, 0.01, 608, True),
-    ("L00",  16, 0.0,  608, True),
-    ("A16",  16, 0.05, 600, False),
+    ("C1",   1,  0.05, 38,  True,  CAP),
+    ("C4",   4,  0.05, 152, True,  CAP),
+    ("C16",  16, 0.05, 608, True,  CAP),
+    ("L01",  16, 0.01, 608, True,  CAP),
+    ("L00",  16, 0.0,  608, True,  CAP),
+    ("U4",   4,  0.05, 152, False, CAP_FREE),
+    ("U16",  16, 0.05, 608, False, CAP_FREE),
+    ("A16",  16, 0.05, 600, False, CAP),
 ]
 
 
@@ -236,13 +241,13 @@ def _writes_per_key(steps, n_keys):
     return steps // n_keys
 
 
-def run_cell(cell_name, n_keys, lam, steps, seed):
+def run_cell(cell_name, n_keys, lam, steps, seed, cap=CAP):
     name, nk, lm, stp, main = cell_name, n_keys, lam, steps, None
     J.ensure(seed)
     tok, model, facts, chunks, owner, g, st = J.BASE[seed]
 
     J.FREEZE = "both"                                   # `REV 1.1` §3：全部格子用冻结臂
-    J.ARM_CAP["cap"] = CAP
+    J.ARM_CAP["cap"] = cap
     J.ARM_CAP["arm"] = name
     J.PERIOD["period"] = nk
     del J.TRACE[:]
@@ -327,7 +332,7 @@ def run_cell(cell_name, n_keys, lam, steps, seed):
     nw_true = sum(1 for t in J.TRACE if t["no_write"])
     rec = {
         "cell": name, "n_keys": nk, "lam": lm, "steps": stp, "seed": seed,
-        "cap": CAP, "freeze": "both",
+        "cap": cap, "freeze": "both",
         "writes_per_key": _writes_per_key(stp, nk),
         "steps_done": len(losses), "diverged": bool(diverged), "W_finite": bool(w_ok),
         "w_calls": sum(int(getattr(m, "write_calls", 0)) for m in st.mems.values()),
@@ -426,6 +431,8 @@ def main():
     ap.add_argument("--algebra-selftest", action="store_true")
     ap.add_argument("--stage-a", action="store_true")
     ap.add_argument("--all", action="store_true")
+    ap.add_argument("--one", action="store_true",
+                    help="单格 × 单 seed，独立进程（DEF-136K-005：同进程连跑会状态泄漏）")
     ap.add_argument("--cell", default=None)
     ap.add_argument("--seed", type=int, default=None)
     a = ap.parse_args()
@@ -436,15 +443,35 @@ def main():
     if a.stage_a:
         stage_a()
         return
+    if a.one:
+        assert a.cell and a.seed, "--one 需要 --cell 与 --seed"
+        cell = [c for c in CELLS if c[0] == a.cell]
+        assert cell, "未知格 %s" % a.cell
+        c = cell[0]
+        cap = c[5] if len(c) > 5 else CAP
+        r = run_cell(c[0], c[1], c[2], c[3], a.seed, cap)
+        print("  %-5s n=%-3d λ=%-5s steps=%-4d cap=%-8g seed=%d  r_end=%.6g r∞=%.4g "
+              "r*=%.4g rho=%.6f u=%.4f"
+              % (c[0], c[1], c[2], c[3], cap, a.seed,
+                 r["r_end"] if r["r_end"] is not None else float("nan"),
+                 r["r_inf"] if r["r_inf"] is not None else float("nan"),
+                 r["r_star"] if r["r_star"] is not None else float("nan"),
+                 r["rho"] if r["rho"] is not None else float("nan"),
+                 r["u_med"] if r["u_med"] is not None else float("nan")), flush=True)
+        p = OUT / ("p136k_%s_%d.json" % (c[0], a.seed))
+        p.write_text(json.dumps(r, indent=1, ensure_ascii=False), encoding="utf-8")
+        print("  ✓ → %s" % p, flush=True)
+        return
     if a.all or a.cell:
         want = CELLS if a.all else [c for c in CELLS if c[0] == a.cell]
         assert want, "未知格 %s" % a.cell
         seeds = [a.seed] if a.seed else SEEDS
         for cell in want:
             name, nk, lm, stp = cell[0], cell[1], cell[2], cell[3]
+            cap = cell[5] if len(cell) > 5 else CAP
             recs = []
             for sd in seeds:
-                r = run_cell(name, nk, lm, stp, sd)
+                r = run_cell(name, nk, lm, stp, sd, cap)
                 recs.append(r)
                 print("  %-5s n=%-3d λ=%-5s steps=%-4d seed=%d  r_end=%.6g r∞=%.4g r*=%.4g "
                       "rho=%.6f u=%.4f (%.0fs)"

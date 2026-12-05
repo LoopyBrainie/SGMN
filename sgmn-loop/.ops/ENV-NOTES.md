@@ -2408,3 +2408,30 @@ N/A +2`，文档比实测旧 ⇒ 差 `+1/+1/−2`。**逐位吻合，无第三�
 3. **判「远端宕机」必须有远端自身证据**（如 `uptime`）；否则只能记「链路不可用，成因未定」。
 4. 一律用 `.ops/scripts/run_on_trainer.sh`（内含绑源 `-b`）与 `.ops/scripts/push52.sh`，**不要**裸 `ssh trainer`。
 5. `push52.sh <file>` 是**推单个文件**且**会自动 `mkdir -p` 目标目录**（`Cycle 355` 实测：它是本轮唯一一次推成功的命令；我自写的分片推法在目标目录不存在时会 `md5` 失败）—— 优先用它。
+
+---
+
+## `DEF-136K-007`（Cycle 379 实测 · ★★★ **`pkill -f` 会杀掉自己的启动命令**）
+
+**症状**：`ssh trainer '… pkill -f "run_formal136k" ; for S in …; do nohup bash …/run_formal136k.sh & done; echo done'`
+**整条命令零输出**（连 `echo` 都没有），`/tmp/*.log` 一个都没生成，`done=` 计数不变。
+看起来像「后台任务没起来」，实际是**自己把自己杀了**。
+
+**真因**：`pkill -f` 匹配的是**完整命令行**，而 `bash -c` 的那一整条命令里**同时**含有
+`pkill -f "run_formal136k"` **和** `nohup bash dir136/probes/run_formal136k.sh`
+⇒ 后者正是前者的匹配目标 ⇒ `pkill` 把**当前 shell 自己**杀掉，后面的 `for`/`echo` 全没执行。
+
+**两次重犯**：第一次用 `pkill -f "run_formal136k"`（匹配到自己的启动串）；
+第二次改成 `pkill -f "run_formal136[k]"` 以为方括号能躲开，**但同一条命令的后面**仍写着
+`probe136k_floor`（用于诊断的 `pgrep -fc probe136k_floor`）⇒ 又被自己匹配到。
+
+**纪律（可机械核对）**：
+1. **`pkill` 与启动/诊断必须分成两条独立的 ssh 调用** —— 杀的时候，命令行里**不得**出现待杀程序的任何**明文**形态。
+2. **全用方括号**，且**整条命令内**（含 `echo`/`pgrep`/注释）**一律**只用方括号形态：
+   `pkill -f "probe136[k]_floo[r]"`、`pgrep -fc "probe136[k]_floo[r]"`。
+   ★ 只要有一处写了明文，那一处就会成为匹配目标。
+3. 判断「后台是否起来」**不要**靠那条被杀的 shell 的 `echo`；要在**下一条** ssh 调用里查
+   `pgrep -fc` + `ls /tmp/*.log`。
+4. 实测通过形态（本次采用）：先一次调用 `pkill`（方括号），再**另一次**调用只做
+   `for S in …; do SEED_ONLY=$S setsid nohup bash … & done; sleep 5; ls …` ⇒ 3 个日志、6 个进程（3 driver + 3 python）。
+5. `setsid` + `< /dev/null` 是必要的：否则 ssh 会话结束时子进程可能被 SIGHUP 带走（本次 `setsid` 后稳定存活）。
