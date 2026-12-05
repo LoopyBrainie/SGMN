@@ -199,7 +199,21 @@ def read_pkg_member(zip_path, rel):
 def classify(root, name, fbytes, size, buckets):
     """把一个「内容不在包内」的根级文件归到四类之一。返回 (cls, note)。"""
     # —— artifact：构建产物自身。收进包即自引用（包内嵌一份自己 ⇒ 永不收敛）——
-    if name.lower().endswith(".zip") or name == ".ops_pack.log":
+    # ★★★ `P136K-PKG`（Cycle 380 · 决定三百七十）：根级 `MANIFEST.md` **也按名字**归 artifact。
+    #   病灶（实测，Cycle 379 `repack` rc=15）：根级 `MANIFEST.md` 是**旧 `repack.sh` 的产物**
+    #   （`P135-63` 已把生成器改成**直接写进包**，不再写源树 ⇒ 根级那份是**残留**）。
+    #   而 `rebuild_full.sh` 的 `_SRC_DIGEST` **刻意排除** `MANIFEST.md`（`! -name "MANIFEST.md"`，
+    #   正确：否则「生成 MANIFEST」会反过来改指纹、构成自指）。两边一撞 ⇒
+    #   **对指纹不可见、却在输出里可见**：它此前走 `classify()` 的**内容**分支，
+    #   随「包内 `03_LEDGERS/MANIFEST.md` 是否已长大到把它变成严格前缀」而在
+    #   `external`（85 项）↔ `superseded`（84 项）之间**翻转** ⇒ `00_SCOPE.md` 变
+    #   ⇒ `00_MANIFEST.md`（它记 `00_SCOPE.md` 的 md5）连带变 ⇒ **整包变**，而**指纹不变**
+    #   ⇒ 复现闸门 rc=15。实测两个存档的差异**只有** `00_SCOPE.md` + `00_MANIFEST.md` 两件。
+    #   ⇒ 按**名字**归类（与 `.zip`/`.ops_pack.log` 同口径）：`artifact` 行**不记 size/md5**
+    #     ⇒ 行文本与「它在不在、多大、内容如何」**全部无关** ⇒ 结构性清空该类。
+    #   ★ 为什么不是「把源树里那份删掉」：`一切皆留档`；且删掉只是让今天不触发，
+    #     下一次任何写根级 `MANIFEST.md` 的旧路径复活就又回来 —— 按名字归类才是清类。
+    if name.lower().endswith(".zip") or name in (".ops_pack.log", "MANIFEST.md"):
         return "artifact", "构建产物本身；入包会自引用（包内嵌一份自己）"
 
     # —— loop-memory：loop 工作内存，非实验证据 ——
@@ -272,7 +286,11 @@ def load_prefixes(pkgdir, zip_path, rels, maxn):
 #     ③ 若占位是 0 字节，会被 `compute` 的「内容已在包内」去重掉（空文件 md5 恒定）⇒ **占位无效**（实测踩过）。
 #   ★ 这不削弱门A：产物**缺没缺**由三条硬断言各管一段（`-f` 存在性、字节数 > 0、`全包 md5 复核`），
 #     门A 管的是「声明集合 == 重算集合」这件事本身，无权、也无须过问产物是否生成成功。
-ALWAYS_ARTIFACTS = ("SGMN_LOOP_full.zip", "LOOP_REPORT_full.zip")
+# ★★★ `P136K-PKG`（Cycle 380）：`MANIFEST.md` 进本名单 —— 与两个 zip 同理，
+#   目的是让它的 `artifact` 行**无条件存在**（磁盘上有没有都写同一行、同一句文案）。
+#   只改 `classify()` 不够：文件**缺席**时 `compute()` 的 `todo` 里没有它 ⇒ 行消失 ⇒
+#   仍然随「在不在」变。两条一起才封死。
+ALWAYS_ARTIFACTS = ("SGMN_LOOP_full.zip", "LOOP_REPORT_full.zip", "MANIFEST.md")
 # ★★ 这两个产物的 `note` 必须**唯一**：无论 gen 时磁盘上有没有它们，写进 `00_SCOPE.md` 的那句话
 #   必须逐字相同。否则会出现一个极隐蔽的「假可复现性破坏」：
 #     zip 存在 ⇒ 走 `classify()` 的默认 artifact 文案；zip 不在（上一次构建失败后被 trap 撤走）
