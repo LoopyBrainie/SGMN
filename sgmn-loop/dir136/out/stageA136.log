@@ -1,0 +1,47 @@
+/opt/pytorch/lib64/python3.13/site-packages/torch/cuda/__init__.py:68: FutureWarning: The pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please report this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+Loading weights:   0%|          | 0/290 [00:00<?, ?it/s]Loading weights:   0%|          | 1/290 [00:00<01:02,  4.61it/s]Loading weights:  67%|██████▋   | 195/290 [00:00<00:00, 767.34it/s]Loading weights: 100%|██████████| 290/290 [00:00<00:00, 683.88it/s]
+事实 32；块 600×64；σ=[1, 4, 25, 14, 10, 22, 21, 28, 24, 20, 23, 18, 27, 3, 29, 7, 6, 8, 19, 5, 16, 26, 30, 17, 2, 13, 31, 11, 15, 12, 0, 9]
+
+=== Stage A ===
+[PASS] S136-5: sigma: multiset=True bij=True nofix_idx=True nofix_val=True
+[PASS] S136-8: train=16 eval=16 union=32 (need 32) inter=0
+/mnt/sgmn/home/ec2-user/sgmn-loop/dir90/R1_task90.py:191: UserWarning: Converting a tensor with requires_grad=True to a scalar may lead to unexpected behavior.
+Consider using tensor.detach() first. (Triggered internally at /__w/pytorch/pytorch/torch/csrc/autograd/generated/python_variable_methods.cpp:820.)
+  return float(-lp[cand_ids[0]])
+[PASS] S136-1: ORACLE acc_item=1.0000 (need >=0.90) n_item=96
+  [fp 0] γ_in=0.00000000 ‖h̄‖=40.488311 ‖m̄‖=40.203547 ratio=0.00000000 ⇒ γ_next=0.29870083
+  [fp 1] γ_in=0.29870083 ‖h̄‖=41.281296 ‖m̄‖=41.114357 ratio=0.29749291 ⇒ γ_next=0.29780430
+  [fp 2] γ_in=0.29780430 ‖h̄‖=41.275842 ‖m̄‖=41.108131 ratio=0.29659427 ⇒ γ_next=0.29781006
+  [fp 3] γ_in=0.29781006 ‖h̄‖=41.275877 ‖m̄‖=41.108170 ratio=0.29660004 ⇒ γ_next=0.29781002
+[PASS] S136-2|20261028: gamma_fp conv_at=3 gamma*=0.29781002 ratio=0.29660000 dev=0.000e+00 m_bar=41.108170
+  [fp 0] γ_in=0.00000000 ‖h̄‖=40.488311 ‖m̄‖=41.364214 ratio=0.00000000 ⇒ γ_next=0.29031938
+  [fp 1] γ_in=0.29031938 ‖h̄‖=42.002526 ‖m̄‖=43.246326 ratio=0.29891647 ⇒ γ_next=0.28806954
+  [fp 2] γ_in=0.28806954 ‖h̄‖=41.983197 ‖m̄‖=43.225849 ratio=0.29659605 ⇒ γ_next=0.28807337
+  [fp 3] γ_in=0.28807337 ‖h̄‖=41.983229 ‖m̄‖=43.225883 ratio=0.29660001 ⇒ γ_next=0.28807337
+[PASS] S136-2|20261104: gamma_fp conv_at=3 gamma*=0.28807337 ratio=0.29660000 dev=0.000e+00 m_bar=43.225883
+  [fp 0] γ_in=0.00000000 ‖h̄‖=40.488311 ‖m̄‖=41.213302 ratio=0.00000000 ⇒ γ_next=0.29138245
+  [fp 1] γ_in=0.29138245 ‖h̄‖=41.289278 ‖m̄‖=41.935984 ratio=0.29594632 ⇒ γ_next=0.29202605
+  [fp 2] γ_in=0.29202605 ‖h̄‖=41.293944 ‖m̄‖=41.940820 ratio=0.29660068 ⇒ γ_next=0.29202538
+  [fp 3] γ_in=0.29202538 ‖h̄‖=41.293939 ‖m̄‖=41.940815 ratio=0.29660000 ⇒ γ_next=0.29202538
+[PASS] S136-2|7: gamma_fp conv_at=3 gamma*=0.29202538 ratio=0.29660000 dev=0.000e+00 m_bar=41.940815
+[PASS] S136-10: OFF nll means={'20261028': 14.963865786791, '20261104': 14.963865786791, '7': 14.963865786791} spread=0.000e+00 (need <1e-12; D-168 anchor 14.963865786790842)
+  [MEM seed=20261028] γ=0.297810 nll̄=18.1139 acc(题)=0.000 S90=0.0755 viol=0 div=False 99.8s
+  [MEM seed=20261104] γ=0.288073 nll̄=31.9565 acc(题)=0.000 S90=0.064 viol=0 div=False 99.8s
+  [MEM seed=7] γ=0.292025 nll̄=17.3058 acc(题)=0.062 S90=0.0619 viol=0 div=False 99.8s
+[PASS] S136-4: phase3 write_calls delta per seed={'20261028': {'8': 600, '12': 600, '16': 600}, '20261104': {'8': 600, '12': 600, '16': 600}, '7': {'8': 600, '12': 600, '16': 600}} (need 600 per layer x 3 layers); eta_eff>0=True
+[PASS] S136-3: MEM S90_post={'20261028': 0.0755, '20261104': 0.064, '7': 0.0619} gates<=0.50
+  ★★ DEF-390-01: S136-3 通过**不是证据**。
+  S90 正是写规则的目标函数 ⇒ 重建写必然把它压小。
+  本条只证明「装置按设计装好」；§7.2-7 的答案
+  只能由判据（区 A / 区 B）给出。
+[PASS] S136-6: W finite=True rel(W-W0)/W0 per seed={'20261028': {8: 0.035917, 12: 0.051034, 16: 0.053742}, '20261104': {8: 0.035941, 12: 0.050642, 16: 0.05349}, '7': {8: 0.036639, 12: 0.051332, 16: 0.053103}} per_layer_across_seeds={'8': [0.035917, 0.035941, 0.036639], '12': [0.051034, 0.050642, 0.051332], '16': [0.053742, 0.05349, 0.053103]} same_order=True
+[PASS] S136-7: eval write_calls {8: 19, 12: 19, 16: 19} -> {8: 19, 12: 19, 16: 19}
+  [S136-9] rho=0.0500 => gamma*=0.05036281
+  [S136-9] rho=0.1500 => gamma*=0.15103253
+  [S136-9] rho=0.2966 => gamma*=0.29781002
+  [S136-9] rho=0.4500 => gamma*=0.45106734
+  [S136-9] rho=0.6000 => gamma*=0.60139121
+[PASS] S136-9: gamma*(rho) monotone=True over grid [0.05, 0.15, 0.2966, 0.45, 0.6] => {'0.05': 0.050363, '0.15': 0.151033, '0.2966': 0.29781, '0.45': 0.451067, '0.6': 0.601391}
+
+★ Stage A: 12/12 PASS
