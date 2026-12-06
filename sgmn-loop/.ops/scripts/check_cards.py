@@ -804,7 +804,87 @@ def _k28_wiring():
     return (tuple(sorted(GLOBAL)), bool(auto.get(28)), len(auto))
 
 
-GLOBAL = {28: k28}
+# ---------------------------------------------------------------------------
+# K29 · 队列**可做**优先序（`P136-8`，Cycle 387；`inbox.md` 2026-12-06 指令之二）
+#
+#   `K28` 用**原始顶部**（忽略受阻）；`K29` 用**顶部可做**（排除受阻）。
+#   ⇒ `DIR-*` 被**受阻占据在顶部**时 `K28` 判 `PASS`，而队列实际可做的第一条是非 `DIR`
+#     —— 这正是 Cycle 359–386 的形态（`DIR-136` 受阻置顶、实际在做 `P136-*` 探针）。
+#   ★ 两条**都用「同类比同类」**：`K29` 拿「顶部**可做**」比「存在**可做** DIR」，
+#     **不**拿原始顶部比可做 DIR（否则重演 `DEF-136K5-007` 的「口径不一致」）。
+#
+#   ★★ 边界（与 `K28` 同族，必须与判据一起读）：只读 `task.md`，
+#     **观察不到**某个 cycle 实际执行了什么。见 `CARD-CHECKLIST.md` `K29` 边界段。
+# ---------------------------------------------------------------------------
+#   ★ 受阻锚点**有意不用裸词** `受阻`：`task.md` 的行是超长单行，
+#     裸词会被明细散文误命中（实测全库仅 `DIR-136` 一行命中两个锚点）。
+_K29_BLOCKED_ANCHORS = ("\uff08\u2605\u53d7\u963b", "\u3010**\u53d7\u963b**")
+
+
+def _k29_rows(text):
+    """按文件顺序返回 `[(id, blocked), …]`，只取 open 行。`id` 可 `None`（无 id 的元任务）。
+
+    ★ 与 `_k28_parse` 的唯一差别：多带一个 `blocked` 位。复用同一 `_K28_ID_RE`，
+      保证两条判据的 id 口径**不会各写一份**而漂移（两路口径必分叉的教训）。
+    """
+    rows = []
+    for ln in text.splitlines():
+        if not ln.startswith(_K28_OPEN):
+            continue
+        m = _K28_ID_RE.match(ln)
+        rows.append((m.group(1) if m else None,
+                     any(a in ln for a in _K29_BLOCKED_ANCHORS)))
+    return rows
+
+
+def _k29_judge(text, interp):
+    """纯判据：给定 `task.md` 文本 ⇒ `PASS`/`FAIL`/`N/A`。
+
+    ★ `N/A` 与 `PASS` **严格区分**（`P135-62`）：队列空 / 无可做行 / 可做行里无 DIR，
+      都**不是**通过 —— 分别是「无从判」「全都不可做」「没有可做的 DIR 就不存在 DIR 优先」。
+    """
+    rows = _k29_rows(text)
+    if not rows:
+        return R(NA, "task.md 无 open 行", interp,
+                 reason="队列空 ⇒ 无从判优先序（不是通过）")
+    doable = [(i, b) for (i, b) in rows if not b]
+    if not doable:
+        return R(NA, f"open {len(rows)} 项，全部受阻", interp,
+                 reason="无可做任务 ⇒ 无从判优先序（不是通过）")
+    dirs = [i for (i, _b) in doable if i and i.startswith("DIR-")]
+    if not dirs:
+        return R(NA, f"可做 {len(doable)}/{len(rows)} 项，其中无 DIR-*", interp,
+                 reason="没有**可做的** DIR 任务就无所谓 DIR 优先"
+                        "（★ DIR 存在但受阻 ≠ 可做 DIR，见 K29 边界）")
+    top, _topb = doable[0]
+    if top and top.startswith("DIR-"):
+        return R(PASS, f"顶部可做 {top}；可做 DIR {len(dirs)}/{len(doable)} 项", interp)
+    return R(FAIL, f"顶部可做 {top or '(无 id)'} 非 DIR-*，而队列有 {len(dirs)} 个可做 DIR"
+                   f"（首个 {dirs[0]}）", interp)
+
+
+def k29():
+    """`K29` 全局判据：读 `task.md` 并判队列**可做**优先序。"""
+    interp = ("按指令执行：顶部**可做**行不是 DIR-*、而队列中存在**可做** DIR-* ⇒ 违规"
+              "（形式判据，不验实际执行，见 K29 边界）")
+    p = _k28_task_md()                      # ★ 同一份路径解析，不另写一份
+    if not p.is_file():
+        return R(NA, f"无 {p}", interp,
+                 reason="本宿主不持有 task.md（.pi/ 不入 git、不入包）⇒ 队列不可见")
+    try:
+        text = p.read_text(encoding="utf-8")
+    except OSError:
+        return R(NA, f"读不到 {p}", interp, reason="IO 失败")
+    return _k29_judge(text, interp)
+
+
+def _k29_wiring():
+    """`K29` 的接线：(`GLOBAL` 键, 清单是否标 `\u2460\u81ea\u52a8\u5316`, `\u2460` 条目数)。"""
+    auto = checklist_auto()
+    return (tuple(sorted(GLOBAL)), bool(auto.get(29)), len(auto))
+
+
+GLOBAL = {28: k28, 29: k29}
 
 
 def _global_run():
@@ -1746,7 +1826,7 @@ def selftest():
     _t25("-K28-6 无 id 的元任务占顶部 ⇒ FAIL（『★★』不许绕过）",
          _k28_judge("- [ ] **★★ 元规矩**（无 id）\n- [ ] **`DIR-9`**（x）\n", "t").status, FAIL)
     _t25("-K28-7 清单真的把它标成 ①自动化（否则注册表与清单脱钩）",
-         _k28_wiring(), ((28,), True, 14))
+         _k28_wiring(), ((28, 29), True, 15))
     # ★★ K28-8：证明**累计层**不空转 —— 把 `GLOBAL[28]` 临时换成恒 FAIL 的桩，
     #   `_global_run()` 的 `stat[FAIL]` 必须从 0 变 1。否则 `--priority` 的 rc 恒 0。
     #   （本夹具只改内存里的 dict，不改文件；finally 复原。）
@@ -1758,6 +1838,30 @@ def selftest():
         GLOBAL[28] = _real28
     _t25("-K28-8 累计层不空转：桩恒 FAIL ⇒ stat[FAIL]=1（--priority 的门口）",
          _st[FAIL], 1)
+
+    # ★★★ K29（`P136-8`）：判「顶部**可做**」而非原始顶部。
+    #   关键三条：① 受阻 DIR 不得当挡箭牌；② 全部受阻 ⇒ N/A（不是通过）；
+    #            ③ 受阻 DIR 存在但无可做 DIR ⇒ N/A（★ 本条的**自认缺口**，见清单边界）。
+    _t25("-K29-1 顶部可做是 DIR ⇒ PASS",
+         _k29_judge("- [ ] **`DIR-9`**（x）\n- [ ] **`P1`**（y）\n", "t").status, PASS)
+    _t25("-K29-2 ★ 受阻 DIR 置顶 + 可做 P ⇒ FAIL（本轮要防的漂移：Cycle 359–386 形态）",
+         _k29_judge("- [ ] **`DIR-9`（★受阻 · Cycle 1）** —— 【**受阻** · x】\n"
+                    "- [ ] **`P1`**（y）\n- [ ] **`DIR-2`**（z）\n", "t").status, FAIL)
+    _t25("-K29-3 ★ 受阻 DIR 置顶、队列无其它 DIR ⇒ N/A（不是通过；本条自认缺口）",
+         _k29_judge("- [ ] **`DIR-9`（★受阻 · Cycle 1）** —— 【**受阻** · x】\n"
+                    "- [ ] **`P1`**（y）\n", "t").status, NA)
+    _t25("-K29-4 可做行里无 DIR ⇒ N/A（不是通过）",
+         _k29_judge("- [ ] **`P1`**（y）\n- [ ] **`P2`**（z）\n", "t").status, NA)
+    _t25("-K29-5 队列空（只有已完成）⇒ N/A",
+         _k29_judge("## 标题\n- [✅] **`DIR-1`**（已做）\n", "t").status, NA)
+    _t25("-K29-6 ★ 裸词「受阻」在**明细散文**里不得把 P 误判为受阻 ⇒ 仍 FAIL",
+         _k29_judge("- [ ] **`P1`**（y）★ 上一轮受阻于此\n"
+                    "- [ ] **`DIR-2`**（z）\n", "t").status, FAIL)
+    _t25("-K29-7 🟡 不占位 ⇒ 顶部可做实为 P、队列有可做 DIR ⇒ FAIL",
+         _k29_judge("- [🟡] **`DIR-9`**（等用户）\n- [ ] **`P1`**（y）\n"
+                    "- [ ] **`DIR-2`**（z）\n", "t").status, FAIL)
+    _t25("-K29-8 清单真的把它标成 ①自动化（注册表与清单不脱钩）",
+         _k29_wiring(), ((28, 29), True, 15))
 
     ok += ok25
     bad += bad25
@@ -4704,7 +4808,7 @@ def main():
     ap.add_argument("--all", action="store_true")
     ap.add_argument("--selftest", action="store_true")
     ap.add_argument("--priority", action="store_true",
-                    help="只跑全局纪律 K28（队列优先序）⇒ rc 可作硬门（--all 的 rc 不可）")
+                    help="只跑全局纪律 K28/K29（队列优先序 + 可做优先序）⇒ rc 可作硬门（--all 的 rc 不可）")
     ap.add_argument("--probe-k15-scope", action="store_true")
     ap.add_argument("--probe-guard-coverage", action="store_true")
     ap.add_argument("--probe-semantic-discipline", action="store_true")
