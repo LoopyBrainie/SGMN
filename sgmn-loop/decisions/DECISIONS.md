@@ -20961,3 +20961,48 @@ CENSORED 那一轮的读数**不删**：已另存为 `dir136/out/main_CENSORED_3
 ⑤ 不混报 `Δ_inject` 与 `Δ_content`。⑥ 不合并两区。
 ⑦ **不**回答「真实 LLM 上的任务收益」⇒ `D-176` 边界② **只被部分关闭**。
 ⑧ `S136-3`/`S137-*` 通过**不是证据**（`DEF-390-01`）。
+
+### 十、`repack` 的严格相等闸门**不重建参照** —— 正确顺序是 `commit → tree_gate → repack`
+
+本 cycle 提交后直接 `push52` + `repack`，得 **`rc=13`**：
+`★★ 严格相等闸门未通过：台账/根级文档已分叉（DIFF:evidence/table.md, DIFF:DIRECTION-REGISTER.md）`。
+
+★ **我先猜「竞态」**（push 与 repack 落盘重叠）—— **逐件 `md5sum` 推翻**：
+本地 / `git show HEAD:...` / trainer 三处 **md5 完全相同**（`fa1835e6…` / `0355ef46…`）。
+★★ 再猜「未 commit」—— 也不成立（`git status` 干净，`HEAD=7d0e0fb` 已含这两个文件）。
+★★★ **第三次去读判据本身**（`repack.sh:176-200` 的注释），真因写在脚本自己那里：
+
+> 「参照侧 = **git**，而 trainer 上**没有 git** ⇒ 参照清单只能从本机 ship 过来，
+> 它的**新鲜度是"运输步骤"的属性，不是本闸门的属性**。……
+> 想拿到真正新鲜的参照，用**本地** `.ops/scripts/tree_gate.sh`（它从 live git 重建并 ship）。」
+
+⇒ `repack` 用 `.ops/state/git-tree-manifest.txt` 作 `--ref`，**不重建它**；
+`push52` 只推文件、**不更新参照**。⇒ 参照仍是我上一次 `tree_gate` 时的旧快照。
+
+★★ **正确顺序**：`commit` → **`tree_gate.sh`（重建并 ship 参照）** → `repack`。
+实测：跑一次 `tree_gate.sh`（`参照已生成：3757 条清单 / 3894 条索引` + `已 ship`）后，
+`repack` **rc=0 ×2**，门A/门B/门C 全过（`3841/3841`），可复现性断言通过（两次 zip md5 同 `a4b8d397…`）。
+
+★★★ **与 `Cycle 393` 的异同（必须分清，否则会套错解释）**：两者报的是**同一个红**、
+**不同的因** ——
+- `Cycle 393`：**未 commit** ⇒ git HEAD 落后 trainer（参照是 HEAD，故 DIFF）；
+- `Cycle 394`（本条）：**已 commit，但参照未刷新** ⇒ 参照是旧 HEAD 的快照。
+★ 共同纪律：**先逐件核验（md5 三处比）再归因，且最终以读判据源码为准**。
+★ 三次猜错的代价是 3 次 `repack`（各约 80 s），可接受；但若继续猜下去就会开始改闸门——
+  那才是真正的危险（改尺子让卡变绿）。
+
+### 十一、本 cycle 六道闸门全绿（收尾实测）
+
+| 闸门 | 读数 |
+|---|---|
+| `audit_consistency` | **全部通过**（修掉 2 项：`DENOM` 130→131、`DIRECTION-REGISTER` 补 `DIR-137`） |
+| `audit_counts` | **rc = 0** |
+| `tree_gate` | **绿 ×2**（参照 `3757` 条清单 / `3894` 条索引；严格相等域 `12` 件逐字节相等） |
+| `repack` | **rc = 0 ×2**；**门A ✓ 门B ✓ 门C ✓（`3841/3841`）**；可复现性断言通过（两次 zip `a4b8d397…`） |
+| `MANIFEST` | 记录行 `3886`、重复行 `0`、同路径不同 md5 `0` |
+| `check_cards --dirs 137` | **PASS 8 · FAIL 0 · N/A 5** |
+| `check_cards --priority` | **PASS 2 · FAIL 0**（顶部 `DIR-137-impl`） |
+
+★ 另记：`audit_consistency` 初跑报 **2 项未通过**，都是**我加卡未同步台账**的机械后果
+（`DENOM` 分母、`DIRECTION-REGISTER` 缺条目）。★ 修法遵「只增不改」：旧 `DENOM 130` 降为
+`DENOM-HISTORY` 保留，不删。
