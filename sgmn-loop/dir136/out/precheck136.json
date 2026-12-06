@@ -1,0 +1,145 @@
+{
+ "checks": [
+  {
+   "tag": "S136-P0",
+   "pass": true,
+   "detail": "import 仅 stdlib ['ast', 'hashlib', 'json', 'math', 'pathlib', 'random', 'sys']"
+  },
+  {
+   "tag": "S136-P0b",
+   "pass": true,
+   "detail": "必需常量全部抓到（缺 无）"
+  },
+  {
+   "tag": "S136-P1a",
+   "pass": true,
+   "detail": "卡片 §4.4 抓到 13 个冻结项"
+  },
+  {
+   "tag": "S136-P1b",
+   "pass": true,
+   "detail": "n_region 由事实数×seed 数现算 = 16×6 = 96（卡片 96/96）"
+  },
+  {
+   "tag": "S136-P1c",
+   "pass": true,
+   "detail": "alpha_region == alpha_total/2（0.0005 vs 0.001）"
+  },
+  {
+   "tag": "S136-P1d",
+   "pass": true,
+   "detail": "seed 数一致（区间 6/6、ρ 扫描 3/3）"
+  },
+  {
+   "tag": "S136-P1e",
+   "pass": true,
+   "detail": "z_crit 标为 derived（`K7`：只冻整数/有理数，浮点做派生）"
+  },
+  {
+   "tag": "S136-P1f",
+   "pass": true,
+   "detail": "s90_gate = 0.5（预注册 ① 原值）"
+  },
+  {
+   "tag": "S136-P1g",
+   "pass": true,
+   "detail": "target_contraction = 0.5（与 P136-0N2 TARGET 同值）"
+  },
+  {
+   "tag": "S136-P2a",
+   "pass": true,
+   "detail": "五臂齐备（OFF/INJ/MEM/MIS/ORACLE）"
+  },
+  {
+   "tag": "S136-P2b",
+   "pass": true,
+   "detail": "ORACLE 标为正对照（`S136-1` 尺子能力）"
+  },
+  {
+   "tag": "S136-P2c",
+   "pass": true,
+   "detail": "阶段③（重建写）与 eta_li 钳制规则在卡内明写"
+  },
+  {
+   "tag": "S136-P3a",
+   "pass": true,
+   "detail": "判决表 7 行齐备（实得 7）"
+  },
+  {
+   "tag": "S136-P3b",
+   "pass": true,
+   "detail": "`K22`：显式含 size > α ⇒ 不可采用 条款"
+  },
+  {
+   "tag": "S136-P3c",
+   "pass": true,
+   "detail": "第三态分支在卡内（`K11` 每分支有归宿）"
+  },
+  {
+   "tag": "S136-P4a",
+   "pass": true,
+   "detail": "z_crit 由 alpha_region 现算 = 3.290527"
+  },
+  {
+   "tag": "S136-P4b",
+   "pass": true,
+   "detail": "训练区功效与卡片一致（现算 0.821140，卡面 0.821140）"
+  },
+  {
+   "tag": "S136-P4c",
+   "pass": true,
+   "detail": "留出区（翻正）功效与卡片一致（现算 0.999027，卡面 0.999027）"
+  },
+  {
+   "tag": "S136-P4d",
+   "pass": true,
+   "detail": "两区 se 与卡片一致（1.26014 / 1.57211）"
+  },
+  {
+   "tag": "S136-P4e",
+   "pass": true,
+   "detail": "n=48 且 alpha 不摊薄时功效仅 0.4550 ⇒ 6 seed 有据（不是随手加的）"
+  },
+  {
+   "tag": "S136-P5a",
+   "pass": true,
+   "detail": "两区均值复算合计 = -2.369250（归档 −2.3693，差 5.00e-05）"
+  },
+  {
+   "tag": "S136-P5b",
+   "pass": true,
+   "detail": "第16层：未钳收缩量 6.3933e+06（>2 ⇒ 发散）、钳后 eta=2.3462e-12、收缩量=0.500000"
+  },
+  {
+   "tag": "S136-P5c",
+   "pass": true,
+   "detail": "例3：se=1.26014 z=4.2102 power=0.821140 三式可复算"
+  },
+  {
+   "tag": "S136-P6a",
+   "pass": true,
+   "detail": "值多重集 == VALUE_POOL[i%27] 的 32 项多重集"
+  },
+  {
+   "tag": "S136-P6b",
+   "pass": true,
+   "detail": "σ 四项：同多重集=True 双射=True 下标无不动点=True **值**无不动点=True"
+  },
+  {
+   "tag": "S136-P6c",
+   "pass": true,
+   "detail": "分区互斥且穷尽：train=16 eval=16 交=0 并=32"
+  },
+  {
+   "tag": "S136-P7",
+   "pass": true,
+   "detail": "stdout 不含判据归宿名（`K19`）；违规 = 无"
+  }
+ ],
+ "vals_digest": "6c38435376bbed3d",
+ "summary": {
+  "pass": 27,
+  "fail": 0,
+  "na": 0
+ }
+}

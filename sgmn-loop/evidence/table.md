@@ -3017,7 +3017,9 @@ WITHDRAWN: D-149 55 -> 54
 > 只有目录、没有冻结卡片：算尝试或未完成 loop，不计入方向总体；
 > 是否已有 `VERDICT.md`：只影响方向的收尾状态，不影响它是否算一个方向。
 
-DENOM: source=revolve_direction 129
+DENOM-HISTORY: source=revolve_direction 129（`Cycle ≤390` 的值；**已过期**，见下方唯一有效声明）
+DENOM: source=revolve_direction 130
+> DENOM-NOTE(Cycle 391): `DIR-136` 方向卡冻结（`revolve/DIR-136/DIRECTION_rev136_v10.md`）⇒ 分母 129 → 130。上一行旧声明**保留、不删改**（一切皆留档）。
 
 ★ **分母变动留痕（Cycle 355）**：`128 → 129`。按上列用户裁定**机械重算**的结果 ——
   新增一份**现存且可核验**的冻结卡片：`DIR-135`（`rev 1.0`，Cycle 354 冻结，
