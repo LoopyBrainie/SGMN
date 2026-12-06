@@ -1,0 +1,37 @@
+{
+ "checks": [
+  {
+   "name": "A3K-7a u \u6052\u7b49",
+   "ok": true,
+   "detail": "max|u-u*|=1.388e-17"
+  },
+  {
+   "name": "A3K-7a \u8d1f\u4f8b(\u6f0f \u03bb)",
+   "ok": true,
+   "detail": "max|u-u*|=9.336e-02\uff08\u5e94 >1e-6\uff09"
+  },
+  {
+   "name": "A3K-7b \u03c1 vs \u7a20\u5bc6",
+   "ok": true,
+   "detail": "rho=0.9346427075 dense=0.9346427075 rel=2.38e-16"
+  },
+  {
+   "name": "A3K-7c tracked \u7a97\u53e3(\u672b\u5faa\u73af slot<nk)",
+   "ok": true,
+   "detail": "tracked=5.000000 all3=2.000000\uff08\u5e94 5 / 2 \u4e14\u4e0d\u7b49\uff09"
+  },
+  {
+   "name": "A3K-7c \u8d1f\u4f8b(slot<=nk)",
+   "ok": true,
+   "detail": "tracked(slot<=nk)=2.000000\uff08\u5e94\u9000\u5316\u6210 all3=2.000000 \u21d2 \u5939\u5177\u80fd\u533a\u5206\uff09"
+  },
+  {
+   "name": "A3K-7d \u6279\u5e8f\u5b88\u536b(\u524d nk \u69fd=\u8ffd\u8e2a\u952e)",
+   "ok": true,
+   "detail": "\u4e94\u683c P=[4, 5, 7, 11, 15] \u5168\u90e8\u6ee1\u8db3 slot<4 \u21d2 \u8ffd\u8e2a\u952e"
+  }
+ ],
+ "pass": 6,
+ "fail": 0,
+ "total": 6
+}

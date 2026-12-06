@@ -1,0 +1,92 @@
+{
+ "checks": [
+  {
+   "name": "A3K-1 \u5199\u6b21\u6570 m=0",
+   "ok": true,
+   "detail": "w_calls=456 \u671f\u671b=456"
+  },
+  {
+   "name": "A3K-2 period m=0",
+   "ok": true,
+   "detail": "period=4 P=4 frozen_hits=444"
+  },
+  {
+   "name": "A3K-3 |u-u*| m=0",
+   "ok": true,
+   "detail": "u_dev_max=1.388e-17"
+  },
+  {
+   "name": "A3K-4 cap \u4e0d\u7ed1\u5b9a m=0",
+   "ok": true,
+   "detail": "cap_bound_n=0"
+  },
+  {
+   "name": "A3K-5 W \u6709\u9650 m=0",
+   "ok": true,
+   "detail": "W_finite=True diverged=False"
+  },
+  {
+   "name": "A3K-8 \u03bb \u5feb\u7167 m=0",
+   "ok": true,
+   "detail": "{'8': 0.05, '12': 0.05, '16': 0.05}"
+  },
+  {
+   "name": "A3K-9 cap \u4f59\u91cf>0 m=0",
+   "ok": true,
+   "detail": "cap_slack_min=9.167e-08"
+  },
+  {
+   "name": "A3K-1 \u5199\u6b21\u6570 m=11",
+   "ok": true,
+   "detail": "w_calls=1710 \u671f\u671b=1710"
+  },
+  {
+   "name": "A3K-2 period m=11",
+   "ok": true,
+   "detail": "period=15 P=15 frozen_hits=1665"
+  },
+  {
+   "name": "A3K-3 |u-u*| m=11",
+   "ok": true,
+   "detail": "u_dev_max=1.388e-17"
+  },
+  {
+   "name": "A3K-4 cap \u4e0d\u7ed1\u5b9a m=11",
+   "ok": true,
+   "detail": "cap_bound_n=0"
+  },
+  {
+   "name": "A3K-5 W \u6709\u9650 m=11",
+   "ok": true,
+   "detail": "W_finite=True diverged=False"
+  },
+  {
+   "name": "A3K-8 \u03bb \u5feb\u7167 m=11",
+   "ok": true,
+   "detail": "{'8': 0.05, '12': 0.05, '16': 0.05}"
+  },
+  {
+   "name": "A3K-9 cap \u4f59\u91cf>0 m=11",
+   "ok": true,
+   "detail": "cap_slack_min=6.958e-11"
+  },
+  {
+   "name": "A3K-7c' tracked\u2260analyze m=11",
+   "ok": true,
+   "detail": "tracked=0.427777 analyze=0.161775\uff08m>0 \u5fc5\u987b\u4e0d\u540c\uff09"
+  },
+  {
+   "name": "A3K-6 \u951a m=0 \u2248 P136-0K2 F4",
+   "ok": true,
+   "detail": "got=0.428709 F4=0.428709 rel=0.000\uff08\u22640.25\uff09"
+  },
+  {
+   "name": "A3K-6 \u8d1f\u4f8b(u*=0.5)",
+   "ok": true,
+   "detail": "got=0.231437 rel=0.460\uff08\u5e94 >0.25\uff09"
+  }
+ ],
+ "pass": 17,
+ "fail": 0,
+ "total": 17
+}
