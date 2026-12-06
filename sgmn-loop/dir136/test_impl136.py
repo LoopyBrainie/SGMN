@@ -116,6 +116,21 @@ def main():
     # ---- T10：`DEF-390-01` 标注必须打印（S136-3 通过时）
     chk("T10 DEF-390-01 标注打印", "DEF-390-01" in SRC and "不是证据" in SRC)
 
+    # ---- T11：`DEF-393-01` — guards_ok **不得**只读进程内变量
+    #   病灶：`--stage main` 与 `--stage A` 是两次独立进程 ⇒ `RES["stageA_ok"]`
+    #   从未被设置 ⇒ 旧写法读成 False ⇒ state=CENSORED、两区判决被作废。
+    #   ★ 判法查**缺陷形态**（只读 RES.get），不查"有没有兜底"这种模糊条件。
+    _g = [l for l in SRC.splitlines() if "guards_ok =" in l]
+    chk("T11 guards_ok 不直接吃进程内变量",
+        not any("bool(RES.get(\"stageA_ok\"))" in l for l in _g),
+        "实测行: %s" % _g)
+    # ---- T12：兜底必须读**归档件**，且缺失时**报错**（不得静默 True/False）
+    chk("T12 兜底读归档 stageA.json", 'stageA.json' in SRC)
+    chk("T13 归档缺失则拒出判决", "SystemExit" in SRC and "拒绝出判决" in SRC)
+    # ---- T14：不得把缺失默认成 True（那等于废掉守卫，P135-84 同族）
+    chk("T14 不把缺失默认成 True",
+        'RES.get("stageA_ok", True)' not in SRC and "get(\"stageA_ok\", True)" not in SRC)
+
     print("\n%s" % ("★ 全部通过" if not FAIL else "★ 失败 %d 项：%s" % (len(FAIL), FAIL)))
     return 0 if not FAIL else 1
 

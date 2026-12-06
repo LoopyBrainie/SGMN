@@ -648,7 +648,31 @@ def formal(tok, model, facts, chunks, facts_mis, train_keys, eval_keys):
             di += [float(off[str(i)]) - float(inj[str(i)]) for i in range(n_facts)]
 
     # ---- 守卫与终态判定（卡片 §4.5 序 1..7；每分支有归宿）
-    guards_ok = bool(RES.get("stageA_ok"))
+    # ★ DEF-393-01（Cycle 393）：`guards_ok` **不得**只读进程内变量。
+    #   病灶：`--stage main` 与 `--stage A` 是**两次独立进程**，前者从不会设置
+    #   `RES["stageA_ok"]` ⇒ 旧写法读成 `False` ⇒ `state=CENSORED`、两区判决被
+    #   强制改写为 `NOT-COMPUTED`，**把一次已完整算出的判据作废**。
+    #   正确语义是「**必须有可核对的证据**」，不是「必须有进程内标志」：
+    #     ① 本进程跑过 Stage A ⇒ 用它；
+    #     ② 否则读**归档件** `dir136/out/stageA.json`（Stage A 的权威留档）；
+    #     ③ 两者皆无 ⇒ 明确报错退出，**不静默**当成 True 或 False。
+    #   ★ 两种默认值都是错的：默认 True 等于废掉守卫（`P135-84` 同族），
+    #     默认 False 会让「换个启动方式」永久 CENSORED。
+    if "stageA_ok" in RES:
+        guards_ok = bool(RES["stageA_ok"])
+        guards_src = "in-process"
+    else:
+        _sa = pathlib.Path(__file__).resolve().parent / "out" / "stageA.json"
+        if not _sa.exists():
+            raise SystemExit(
+                "★★ 守卫无证据：本进程未跑 Stage A，且归档件缺失 %s ⇒ 拒绝出判决" % _sa)
+        with open(_sa, encoding="utf-8") as _f:
+            _d = json.load(_f)
+        if "stageA_ok" not in _d:
+            raise SystemExit("★★ 归档件缺 stageA_ok 字段：%s ⇒ 拒绝出判决" % _sa)
+        guards_ok = bool(_d["stageA_ok"])
+        guards_src = "archived:%s" % _sa
+    print("  [guards] Stage A 来源 = %s；ok = %s" % (guards_src, guards_ok), flush=True)
     s90_gate_ok = True
     s90_bad = []
     for seed in seeds:
@@ -705,7 +729,8 @@ def formal(tok, model, facts, chunks, facts_mis, train_keys, eval_keys):
         "regions": out_regions,
         "delta_inject_mean_diag": float(np.mean(di)) if di else None,
         "delta_inject_n_diag": len(di),
-        "guards_ok": guards_ok, "s90_gate_ok": s90_gate_ok, "s90_violations": s90_bad,
+        "guards_ok": guards_ok, "guards_src": guards_src,
+        "s90_gate_ok": s90_gate_ok, "s90_violations": s90_bad,
         "finite_ok": fin_ok, "complete": complete,
         "nll_summary": {a: {"mean": float(np.mean([v for v in RES["nll"][f"{a}|{s}"].values()]))
                             for s in seeds if f"{a}|{s}" in RES["nll"]}
