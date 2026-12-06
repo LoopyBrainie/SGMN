@@ -1,0 +1,122 @@
+{
+  "checks": [
+    {
+      "name": "A4-5a median(\u524d2)=0.50",
+      "ok": true,
+      "detail": "got=0.500000"
+    },
+    {
+      "name": "A4-5a median(\u540e3)=0.30",
+      "ok": true,
+      "detail": "got=0.300000"
+    },
+    {
+      "name": "A4-5a P4-2 \u53e3\u5f84 0.60\u22640.75",
+      "ok": true,
+      "detail": "ratio=0.600000"
+    },
+    {
+      "name": "A4-5a M(5)=0.30 A(5)=0.40 X(5)=0.90",
+      "ok": true,
+      "detail": "M=0.300000 A=0.400000 X=0.900000"
+    },
+    {
+      "name": "A4-5a band(4) = 0.30/0.50/0.50",
+      "ok": true,
+      "detail": "p5=0.300000 p50=0.500000 p95=0.500000"
+    },
+    {
+      "name": "A4-5a M(4)=0.50 \u2208 band(4)",
+      "ok": true,
+      "detail": "M(4)=0.500000 band=[0.300000,0.500000]"
+    },
+    {
+      "name": "A4-5a rel_spread=2.667\u22650.30",
+      "ok": true,
+      "detail": "rel_spread=2.6667"
+    },
+    {
+      "name": "A4-5b \u8d1f\u4f8b rel_spread=0 <0.30",
+      "ok": true,
+      "detail": "rel_spread=0.000000"
+    },
+    {
+      "name": "A4-5b \u8d1f\u4f8b P4-2 \u6bd4\u503c=1.0 >0.75",
+      "ok": true,
+      "detail": "ratio=1.000000"
+    },
+    {
+      "name": "A4-5c band \u7f6e\u6362\u4e0d\u53d8(\u987a\u5e8f\u65e0\u5173)",
+      "ok": true,
+      "detail": "C(5,q) \u5b50\u96c6\u679a\u4e3e\u5bf9 r \u4e0e\u5176\u9006\u5e8f\u7ed9\u51fa\u540c\u4e00 band"
+    },
+    {
+      "name": "A4-5c \u8d1f\u4f8b(\u8bef\u53d6\u524d\u7f00 \u21d2 band \u9000\u5316)",
+      "ok": true,
+      "detail": "p5=0.300000\uff08\u6b63\u786e\u5e94\u4e3a 0.30\uff1b\u82e5\u8bef\u53d6\u524d\u7f00\u5219\u9000\u5316\u6210 0.50 \u21d2 \u672c\u9879\u7ea2\uff09"
+    },
+    {
+      "name": "A4-5d \u672b\u5faa\u73af\u9010\u69fd\u62bd\u53d6",
+      "ok": true,
+      "detail": "got=[20.0, 21.0, 22.0, 23.0, 24.0]\uff08\u672b\u5faa\u73af = \u7b2c 3 \u5708\uff09"
+    },
+    {
+      "name": "A4-5d \u8d1f\u4f8b \u91cd\u590d\u69fd \u21d2 None",
+      "ok": true,
+      "detail": "got=None\uff08\u91cd\u590d\u672b\u69fd\u65f6\u5fc5\u987b None\uff1b\u521d\u7248 seq[:-1] \u69fd\u4ecd\u9f50\u5168\u3001\u6293\u4e0d\u5230\uff09"
+    },
+    {
+      "name": "A4-1 \u5199\u6b21\u6570",
+      "ok": true,
+      "detail": "w_calls=1710 \u671f\u671b=1710"
+    },
+    {
+      "name": "A4-1b n_trace \u5b8c\u6574",
+      "ok": true,
+      "detail": "n_trace=1710 \u671f\u671b=1710"
+    },
+    {
+      "name": "A4-2 \u9010\u69fd\u4e0a\u4e2d\u4f4d == analyze",
+      "ok": true,
+      "detail": "recomputed=0.161774890736 analyze=0.161774890736"
+    },
+    {
+      "name": "A4-3 tracked \u524d4\u69fd == r_end_tracked",
+      "ok": true,
+      "detail": "recomputed=0.427776691147 tracked=0.427776691147"
+    },
+    {
+      "name": "A4-4 X(q) \u5355\u8c03\u4e0d\u964d",
+      "ok": true,
+      "detail": "x_monotone=True"
+    },
+    {
+      "name": "A4-6 \u951a == 0K3 \u7684 M11",
+      "ok": true,
+      "detail": "got=0.161774890736 ref=0.161774890736 rel=0.00e+00"
+    },
+    {
+      "name": "A4-7 period==15 \u4e14 frozen_hits \u6052\u7b49\u5f0f",
+      "ok": true,
+      "detail": "period=15 frozen_hits=1665 \u671f\u671b=1665(=n_layers*(steps-P))"
+    },
+    {
+      "name": "A4-8 \u03bb \u5feb\u7167",
+      "ok": true,
+      "detail": "{'8': 0.05, '12': 0.05, '16': 0.05}"
+    },
+    {
+      "name": "A4-9 u/cap \u9010\u5199\u5b88\u536b",
+      "ok": true,
+      "detail": "u_dev=1.39e-17 cap_bound_n=0 slack_min=6.96e-11"
+    },
+    {
+      "name": "A4-10 \u9010\u952e\u5411\u91cf\u5b8c\u6574\uff08\u65e0\u7f3a\u69fd\uff09",
+      "ok": true,
+      "detail": "vector_ok=True"
+    }
+  ],
+  "pass": 23,
+  "fail": 0,
+  "total": 23
+}
