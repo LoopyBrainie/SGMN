@@ -22266,3 +22266,72 @@ if len(_u) > 40:
    **不得**说「这些脚本确定崩过」。
 4. ★ 仍**不是**全树硬闸门（`repack.sh` 里 `grep -c undef` = 0）；`rc=1` 的合法来源包含**片段**。
 5. ★★ 取读数**必须用 `rc`**（`P406-2` 的教训）。 6. ★ 未改判据、未跑实验、未动 `evidence/table.md`。
+
+## `P413-1`：两个「以当前形态不可能跑成功」的脚本，**不伤及**已发布证据行
+
+**判决：不伤及。** 两个缺陷都真实存在（非误报），但**都不在任何已发布证据行的生成路径上**。
+文件① = **(C)**（证据来自另一个脚本）；文件② = **(B)**+**（C）**+**（A）** 三路并存。
+
+★ **结构性理由（不是概率）**：这两个缺陷都**崩在写产物之前** ⇒ 进程非零退出、`json`/`log` **不落盘**
+⇒ **没有产物 ⇒ 没有错误读数**。能污染证据的缺陷是「跑完了但算错」，这两个是「跑不完」。
+★★ 反过来说：若修好后重跑，会**覆盖**现有产物（尤其 `R3_clean_memory.py` 会覆盖 DIR-12 的
+`R3_results.json`）⇒ **`P413-2` 必须先处理此风险**。
+
+### 一、文件① `R3_clean_memory.py:669`（`h2ppp`）⇒ **(C)**
+
+* **可达性**：祖先链 `Call@669 → Expr → FunctionDef@298(main) → Module`，**无任何 `Try`** ⇒ 必抛。
+* **写产物在更后面**：`:673–674` 才写 `R3_results.json` ⇒ **该版本永远写不出自己的结果文件**。
+* **它声称的产物已失**：`:675` 打印 `DIR-11 R3`；`ledger.md:896–899` 的 DIR-11 条目写产物为
+  `revolve/DIR-11/rounds/R3_clean_memory.py` + **`R3_smoke_results.json`**。
+  机械核：**`revolve/DIR-11/` 整个目录不存在**；**`R3_smoke_results.json` 全树零命中**
+  ⇒ 与已知 `DEF-118-23`（`DIR-01…18` 产物缺失）**同源**，非新缺陷。
+* **磁盘 `R3_results.json` 不是它写的**：该 JSON 顶层
+  `['dir','round','type','n_docs','r','eta','branches']`、`dir="DIR-12"`、含 `branches`；
+  而 `R3_clean_memory.py` 里 `branches` **出现 0 次**，其 `res` 用 `checks`/`comparisons`/`summary_pass`。
+  **产出者锁定** `R3_structure.py`：`:45–46` 初始化 `{"dir":"DIR-12","round":"R3",…,"branches":{}}`，
+  **`:156` 写 `(HERE/"R3_results.json")`** ⇒ 逐键同构；mtime 亦一致（py `20:27` → json `20:28`）。
+  ★ `REPORT.md:1034–1035` 也把 `R3_structure.py`+`R3_results.json` 归 **DIR-12**。
+  ★ **真隐患**：两个脚本都写 `HERE/"R3_results.json"` ⇒ 同名产物冲突（已并入 `P413-2`）。
+* **(C) 的证明强度：整表级。** `R4_results.json`（`R4_perpos_write.py` 产出，自述 `dir="DIR-11", round="R4"`，
+  是 `R3_clean_memory.py` 的**超集**：同批 `K10_pure_full` 干净记忆臂 + 全套 `H2ppp/H3ppp/H6ppp/K11_vs_base`）
+  与 `ledger.md:933–948` 的 DIR-11 结果表**逐位吻合**：
+  `K1 0.0074→0.007407`、`K2 0.0333→0.033333`、`K3/K4 0.0000`、`K6 0.0019→0.001852`、
+  `K10 0.0056→0.005556`、`P4 0.0093→0.009259`、`H5' +1.5478 t=+22.00` 为 **JSON 内原串**；
+  `H1 mean=0.02592593 / p_sign=0.00719738 / consistent=false` 对上「+0.0259, p=0.0072, 跨种子不一致」。
+
+### 二、文件② `dir91/R2_task91.py:699`（f-string 的 `l`）⇒ **(B)**+**（C）**+**（A）**
+
+* **可达性**：`Try@692` 为 **`handlers=0, orelse=0, finalbody=1`** 的纯 `try/finally`（**无 `except`**）
+  ⇒ `NameError` 穿透 `stage_a` → `main` → `SystemExit(main())`；写产物在 `:787`/`:835`/`:896` 更后面。
+* **（A）`--stage main`/`scan` 绕过**：`main()` `:785 if a.stage in ("A","all"): stage_a(...)`
+  ⇒ `--stage main` **不调用** `stage_a`。实证 `dir91/out/main.json`：`stageA` **为空（0 条）**，
+  且有 `summary`/`verdict_raw`/`arms`（`BASE|/INJ|/MEM|` × 3 seed）= `--stage main` 形态；
+  该次 `verdict_raw` 自判 **`arm_valid: false`** ⇒ 那次读数**本就无效**。
+* **（B）已发布 Stage A 来自**尚无该段的旧版本**（内容证据）**：
+  `dir91/out/stageA.json` 的 `stageA` **19 条** = `A91-1…8, A91-12, A91-9, A91-10, A91-13, A91-14,
+  A91-11a, A91-11b-guard, A91-11b, A91-16, A91-17, A91-18`；
+  当前文件同序列为 `…A91-16, A91-17,` **`A91-19, A91-20, A91-21,`** `A91-18`（22 条）
+  ⇒ **缺口恰是 671–710 行新增的三段**。★ 数量自洽：19 − 1（子守卫）= **18**，与 `VERDICT.md:8`
+  的「**16/18 PASS**」逐字对上。
+* **（C）`A91-19/20/21` 来自独立探针 `dir91/probe91_guards.py`**：其 `:28–29` 打印格式与
+  `dir91/CONVENTION-AUDIT.md:129` 的 `[A91-20] pre_nonnull=[]  writes=[599, 599, 599]  expect=599  => PASS`
+  **逐位同构**；`A91-19` 的 `8.5701e-01/8.3878e-01/8.6116e-01` 亦即 `revisions.md:991` 的「84~86%」。
+  ★ 该探针 `undef_scan` = `rc=0`，且只 `import stage_a` 而**从不调用**。
+* **全库隔离性**：导入 `R2_task91` 的文件 **71 个**，导入 `stage_a` 的**仅 `probe91_guards.py` 一个**且不调用
+  ⇒ 唯一调用点 = `R2_task91.py:786` 自己。`probe91_{kpool,woform,womap,lowrank,wsinfo,valread,tgtstruct,valuetok}.py`
+  看似调 `stage_a`，但**各自 `def stage_a`** 且 6 参（本文件 5 参）⇒ **同名不同物**。
+
+### 三、边界
+
+1. ★★★ 本结论**只**覆盖「这两个脚本是否为已发布证据的来源」；**不**覆盖 `P412-1` §5 里另外 4 个真缺陷
+   （`sgmn_module_keys.py` / `dir44/probe44.py` / `dir104/R1_task104.py` / `dir128/probes/an128.py`）的可达性。
+2. ★★ 「证据成立」的强度**分层，不得混报**：文件①达**字符级/整表级**；文件②(B) 达**序列级**、
+   (A) 达**结构级**。
+3. ★★ **未重跑任何实验** —— 全部结论基于**静态代码结构 + 磁盘产物内容比对**。若日后重跑，
+   不得把本轮判定追认为「当时也跑对了」。
+4. ★ **(B) 的「旧版本」无 git 历史可比**（`R2_task91.py` 只有一次归档提交 `e41b508`）⇒ 任务行原要求的
+   `git log`/`git show` **客观不可得**，已用更强的**内容证据**（守卫清单缺口）替代并显式说明。
+5. ★ `dir91/out/stageA.json` 的 mtime（`Nov 23 11:23`）与同批 `probe91_*.json` 完全一致
+   ⇒ 那是**批量恢复/打包时间戳**，**不得**当作运行时刻证据（故文件②不用 mtime 立论）。
+6. ★ 未改任何脚本（留 `P413-2`）、未动 `COVERAGE-v24.md` 状态格、未改 `evidence/table.md` 任何旧行。
+   `ledger.md` 与 `DIR-91/VERDICT.md` 的更正为**纯追加**（机械核 `git diff --numstat`：`+1/-0`、`+40/-0`）。

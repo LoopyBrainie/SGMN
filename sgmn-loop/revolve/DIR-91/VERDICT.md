@@ -1236,3 +1236,43 @@ $W_o$ 的**输出映射**（$v\to$ 答案 token）；若对角优势本身不足
    的臂上同样为 `0`）⇒ **`acc_train` 的下降不得归因于可分性**。
 7. 判决表辖域缺陷（`DEF-98-01`）已由 **rev 3.5.1** 更正（`all → any`），
    **阈值一字未改**，两版判决（`INCONCLUSIVE` / `SEPARABLE_BUT_UNREADABLE`）**并列留档**。
+
+---
+
+## 附注（`P413-1` · `Cycle 414` 追加，**不改上文任何一行**）
+
+★ 背景：`Cycle 413`（`P412-1`）修好 `undef_scan.py` 后全树普查，判定 `dir91/R2_task91.py:699`
+处**真缺陷**（非误报）：f-string `f"…首块无 k_{l,0}）"` 里 `{l,0}` 是**元组表达式** ⇒ `l` **会被求值**，
+而全文件名为 `l` 的绑定**无**（AST 核：无 `Store`/形参/`except-as`/`global`），`l` 的 `Load` **只有 699**。
+该行祖先链到 `Try@692`，而 **`Try@692` 是 `handlers=0` 的纯 `try/finally`** ⇒ `NameError` **穿透** `stage_a` → `main`
+⇒ **该文件以当前形态在 `--stage A`/`all` 下跑不完**，也因此**写不出** `:787` 的 `stageA.json`。
+
+★ **对本 VERDICT 的影响：无。** 三条独立理由（详见 `revolve/P413-1-EVIDENCE-REACH.md` §2）：
+
+1. **（A）`--stage main` 完全绕过它** —— `main()` 的分支为 `:785 if a.stage in ("A","all"): stage_a(...)`
+   ⇒ `--stage main`/`scan` **不调用** `stage_a`。实证：`dir91/out/main.json` 的 `stageA` **为空（0 条）**，
+   同时有 `summary`/`verdict_raw`/`arms`（`BASE|/INJ|/MEM|` × 3 seed）= `--stage main` 的产物形态；
+   且该次 `verdict_raw` 自判 **`arm_valid: false`** ⇒ 那次读数**本就被判无效**。
+2. **（B）本文 §1 的「Stage A：16/18 PASS」来自**尚无该段的旧版本**。**
+   `dir91/out/stageA.json` 的 `stageA` 列表 **19 条**，序列为
+   `A91-1…8, A91-12, A91-9, A91-10, A91-13, A91-14, A91-11a, A91-11b-guard, A91-11b, A91-16, A91-17, A91-18`；
+   而当前文件同序列是 `…A91-16, A91-17,` **`A91-19, A91-20, A91-21,`** `A91-18`（22 条）。
+   ⇒ **缺口恰为 671–710 行新增的三段**（`A91-19`@671、`A91-20`@690、`A91-21`@703）。
+   ★ 数量自洽：19 − 1（子守卫 `A91-11b-guard`）= **18**，与本文「16/18」逐字对上。
+3. **（C）`A91-19/20/21` 那三条读数来自另一个独立探针** `dir91/probe91_guards.py`
+   （其 docstring 自述「只跑新增的三条 Stage A 守卫」）：该文件 `:28–29` 的打印格式与
+   `dir91/CONVENTION-AUDIT.md:129` 的 `[A91-20] pre_nonnull=[]  writes=[599, 599, 599]  expect=599  => PASS`
+   **逐位同构**；`A91-19` 的 `8.5701e-01/8.3878e-01/8.6116e-01`（`CONVENTION-AUDIT.md:126–128`）
+   亦即 `revisions.md:991` 的「相差 84~86%」。★ 该探针**无此缺陷**：`undef_scan.py` 对其 `rc=0`；
+   它只 `import stage_a` 而**从不调用**。
+
+★ **全库隔离性（机械普查）**：导入 `R2_task91` 的文件 **71 个**，其中导入 `stage_a` 的**仅
+`dir91/probe91_guards.py` 一个**且不调用 ⇒ 该 `stage_a` 的**唯一调用点**是 `R2_task91.py:786` 自己。
+`dir91/probe91_{kpool,woform,womap,lowrank,wsinfo,valread,tgtstruct,valuetok}.py` 看似调用
+`stage_a(...)`，但它们**各自 `def stage_a`**（各 1 个）且签名 6 参（本文件 5 参）⇒ **同名不同物**。
+
+★ **边界**：本条**不**声称「`R2_task91.py` 无其它缺陷」（全文件仍有其余未核处），
+也**不**覆盖 `P412-1` §5 里另外 4 个真缺陷的可达性；**未重跑任何实验**，结论全部基于
+**静态代码结构 + 磁盘产物内容比对**。★ 另：本文所说的"旧版本"**无 git 历史可比**
+（`R2_task91.py` 只有一次归档提交 `e41b508`），故 (B) 的证据是 **JSON 内守卫清单的缺口**（硬事实），
+不是 `git diff`。
