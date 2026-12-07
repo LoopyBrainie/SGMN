@@ -2133,6 +2133,40 @@ def selftest():
          _uf("bad_fn", "xs=[1,2]\ndef f():\n    return [zzz for k in xs]\n"), 1)
     _t26("-UF-4 ★★ 同一推导式里 `for` 目标合法、另一名字未定义 ⇒ rc=1（最锐利：既不许误报 `k`、不许漏报 `yyy`）",
          _uf("bad_cond", "xs=[1,2]\nA=[k if k>0 else yyy for k in xs]\n"), 1)
+
+    # ★★★ `P406-1`（`Cycle 410`）：**退出码三态**。本段专钉「工具崩了」与「文件违规」不同形。
+    #   ★ 背景：旧版 `ast.parse` 对**缩进片段**抛 `IndentationError` ⇒ 解释器以 `rc=1` 退出
+    #     ⇒ 与「真有未定义名」**在退出码上同形**。闸门只看得见 `rc` ⇒ 要么误伤好文件、
+    #     要么漏放坏文件。
+    #   ★★ 为什么不能只钉 `rc=2` 一条：把 `sys.exit(2)` 误写成 `sys.exit(0)` 也是 2≠1，
+    #     必须**同时**钉「≠0」（漏放）与「≠1」（误伤）。下面 `-UF-5` 钉 `2`，
+    #     `-UF-6`/`-UF-7` 分别在**能解析**的文件上钉 `1`/`0` ⇒ 三态两两可分。
+    #   ★★★ 为什么还要钉 stderr：`rc=2` 可能来自「显式 `sys.exit(2)`」也可能来自
+    #     任何一个**未捕获异常**（解释器以 2 退出——例如 `AttributeError`、`UnicodeDecodeError`）。
+    #     光看 rc 分不出这两者 ⇒ 必须钉它**说了**「不可判定 / 未分析」。
+    #     `-UF-8` 就是这一条：断言 stderr 同时含「不可判定」与「未」分析。
+    _t26("-UF-5 ★★★ 缩进片段（`IndentationError`）⇒ rc=2（不可判定，≠通过、≠违规；`P406-1` 本体）",
+         _uf("indent", "xs=[1,2]\n    A={k for k in xs}\n"), 2)
+    _t26("-UF-6 ★★ 能解析的普通真未定义名 ⇒ rc=1（钉住「违规」态可解析时仍报 1，与 2 可分）",
+         _uf("bad_plain", "def f():\n    return undefined_name_xyz\n"), 1)
+    _t26("-UF-7 ★★ 干净文件 ⇒ rc=0（钉住「通过」态：把 exit(2) 误写成 exit(0) 时 `-UF-5` 会红，"
+         "而此条仍绿 ⇒ 两向可钉，不是单向）",
+         _uf("clean", "xs=[1,2]\ndef f():\n    return xs\n"), 0)
+
+    def _uf_err(tag, body):
+        """同 `_uf`，但返回 `(rc, stderr)` —— 钉「它**说话了**」。"""
+        import tempfile as _tf
+        with _tf.TemporaryDirectory() as _d:
+            _f = pathlib.Path(_d) / f"{tag}.py"
+            _f.write_text(body, encoding="utf-8")
+            _r = subprocess.run([sys.executable, str(ROOT / ".ops/scripts/undef_scan.py"),
+                                 str(_f)], capture_output=True, text=True)
+            return _r.returncode, _r.stderr
+
+    _uf8_rc, _uf8_err = _uf_err("indent2", "y=1\n  z=2\n")
+    _t26("-UF-8 ★★★ rc=2 必须**说话**（stderr 含「不可判定」且声明「未」分析）—— 否则未捕获异常"
+         "与显式 exit(2) 同形，闸门无法分辨工具坏了还是文件违规",
+         (_uf8_rc, ("不可判定" in _uf8_err) and ("未" in _uf8_err)), (2, True))
     ok += ok26
     bad += bad26
     print(f"   （其中 `DEF-400-03` 的 `undef_scan` 推导式作用域夹具 {ok26 + bad26} 条）")

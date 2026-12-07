@@ -1,6 +1,24 @@
+# ★★★ 退出码三态（`P406-1`，`Cycle 410`）：`0` 干净 / `1` 真有未定义名 / `2` **不可判定**。
+#   ★ 为什么必须分开：本脚本是**强制门槛**，而闸门只看得见 `rc`。旧版 `ast.parse` 抛异常
+#     ⇒ 解释器以 `rc=1` 退出 ⇒ **「工具崩了」与「文件违规」在退出码上同形**。
+#     两种误判都致命：把崩溃当违规 ⇒ 误伤（好文件被拒）；把违规当崩溃 ⇒ 漏放（坏文件过关）。
+#   ★★ 与 `--selftest` 的 `⓪b` 三态纪律（`0` 绿 / `1` 真不符 / `>1` 不可判定）同源；
+#     `check_test_hooks.py` 的 `2=不可判定 / 3=用法` 是同一族先例。
+#   ★ 触发形态（`Cycle 406` 普查 9 个）：`dir20/_blk_{crit,main,stageA}.py`、`dir21/_blk_*21.py`、
+#     `revolve/DIR-20/_blk_*.py` 是**缩进片段**（不是完整模块）⇒ `IndentationError`。
+#     `IndentationError` 是 `SyntaxError` 的子类 ⇒ 捕后者即够。
+#   ★★★ 关键：`rc=2` **既不等于通过、也不等于违规**。调用方必须单独处置，
+#     **不得**把 `2` 折算成 `0`（漏放）或 `1`（误伤）。
 import ast, builtins, pathlib, sys
 src = pathlib.Path(sys.argv[1]).read_text(encoding="utf-8")
-tree = ast.parse(src)
+try:
+    tree = ast.parse(src)
+except SyntaxError as _e:
+    # ★ 说清楚「**未**分析」，否则 stderr 沉默会被读成「没问题」。
+    print("⚠ 不可判定：`%s` 无法解析（%s: %s，第 %s 行），故**未**分析；"
+          "本结果**不是**通过，也**不是**违规。"
+          % (sys.argv[1], type(_e).__name__, _e.msg, _e.lineno), file=sys.stderr)
+    sys.exit(2)
 
 # ★★★ 推导式/生成器在 py3 里是**独立作用域**：其 `for` 目标**不是**外层局部名。
 #   ⇒ 本常量是**唯一来源**，函数层与模块层**共用**。
