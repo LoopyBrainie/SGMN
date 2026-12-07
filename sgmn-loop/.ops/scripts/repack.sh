@@ -7,6 +7,23 @@ ROOT=${SGMN_ROOT:-/home/ec2-user/sgmn-loop}
 LOG=$ROOT/.ops_pack.log
 say() { echo "[$(date -u +%H:%M:%S)] $*" | tee -a "$LOG"; }
 
+# ★★★ `Cycle 397`（`DEF-397-06`）：**实验在跑时禁止打包**。
+#   实测（`Cycle 397` 05:00）：剂量扫描 04:57 启动，05:00 跑 `repack` ⇒ 门C 报
+#   `dir137/out/dose137.json` 与 `dir137/out/dose137.log` **内容不在包内**。
+#   ★ 根因**不是** `SRC_LIST` 漏件（它是 `dir*` 通配、已覆盖 `out/`），而是**并发竞态**：
+#     日志正被写入 ⇒ 枚举时刻的 md5 ≠ 打包时刻的内容 ⇒ 归档里是**半截**文件。
+#   ★★ 危险之处：MANIFEST 在**同一时刻**生成 ⇒ 两边自洽 ⇒ `md5sum -c` **事后永远抓不到**
+#      这份损坏。只有门C 的"内容在场"判据能抓。⇒ 必须在源头拦。
+#   ★ 判据 = GPU 上有计算进程。**不用 `pgrep -f`**（会自匹配，见 `DEF-392-04`）。
+if [ "${SGMN_ALLOW_LIVE_PACK:-0}" != "1" ] && command -v nvidia-smi >/dev/null 2>&1; then
+  _live=$(nvidia-smi --query-compute-apps=pid --format=csv,noheader 2>/dev/null | grep -c . || true)
+  if [ "${_live:-0}" -gt 0 ]; then
+    say "★★ 检测到 ${_live} 个 GPU 计算进程 ⇒ **实验正在写 dir*/out/**，此时打包会产出"半截"日志且事后无法检出 ⇒ 中止。"
+    say "   ★ 等实验结束再打包；确实要打包请显式设 SGMN_ALLOW_LIVE_PACK=1（后果自负）。"
+    exit 13
+  fi
+fi
+
 # ★★★ P135-31（Cycle 300 · 决定二百八十八）：**确定性生成锚点**
 #   病灶：本脚本把 `$(date -u "+%Y-%m-%d %H:%M:%S")` 内嵌进包内文档 ⇒ 每打一次包，
 #   包内就有文档内容不同（实测 4 件：01_FRAMEWORK/00_PROVENANCE.md、03_LEDGERS/MANIFEST.md、

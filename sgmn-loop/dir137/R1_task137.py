@@ -146,6 +146,40 @@ def dump(name):
     (OUT / name).write_text(json.dumps(RES, ensure_ascii=False, indent=1), encoding="utf-8")
 
 
+def load(name):
+    """把已落盘的 `RES` **读回**（`Cycle 397` 补，`DEF-397-08`）。
+
+    ★★★ 为什么必须有它：`dump()` 只写不读 ⇒ `dose_scan` 里那句
+      `if k in RES["nll"]: continue`（本意是"续跑跳过"）**只在同一进程内有效**，
+      跨进程**完全不生效**。
+    ★★ 实测事故（`Cycle 397` 06:02）：重跑 `--stage dose` 时 `RES["nll"]` 从**空**开始，
+      `dump()` **整文件覆盖** ⇒ 把上一轮已跑完的 **51 臂** `dose137.json`
+      **冲成 11 臂** ⇒ **真实数据丢失**（只能重跑约 50 min 恢复）。
+    ★ 教训：**"看起来有幂等性"比"没有幂等性"更危险** —— 它会让人不做备份。
+    ★ 本函数**只补缺失的顶层键**，绝不覆盖已有内容（`setdefault` 语义）。
+    """
+    p = OUT / name
+    if not p.exists():
+        return False
+    try:
+        _old = json.loads(p.read_text(encoding="utf-8"))
+    except Exception as _e:                                  # noqa: BLE001
+        print("  [load] ★ 读 %s 失败（忽略，按空起跑）：%r" % (name, _e), flush=True)
+        return False
+    for k, v in _old.items():
+        if k == "nll" and isinstance(v, dict):
+            RES.setdefault("nll", {})
+            for kk, vv in v.items():
+                RES["nll"].setdefault(kk, vv)      # ★ 逐臂合并，不整块覆盖
+        elif k == "arms" and isinstance(v, dict):
+            RES.setdefault("arms", {})
+            for kk, vv in v.items():
+                RES["arms"].setdefault(kk, vv)
+        else:
+            RES.setdefault(k, v)
+    return True
+
+
 # ---------------------------------------------------------------- ρ 扫描（预注册 ③）
 # ★ `solve_gamma_star` 把 `RHO` 写成模块常量（卡片要求该函数**一字不改**），
 #   故另加一个带 `rho` 参数的薄封装：不动点方程完全相同，只换比例常数。
@@ -683,6 +717,22 @@ def crit137(facts, train_keys, eval_keys):
         if not (a.get("finite") and not a.get("diverged")):
             nonfin.append(k)
     ora = RES.get("oracle137", {})
+    # ★★★ `Cycle 397`（`DEF-397-07`）：`oracle137` **只在 `stage_a137` 里算**（`A137-7`）。
+    #   `--stage dose` **单独**跑时它从没被算过 ⇒ `ora` 为空 ⇒ `ora_ok=False`
+    #   ⇒ 落 `GRID-INADMISSIBLE`，而**违规集合是空 `{}`** ⇒ **空触发**。
+    #   ★★ 这是"**未计算被当成结论**"的又一例，且发生在**专为防此事而设**的归宿上。
+    #   ⇒ 空则从 `stageA.json` **读回**（与 `A137-1` 读回 `dir136/out/rho.json` 同型），
+    #     并在读数里标明来源，避免"看起来是本次算的"。
+    _ora_src = "本进程"
+    if not ora:
+        try:
+            _sa = json.loads((OUT / "stageA.json").read_text(encoding="utf-8"))
+            ora = _sa.get("oracle137") or {}
+            _ora_src = "stageA.json 读回"
+        except Exception as _e:                              # noqa: BLE001
+            print("  [crit137] ★ 读回 stageA.json 的 oracle137 失败：%r" % (_e,), flush=True)
+    if ora:
+        RES["oracle137"] = ora
     ora_ok = bool(ora) and all(float(v.get("acc_item", 0.0)) >= ORACLE_CAP_MIN
                                for v in ora.values())
 
@@ -740,6 +790,7 @@ def crit137(facts, train_keys, eval_keys):
     RES["crit137"]["guards_src"] = guards_src
     RES["crit137"]["guards_ok"] = bool(guards_ok)
     RES["crit137"]["oracle"] = ora
+    RES["crit137"]["oracle_src"] = _ora_src
     RES["crit137"]["s90_bad"] = s90_bad
     RES["crit137"]["nonfinite"] = nonfin
     RES["crit137"]["alpha_region"] = ALPHA_REGION
@@ -1262,6 +1313,13 @@ def main():
             return 1
     if a.stage == "A":
         return 0
+
+    # ★★★ `Cycle 397`（`DEF-397-08`）：**先读回已落盘结果**，否则 `dose_scan` 的
+    #   `if k in RES["nll"]: continue` 跨进程不生效，且 `dump()` 会整文件覆盖 ⇒ 数据丢失。
+    if a.stage in ("dose", "all"):
+        if load("dose137.json"):
+            print("  [load] dose137.json 已读回：nll=%d 臂（将跳过已完成项）"
+                  % len(RES.get("nll") or {}), flush=True)
 
     # ★★★ `Cycle 397`（`DEF-397-05`）：`--stage dose` **单独**调用时会绕过 `Stage A` 硬门
     #   （只有 `--stage all` 在上一段挡住了）。卡 §8 说「`Stage A` 未全绿不得进正式轮」，
