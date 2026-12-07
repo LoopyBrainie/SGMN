@@ -392,7 +392,7 @@ mkdir -p "$PKG/06_CONTINUITY/.ops/scripts"
 for _s in rebuild_full.sh repack.sh gen_manifest.sh tree_census.py tree_gate.sh audit_consistency.py audit_counts.py test_audit_counts.py \
           test_audit_boundary9.py test_audit_k27judge.py check_cards.py blind_copy.sh restore_out.sh \
           sync_check.sh scope_boundary.py empty_match_census.py \
-          check_backticks.py check_pins.py check_test_hooks.py undef_scan.py; do
+          check_backticks.py check_pins.py check_test_hooks.py undef_scan.py check_md5_pins.py; do
   cp -f "$ROOT/.ops/scripts/$_s" "$PKG/06_CONTINUITY/.ops/scripts/$_s" \
     || { say "★★ 打包脚本入包失败：$_s ⇒ 中止"; exit 7; }
 done
@@ -714,6 +714,12 @@ declare -a _MUST=(
              #   它本身经**变异测试**（模块级拼错 / 函数内拼错 / 真文件 三种判决正确），
              #   故不是空真守卫 ⇒ 归入必需品。
              "06_CONTINUITY/.ops/scripts/undef_scan.py"
+             # ★★ P138-1（Cycle 401）：**源码段 md5 钉子**的真计算闸门（`DEF-400-01` 的修法）。
+             #   入包理由同 `undef_scan.py`：归档里若没有它，「钉子到底有没有被真算过」
+             #   就**不可复核**；而它自己带 `--selftest`（翻转一位必报 / 长度钉错必报 /
+             #   假钉子对 6 种序列化命中 0）⇒ 不是空真守卫，故归入必需品。
+             #   ★ 它也是 `audit_consistency.py` ⑭ 的被调件；缺它会让 ⑭ 直接报未通过。
+             "06_CONTINUITY/.ops/scripts/check_md5_pins.py"
 )
 # ★★ P135-43（Cycle 305）：`-f` → `-s`。**注入实测**：把 `evidence/table.md` 置成 0 字节
 #   （文件仍在）⇒ `-f` 判据**照样绿**，而包内证据表是空的。当时会被门A 连带抓到（rc=14），
