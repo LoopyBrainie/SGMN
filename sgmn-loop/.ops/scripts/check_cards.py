@@ -36,6 +36,7 @@ import re
 import sys
 import tokenize
 import warnings
+import subprocess
 
 HERE = pathlib.Path(__file__).resolve().parent
 ROOT = pathlib.Path(__import__("os").environ.get("SGMN_ROOT", HERE.parent.parent))
@@ -884,7 +885,113 @@ def _k29_wiring():
     return (tuple(sorted(GLOBAL)), bool(auto.get(29)), len(auto))
 
 
-GLOBAL = {28: k28, 29: k29}
+_K30_CYCLE_RE = re.compile(r"[Cc]ycle\s+(\d+)")
+
+
+def _k30_handoff_md():
+    """`handoff.md` 路径 —— **调用时**解析（`ROOT` 可被夹具 monkeypatch）。
+
+    ★ 与 `task.md` 同处：它在 `sgmn-loop/` 的**上一级**（`1107/.pi/loop/handoff.md`）。
+      允许 `SGMN_HANDOFF_MD` 覆盖（夹具/异位运行）。
+    """
+    p = __import__("os").environ.get("SGMN_HANDOFF_MD")
+    if p:
+        return pathlib.Path(p)
+    return ROOT.parent / ".pi" / "loop" / "handoff.md"
+
+
+def _k30_head_msg():
+    """`HEAD` 提交信息；读不到返回 `None`（⇒ 不可判定，**不得**记 PASS）。
+
+    ★ 夹具用 `SGMN_HEAD_MSG` 覆盖，不依赖宿主是否有 git。
+    """
+    v = __import__("os").environ.get("SGMN_HEAD_MSG")
+    if v is not None:
+        return v
+    try:
+        r = subprocess.run(["git", "-C", str(ROOT), "log", "-1", "--format=%B"],
+                           capture_output=True, text=True, timeout=30)
+        return r.stdout if r.returncode == 0 else None
+    except Exception:
+        return None
+
+
+def _k30_judge(task_text, commit_msg, handoff_text, interp):
+    """纯判据：顶部**可做** DIR 的标识符必须在**产出物**（`HEAD` 提交 + `handoff`）里署名。
+
+    ★★★ **三态严格区分**（`P135-62` 族）：
+      · 无**可做** DIR ⇒ `N/A`（不是通过：没有 DIR 就无从要求署名；
+        ★ DIR 存在但受阻 ≠ 可做 DIR，同 `K29` 边界）；
+      · 产出物读不到 / 两产出物**不属同一 cycle** ⇒ `N/A` + 显式 reason
+        （判据**未计算**，不得记 PASS；也不得记 FAIL）；
+      · 同 cycle 且缺署名 ⇒ `FAIL`，并**点名是哪个产出物缺**。
+
+    ★★★ **为什么要 cycle 一致性守卫（本判据的关键设计）**：`handoff.md` 是在 **`repack` 之后**
+      才覆写的，故在 `repack` 内取到的两个产出物**天然可能属不同 cycle**
+      （`HEAD` = 本 cycle 的提交，`handoff` = 上一 cycle 的）。
+      若对不一致的输入直接判 `FAIL`，本闸门就会变成**假阴性机器**
+      （同 `CORR-39b`：把最可能的正常情形判成违规）⇒ 必须 `N/A` + 说清原因。
+
+    ★ **形式判据的边界（必须与判据一起读）**：它只验**署名**，
+      **不验**「本 cycle 真的做了那条 DIR」—— 在提交/`handoff` 里出现标识符，
+      不等于该工作真的发生。**完全的实质核验不可得**。故 `PASS` **不得**被引用为「已无跑偏」。
+    """
+    rows = _k29_rows(task_text)             # ★ 复用 K29 的 open/受阻口径，不另写一份
+    doable = [(i, b) for (i, b) in rows if not b]
+    dirs = [i for (i, _b) in doable if i and i.startswith("DIR-")]
+    if not dirs:
+        return R(NA, f"队列无可做 DIR-*（open {len(rows)} 项）", interp,
+                 reason="没有**可做的** DIR 任务 ⇒ 无从要求署名（不是通过）")
+    x = dirs[0]
+    if commit_msg is None or handoff_text is None:
+        return R(NA, f"顶部可做 DIR = {x}，但产出物读不到", interp,
+                 reason="读不到 HEAD 提交信息或 handoff.md ⇒ 判据未计算（不得记 PASS）")
+    h_first = next((ln for ln in handoff_text.splitlines() if ln.strip()), "")
+    mh = _K30_CYCLE_RE.search(h_first or "")
+    mc = _K30_CYCLE_RE.search(commit_msg or "")
+    if not mh or not mc:
+        return R(NA, f"顶部可做 DIR = {x}；cycle 号缺失", interp,
+                 reason="handoff 首行或提交信息里没有 Cycle N ⇒ 无从判定两者同属一个 cycle")
+    if mh.group(1) != mc.group(1):
+        return R(NA, f"顶部可做 DIR = {x}；产出物不属同一 cycle", interp,
+                 reason=f"handoff = Cycle {mh.group(1)}、HEAD 提交 = Cycle {mc.group(1)}")
+    miss = []
+    if x not in commit_msg:
+        miss.append("HEAD 提交")
+    if x not in handoff_text:
+        miss.append("handoff")
+    if not miss:
+        return R(PASS, f"顶部可做 {x}：提交与 handoff 均署名（Cycle {mh.group(1)}）", interp)
+    return R(FAIL, f"顶部可做 {x} 未在 {' + '.join(miss)} 中署名（Cycle {mh.group(1)}）", interp)
+
+
+def k30():
+    """`K30` 全局判据：顶部可做 DIR 必须在产出物（提交 + `handoff`）里署名。"""
+    interp = ("执行核对：顶部有**可做** DIR 而上一产出循环的提交/handoff 无该标识 ⇒ 违规"
+              "（形式判据：验署名不验真做，见 K30 边界）")
+    p = _k28_task_md()                      # ★ 同一份路径解析
+    if not p.is_file():
+        return R(NA, f"无 {p}", interp,
+                 reason="本宿主不持有 task.md（.pi/ 不入 git、不入包）⇒ 队列不可见")
+    try:
+        task_text = p.read_text(encoding="utf-8")
+    except OSError:
+        return R(NA, f"读不到 {p}", interp, reason="IO 失败")
+    hp = _k30_handoff_md()
+    try:
+        handoff_text = hp.read_text(encoding="utf-8") if hp.is_file() else None
+    except OSError:
+        handoff_text = None
+    return _k30_judge(task_text, _k30_head_msg(), handoff_text, interp)
+
+
+def _k30_wiring():
+    """`K30` 的接线：(`GLOBAL` 键, 清单是否标 ①自动化, ① 条目数)。"""
+    auto = checklist_auto()
+    return (tuple(sorted(GLOBAL)), bool(auto.get(30)), len(auto))
+
+
+GLOBAL = {28: k28, 29: k29, 30: k30}
 
 
 def _global_run():
@@ -1825,8 +1932,12 @@ def selftest():
                     "- [ ] **`DIR-2`**（z）\n", "t").status, FAIL)
     _t25("-K28-6 无 id 的元任务占顶部 ⇒ FAIL（『★★』不许绕过）",
          _k28_judge("- [ ] **★★ 元规矩**（无 id）\n- [ ] **`DIR-9`**（x）\n", "t").status, FAIL)
+    # ★ 重钉（Cycle 402）：((28, 29), True, 15) → ((28, 29, 30), True, 16)。
+    #   判据**关系式未变**（仍是「GLOBAL 键集 / 本 K 是否 ① / ① 条目数」三件套）；
+    #   变的是**被观测的量本该变**：新增 K30 ⇒ GLOBAL 多一键；清单新增 `## K30 ·` 且标 ① ⇒ 条目数 15→16。
+    #   ⇒ 属「重钉」不属「改关系式」。
     _t25("-K28-7 清单真的把它标成 ①自动化（否则注册表与清单脱钩）",
-         _k28_wiring(), ((28, 29), True, 15))
+         _k28_wiring(), ((28, 29, 30), True, 16))
     # ★★ K28-8：证明**累计层**不空转 —— 把 `GLOBAL[28]` 临时换成恒 FAIL 的桩，
     #   `_global_run()` 的 `stat[FAIL]` 必须从 0 变 1。否则 `--priority` 的 rc 恒 0。
     #   （本夹具只改内存里的 dict，不改文件；finally 复原。）
@@ -1860,8 +1971,39 @@ def selftest():
     _t25("-K29-7 🟡 不占位 ⇒ 顶部可做实为 P、队列有可做 DIR ⇒ FAIL",
          _k29_judge("- [🟡] **`DIR-9`**（等用户）\n- [ ] **`P1`**（y）\n"
                     "- [ ] **`DIR-2`**（z）\n", "t").status, FAIL)
+    # ★ 重钉（Cycle 402）：同 `K28-7` 的理由，关系式未变、被观测的量本该变（见该条注释）。
     _t25("-K29-8 清单真的把它标成 ①自动化（注册表与清单不脱钩）",
-         _k29_wiring(), ((28, 29), True, 15))
+         _k29_wiring(), ((28, 29, 30), True, 16))
+
+    # ★★★ K30（用户 2026-12-07 指令 2）：执行核对 —— 顶部可做 DIR 必须在**产出物**里署名。
+    #   ★ 与 K28/K29 的本质差别：K28/K29 只读 `task.md`（单一输入），
+    #     K30 还要读**两个产出物**（`HEAD` 提交 + `handoff.md`），而这两者在时间上**不必然同 cycle**
+    #     （`handoff` 在 `repack` 之后才覆写）⇒ 必须有 cycle 一致性守卫，否则是假阴性机器。
+    _T = "- [ ] **`DIR-9`**（x）\n- [ ] **`P1`**（y）\n"
+    _H = "Cycle 7: 做了 DIR-9。\n"
+    _C = "cycle 7: DIR-9 收尾\n"
+    _t25("-K30-1 顶部可做 DIR + 提交与 handoff 都署名 ⇒ PASS",
+         _k30_judge(_T, _C, _H, "t").status, PASS)
+    _t25("-K30-2 ★ 提交署名、handoff 未署名 ⇒ FAIL（并点名 handoff）",
+         _k30_judge(_T, _C, "Cycle 7: 做了别的事。\n", "t").status, FAIL)
+    _t25("-K30-3 ★ handoff 署名、提交未署名 ⇒ FAIL（并点名 HEAD 提交）",
+         _k30_judge(_T, "cycle 7: 收尾\n", _H, "t").status, FAIL)
+    _t25("-K30-4 队列无可做 DIR ⇒ N/A（不是通过）",
+         _k30_judge("- [ ] **`P1`**（y）\n- [ ] **`P2`**（z）\n", _C, _H, "t").status, NA)
+    _t25("-K30-5 ★★ 两产出物不属同一 cycle ⇒ N/A（不是 FAIL：否则 repack 内必假红）",
+         _k30_judge(_T, "cycle 6: DIR-9\n", _H, "t").status, NA)
+    _t25("-K30-6 ★ 产出物读不到（commit=None）⇒ N/A（判据未计算，不得记 PASS）",
+         _k30_judge(_T, None, _H, "t").status, NA)
+    _t25("-K30-7 ★ 产出物读不到（handoff=None）⇒ N/A（同上）",
+         _k30_judge(_T, _C, None, "t").status, NA)
+    _t25("-K30-8 🟡 DIR 不占位 ⇒ 顶部可做 DIR 取队列里第一条可做 DIR，仍要求署名",
+         _k30_judge("- [🟡] **`DIR-9`**（等用户）\n- [ ] **`P1`**（y）\n"
+                    "- [ ] **`DIR-2`**（z）\n", "cycle 7: DIR-2\n",
+                    "Cycle 7: 做了 DIR-2。\n", "t").status, PASS)
+    _t25("-K30-9 ★ 无条件满足的退化实现必须被抓：把署名检查换成恒真 ⇒ 本夹具红",
+         _k30_judge(_T, "cycle 7: 收尾\n", "Cycle 7: 别的事。\n", "t").status, FAIL)
+    _t25("-K30-10 清单真的把它标成 ①自动化（注册表与清单不脱钩）",
+         _k30_wiring(), ((28, 29, 30), True, 16))
 
     ok += ok25
     bad += bad25
