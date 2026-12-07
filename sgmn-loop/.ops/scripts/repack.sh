@@ -15,6 +15,19 @@ say() { echo "[$(date -u +%H:%M:%S)] $*" | tee -a "$LOG"; }
 #   ★★ 危险之处：MANIFEST 在**同一时刻**生成 ⇒ 两边自洽 ⇒ `md5sum -c` **事后永远抓不到**
 #      这份损坏。只有门C 的"内容在场"判据能抓。⇒ 必须在源头拦。
 #   ★ 判据 = GPU 上有计算进程。**不用 `pgrep -f`**（会自匹配，见 `DEF-392-04`）。
+if [ "${SGMN_ALLOW_LIVE_PACK:-0}" = "1" ]; then
+  # ★★★ `P410-1`（`Cycle 411`）：**开了就必须说**。
+  #   ★ 为什么不能只在「真拦下了东西」时打：本变量的语义是「把一道硬门**整条关掉**」，
+  #     而不是「把某次拦截放行」。只要 `=1`，硬门就**不在**了 —— 不管此刻有没有 GPU 进程、
+  #     也不管本机有没有 `nvidia-smi`（两个条件任一不满足，旧代码就连判都不判）。
+  #     ⇒ 沉默点选在这里，不选在 `_live>0` 分支里。
+  #   ★★ 为什么必须说话（`TEST-HOOKS.md` 不变量）：`调试` 类入口都**减少**正常工作，
+  #     「减少而不声明」会让「**没跑**」与「**通过**」在退出码上同形 —— 这正是 `P135-66`/
+  #     `P135-61` 与 `DEF-397-06` 的同一失败类。
+  #   ★ 为什么这句话不会污染包指纹（`P135-31`）：`say` 写的是 `$ROOT/.ops_pack.log`，
+  #     实测 `MANIFEST.md` 里该文件计数 = **0** ⇒ 在包外，不参与 md5。
+  say "⚠ SGMN_ALLOW_LIVE_PACK=1 ⇒ 已关闭『实验在跑时禁止打包』硬门（后果自负：半截日志 + \`md5sum -c\` 抓不到）"
+fi
 if [ "${SGMN_ALLOW_LIVE_PACK:-0}" != "1" ] && command -v nvidia-smi >/dev/null 2>&1; then
   _live=$(nvidia-smi --query-compute-apps=pid --format=csv,noheader 2>/dev/null | grep -c . || true)
   if [ "${_live:-0}" -gt 0 ]; then

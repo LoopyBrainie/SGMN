@@ -38,6 +38,7 @@
 | `SGMN_BUILD_LOG` | 路径 | 跨树台账落点改变；`off` 为显式关闭 | 是 |
 | `SGMN_SHARED_ROOT` | 路径 | 共享台账根改变 | 是 |
 | `SGMN_REPRO_STRICT` | 调试 | `=0` **跳过跨树比对** ⇒ 少一道检查 | 是 |
+| `SGMN_ALLOW_LIVE_PACK` | 调试 | `=1` **关掉「实验在跑时禁止打包」硬门**（`repack.sh` 的 `exit 13`）⇒ 实验正写 `dir*/out/` 时打包会产出**半截**日志，且 `MANIFEST` 同一时刻生成、两边自洽 ⇒ **`md5sum -c` 事后永远抓不到**（`DEF-397-06`） | 是 |
 | `SGMN_SNAP_KEEP` | 配置 | 快照代数上限；**调小 ⇒ 多删** | 是 |
 | `SGMN_SNAP_PIN` | 配置 | 顺手钉住一份基线 | 是 |
 | `SGMN_MF_CHECK_ONLY` | 测试 | **跳过生成、只校验** ⇒ `MANIFEST.md` 不更新却成功 | 是 |
@@ -48,7 +49,7 @@
 | `SGMN_LAN_SRC` | 路径 | 隧道源地址 | 是 |
 | `SGMN_BASTION_IP` | 路径 | 跳板地址 | 是 |
 
-★ **16 条**，与 `.ops/scripts/*.sh` 里实测的 16 个读取变量一一对应。
+★ **17 条**，与 `.ops/scripts/*.sh` 里实测的 **17** 个读取变量一一对应。
 
 ## 「会说话」逐条落点（★ 供人工复核；检查器另行机械核对读取点）
 
@@ -62,6 +63,7 @@
 | `SGMN_SHARED_ROOT` | `rebuild_full.sh:179` 提示「若确要启用，显式设到源树之外」 |
 | `SGMN_REPRO_STRICT` | `rebuild_full.sh:1020` 打 `★★★★ 已豁免（SGMN_REPRO_STRICT=0）` + 台账第 7 列 `[WAIVED vs …]`；`:187` 打印严格模式取值 |
 | `SGMN_SNAP_KEEP` | 每删一份打 `修剪旧快照：<名>`；`:274` 打 `快照代数：N → M（上限 K）`；满窗时 `:277` 提示 |
+| `SGMN_ALLOW_LIVE_PACK` | ★ `P410-1` 改：`repack.sh:18` **无条件**打 `⚠ SGMN_ALLOW_LIVE_PACK=1 ⇒ 已关闭『实验在跑时禁止打包』硬门（后果自负…）` —— 只要 `=1` 就说，**不**等到 `_live>0` 才说（语义是「把门整条关掉」而非「放行某次拦截」） |
 | `SGMN_SNAP_PIN` | `repack.sh:165` 失败即 `exit 19`；`:117` 打印钉住件名与体积 |
 | `SGMN_MF_CHECK_ONLY` | ★ `P135-77` 改：`stderr` **3 行**横幅（打在断言之前）+ **`rc=42`** 而非 `0` ⇒ 期望 `rc=0` 的调用方当场中止 |
 | `SGMN_MAIN_ONLY` | `cpu_round_run.sh:45` 打 `★ Stage A 缓存已存在 ⇒ 只跑主循环（阶段 3）`；且有 `[ -f stageA_checks.json ]` 守卫 |

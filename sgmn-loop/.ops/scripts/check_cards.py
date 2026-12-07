@@ -1999,6 +1999,8 @@ def selftest():
 
     ok26 = bad26 = 0
 
+    ok27 = bad27 = 0
+
     def _t25(label, got, expect):
         nonlocal ok25, bad25
         _ok = not set((got,)).symmetric_difference((expect,))
@@ -2171,6 +2173,69 @@ def selftest():
     bad += bad26
     print(f"   （其中 `DEF-400-03` 的 `undef_scan` 推导式作用域夹具 {ok26 + bad26} 条）")
 
+    # ★★★ `P410-1`（`Cycle 411`）：`TEST-HOOKS.md` 的「会说话=是」**不能只是一句声明**。
+    #   ★ 问题：登记表里写「会说话=是」，但**没有任何机器检查**证明 `repack.sh` 真的会打那句话。
+    #     这正是本 loop 反复抓的同一失败类（`P135-66`/`P135-61`）——「**声明了**」与「**做到了**」同形。
+    #     表格边界 ⓑ 已自认「`会说话=是` 不保证内容正确」；但**连「有没有说」都不验**比那更弱。
+    #   ★★ 设计：**跑真脚本的真空子**。从 `repack.sh` 切出「守卫 + `say`」那一段**原文**，
+    #     用 `say()` 桩在 bash 里 `eval` ⇒ 测的是**真控制流**，不是文本匹配。
+    #     ★ 为什么不用文本匹配（`grep` 到那行 `say` 就算过）：文本匹配会被「**留着字面量但让条件永假**」
+    #       骗过，而条件反转恰恰是最可能的回归。
+    #   ★★★ **锚点找不到必须红**，不许静默跳过 —— `P135-66` 的教训就是「扫描器失步后一律报 0 处」，
+    #     看起来像通过。本块把「找不到锚点」直接变成 `-TH-4` 的红。
+    def _t27(label, got, expect):
+        nonlocal ok27, bad27
+        _ok = got == expect
+        ok27, bad27 = (ok27 + 1, bad27) if _ok else (ok27, bad27 + 1)
+        print(f"  {'✓' if _ok else '✗'} {label}")
+        if not _ok:
+            print(f"     期望 {expect!r}")
+            print(f"     实际 {got!r}")
+
+    def _th_frag():
+        """切出 `SGMN_ALLOW_LIVE_PACK` 的守卫块原文；返回 (片段, 失败原因)。"""
+        _L = (ROOT / ".ops/scripts/repack.sh").read_text(encoding="utf-8").split("\n")
+        _a = next((i for i, x in enumerate(_L)
+                   if x.startswith('if [ "${SGMN_ALLOW_LIVE_PACK:-0}" = "1" ]')), None)
+        if _a is None:
+            return None, "锚点①（守卫行）未找到"
+        _b = next((i for i in range(_a + 1, len(_L)) if _L[i] == "fi"), None)
+        if _b is None:
+            return None, "锚点②（收尾 fi）未找到"
+        _seg = "\n".join(_L[_a:_b + 1])
+        if "say " not in _seg:
+            return None, "切片里没有 say（说了才叫会说话）"
+        return _seg, None
+
+    def _th_run(val):
+        """在 bash 里 eval 切出的**真片段**，`say` 换成桩，返回 stdout。"""
+        _seg, _why = _th_frag()
+        if _seg is None:
+            return f"红：{_why}"
+        return subprocess.run(
+            ["bash", "-c",
+             'say(){ echo "SAY>> $*"; }; export SGMN_ALLOW_LIVE_PACK="$2"; eval "$1"',
+             "_", _seg, val],
+            capture_output=True, text=True).stdout
+
+    _t27("-TH-1 ★★★ `SGMN_ALLOW_LIVE_PACK=1` 时 `repack.sh` **必须打**那行警告"
+         "（这就是表中「会说话=是」的机械证据，而非声明）",
+         "已关闭" in _th_run("1"), True)
+    # ★★★ `-TH-2`/`-TH-3` 断言的是「**不**含『已关闭』」—— 这是**否定式断言**，
+    #   在「片段根本没取到」时会**空洞通过**（`"已关闭" in "红：锚点未找到"` == False）。
+    #   ⇒ 必须把「片段真的取到了」一起断言成一个原子值，否则锚点一失配，
+    #     这两条会**永久假绿**，而唯一能兜住的 `-TH-4` 一旦被人删掉就再无防线。
+    _t27("-TH-2 ★★ 未设该变量（`0`）时**不得**打 —— 且必须**真的取到了**片段"
+         "（否定式断言不得空洞通过）",
+         (_th_frag()[1], "已关闭" in _th_run("0")), (None, False))
+    _t27("-TH-3 ★★ 取值非 `1`（`true`）时**不得**打 —— 门仍生效，说「已关闭」就是假话",
+         (_th_frag()[1], "已关闭" in _th_run("true")), (None, False))
+    _t27("-TH-4 ★★ 两个锚点都必须找得到（找不到即红，不许静默跳过）",
+         _th_frag()[1], None)
+    ok += ok27
+    bad += bad27
+    print(f"   （其中 `P410-1` 的 `TEST-HOOKS` 会说话夹具 {ok27 + bad27} 条）")
+
     ok += ok24
     bad += bad24
     print(f"   （其中 `P135-16` 的 `U4` 族接线/一致性夹具 {ok24 + bad24} 条）")
@@ -2188,7 +2253,8 @@ def selftest():
           f" + {ok20 + bad20} 条 P135-1 夹具 + {ok21 + bad21} 条 P135-3 夹具"
           f" + {ok22 + bad22} 条 P135-4/5/10 夹具 + {ok23 + bad23} 条 P135-14 夹具"
           f" + {ok24 + bad24} 条 P135-16 夹具 + {ok25 + bad25} 条 P136-3 夹具"
-          f" + {ok26 + bad26} 条 DEF-400-03 夹具）")
+          f" + {ok26 + bad26} 条 DEF-400-03 夹具"
+          f" + {ok27 + bad27} 条 P410-1 会说话夹具）")
     return 0 if bad == 0 else 1
 
 
