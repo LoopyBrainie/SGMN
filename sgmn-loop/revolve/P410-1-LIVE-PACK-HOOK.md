@@ -140,6 +140,12 @@ fi
 5. ★ **`SGMN_ALLOW_LIVE_PACK=1` 仍然是「后果自负」的逃生门**，本 cycle 只是让它**出声**，
    没有、也不该把它变难用。紧急情况下仍应能显式跳过。
 6. ★ **本 cycle 未改任何实验判据、未跑实验、未动 `evidence/table.md`**。
+7. ★★★ **`audit_counts.py` 是纯函数模块，不是 CLI** —— 直接跑它恒 `rc=0`（只 `import`/定义函数
+   就退出），**什么都不核对**。本 cycle 一度把「`audit_counts rc=0`」当绿灯，读源码后判定该读数
+   **空洞**（与「判据从未计算」同类）。真正的 ④b 执行者是 `audit_consistency.py`
+   （它 `import` 这些纯函数，在 trainer 上跑）。
+   ⇒ **今后不得再把 `python3 audit_counts.py` 的 `rc` 记为门读数。**
+   ★ `Cycle 410` 的 `handoff` 把它当成门读数记录，属我自己的报告缺陷，已在此纠正。
 
 ## 六、产物
 
