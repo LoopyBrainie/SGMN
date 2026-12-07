@@ -3019,7 +3019,8 @@ WITHDRAWN: D-149 55 -> 54
 
 DENOM-HISTORY: source=revolve_direction 129（`Cycle ≤390` 的值；**已过期**，见下方唯一有效声明）
 DENOM-HISTORY: source=revolve_direction 130（`Cycle ≤393` 的值；**已过期**，见下方唯一有效声明）
-DENOM: source=revolve_direction 131
+DENOM-HISTORY: source=revolve_direction 131（`Cycle ≤406` 的值；**已过期**，见下方唯一有效声明）
+DENOM: source=revolve_direction 132
 > DENOM-NOTE(Cycle 391): `DIR-136` 方向卡冻结（`revolve/DIR-136/DIRECTION_rev136_v10.md`）⇒ 分母 129 → 130。上一行旧声明**保留、不删改**（一切皆留档）。
 
 ★ **分母变动留痕（Cycle 355）**：`128 → 129`。按上列用户裁定**机械重算**的结果 ——
