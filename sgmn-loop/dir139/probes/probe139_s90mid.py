@@ -90,7 +90,7 @@ sys.path.insert(0, str(_ROOT / "dir90"))
 #     其中**没有**任何 DIR-139 的判决/分类器。
 import R1_task90 as D90                                   # noqa: E402  冻结装置（无本卡结局函数）
 
-OUT = _HERE / "out"
+OUT = _HERE.parent / "out"          # ★ dir139/out（不是 probes/out）
 OUT.mkdir(exist_ok=True)
 
 # 卡 §3.1 冻结网格（与 `DIR-137` 逐字相同，不新扫）
