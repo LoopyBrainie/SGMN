@@ -1333,8 +1333,8 @@ def main():
             except Exception as _e:                          # noqa: BLE001
                 print("  [硬门] 读 %s 失败：%r" % (_sa.name, _e), flush=True)
         if not _saok:
-            print("★★ Stage A 未全绿（stageA.json 的 stageA_ok 非 True）⇒ 硬门拦截，"
-                  "拒绝进入剂量扫描（Round standard 3 / 卡 §8）。", flush=True)
+            print('★★ Stage A 未全绿（stageA.json 的 stageA_ok 非 True）⇒ 硬门拦截，'
+                  '拒绝进入剂量扫描（Round standard 3 / 卡 §8）。', flush=True)
             return 1
 
     # ★★★ DIR-137 `M1`：剂量扫描（5 ρ × 3 seed × 四臂，留存逐事实 NLL）
