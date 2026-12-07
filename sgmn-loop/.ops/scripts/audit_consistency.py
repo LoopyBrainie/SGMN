@@ -21,7 +21,7 @@
   当时连 `sys.argv` 都不存在，四个参数（含 `--bogus-flag-xyz`）输出**逐字节相同**。
   ⇒ 现在未知参数一律 **rc=2 并点名**。真实的多重确认是三个**独立自测文件**，见 `-h`。
 """
-import re, pathlib, hashlib, sys, os, ast
+import re, pathlib, hashlib, sys, os, ast, subprocess
 import audit_counts as AC   # ★ P118-3：SUCCEEDED 计数的纯函数层（可单测）
 from collections import Counter
 
@@ -1562,8 +1562,41 @@ check(not _d13_st_bad,
       f"· 散文里的 `rm`（必须不报，否则普查虚高）· ★ 派生形态 `rm -rf \"$R/out\"`（复合操作数）与 `D=\"$R/out\"; rm -rf \"$D\"`（间接）必须**都****不**报"
       f"（内核跟随中间分量的链接）——把污点闭包加回来，本例立刻红")
 
+section("⑭", "源码段 md5 钉子真计算（P138-1 · DEF-400-01）")
+# ★ 为什么要有这一项：`Cycle 400` 查出 `rand_test_p` 被五处台账钉在 `md5 01bda5a8b047`，
+#   而该值对**任何序列化、任何 git 修订都不命中** ⇒ 钉子**从未被真正算过**（`DEF-400-01`）。
+#   与 `DEF-390-01`（守卫由构造成立）/`DEF-393-01`（恒假守卫）**同族**：
+#   **「看起来验过了」≠「验过了」**。
+# ⇒ 本项**每次真算一遍**；并把夹具自身的 `--selftest` 也纳入闸门 ——
+#   否则夹具退化（比如把比较写成恒真）时，本项会**静默变绿**，等于又造一个假钉子。
+# ★ 三态：rc=0 相符 / 1 不符 / 2 不可判定（文件或函数找不到）。
+#   这里把 1 与 2 **都判为未通过**：清单里的文件都在 git 内，"找不到"本身即异常。
+_pin_script = str(ROOT / ".ops" / "scripts" / "check_md5_pins.py")
+
+
+def _run_pin(flag=None):
+    cmd = [sys.executable, _pin_script] + ([flag] if flag else [])
+    try:
+        _r = subprocess.run(cmd, capture_output=True, text=True, timeout=180)
+        return _r.returncode, ((_r.stdout or "") + (_r.stderr or "")).strip()
+    except Exception as _e:  # 夹具缺失/不可执行也算未通过，不得静默跳过
+        return -1, f"{type(_e).__name__}: {_e}"
+
+
+_pin_rc, _pin_out = _run_pin()
+check(_pin_rc == 0,
+      "⑭a 源码段 md5 钉子逐个**真算**相符"
+      + ("" if _pin_rc == 0 else
+         f"：rc={_pin_rc} · {(_pin_out.splitlines() or ['(无输出)'])[-1][:150]}"))
+_pin_self_rc, _pin_self_out = _run_pin("--selftest")
+check(_pin_self_rc == 0,
+      "⑭b 夹具自检通过（★ 含负控：翻转一位必报 · 长度钉错必报 · 假钉子命中 **0** 种序列化）"
+      + ("" if _pin_self_rc == 0 else
+         f"：rc={_pin_self_rc} · {(_pin_self_out.splitlines() or ['(无输出)'])[-1][:150]}"))
+
 _CHECK_BUDGET = {"①": 2, "②": 1, "③": 1, "④": 7, "⑤": 6,
-                 "⑥": 3, "⑦": 2, "⑧": 11, "⑨": 5, "⑩": 3, "⑫": 11, "⑬": 4}
+                 "⑥": 3, "⑦": 2, "⑧": 11, "⑨": 5, "⑩": 3, "⑫": 11, "⑬": 4,
+                 "⑭": 2}
 # ★★ 先**快照**：⑪ 自己的断言也会经 check() 计数 ⇒ 若不快照，⑪ 会把自己算进 ⑩ 的桶
 #   并把总数抬高（实测：总数从 41 变 43、⑩ 从 3 变 4）。快照后 ⑪ 只断言**它之前**的实况。
 _ran_snapshot = dict(ran)
@@ -1574,7 +1607,7 @@ _n_site_snapshot = len(_sites)
 
 section("⑪", "自盘存（审计有没有跑全；P135-17）")
 _miss_item = [k for k in _CHECK_BUDGET if k not in _ran_snapshot]
-check(not _miss_item, f"⑪a 十二项必须**全部**执行到：未执行 {_miss_item or '无'}（实际跑了 {sorted(_ran_snapshot)}）")
+check(not _miss_item, f"⑪a 十三项必须**全部**执行到：未执行 {_miss_item or '无'}（实际跑了 {sorted(_ran_snapshot)}）")
 _diff_budget = {k: (_ran_snapshot.get(k, 0), _CHECK_BUDGET[k]) for k in _CHECK_BUDGET
                 if _ran_snapshot.get(k, 0) != _CHECK_BUDGET[k]}
 check(not _diff_budget,
@@ -1592,7 +1625,7 @@ check(_total == _budget_sum,
 # ★★★ ⑪d（P135-18 新增）：**站点数**——同一事实的第二个独立来源。
 #   ⑪c 数调用 ⇒ 随语料漂移；⑪d 数**调用者行号** ⇒ 与循环次数无关。
 #   两者**必须分开报**：⑪c 变动未必是覆盖丢失，⑪d 变动必然是「某个 check 不再执行」。
-_SITE_BUDGET = 50
+_SITE_BUDGET = 52
 _n_site = _n_site_snapshot
 check(_n_site == _SITE_BUDGET,
       f"⑪d 已执行 check 的**站点**数 = {_n_site}（冻结 {_SITE_BUDGET}）"
