@@ -1951,6 +1951,8 @@ def selftest():
     # ---------------------------------------------------------------------
     ok25 = bad25 = 0
 
+    ok26 = bad26 = 0
+
     def _t25(label, got, expect):
         nonlocal ok25, bad25
         _ok = not set((got,)).symmetric_difference((expect,))
@@ -2050,6 +2052,45 @@ def selftest():
     bad += bad25
     print(f"   （其中 `P136-3` 的 `K28` 全局判据夹具 {ok25 + bad25} 条）")
 
+    # ★★★ `DEF-400-03` / `P138-2`（`Cycle 406`）：`undef_scan.py` 的**推导式作用域**夹具。
+    #   ★★ 设计要点：**跑真脚本、只看 `rc`**，不在夹具里重算判据。
+    #      重算等于测"我的副本"，脚本改了夹具还绿 ⇒ 无效钉子。
+    #   ★ 为什么必须有**四条**、且必须含 `bad_*`：只钉"含推导式的文件 `rc=0`"是**可以被阉割的**
+    #     钉子 —— 把推导式整段跳过（`continue`）就能全绿，代价是真未定义名**永远不被发现**。
+    #     `Cycle 197/397` 的历史就是"用漏报换误报"。故 `bad_*` 三条钉住**检出能力**：
+    #     模块级、函数级、以及"同一推导式里 `for` 目标合法而另一名字未定义"（最锐利的一条）。
+    def _t26(label, got, expect):
+        nonlocal ok26, bad26
+        _ok = got == expect
+        ok26, bad26 = (ok26 + 1, bad26) if _ok else (ok26, bad26 + 1)
+        print(f"  {'✓' if _ok else '✗'} {label}")
+        if not _ok:
+            print(f"     期望 {expect!r}")
+            print(f"     实际 {got!r}")
+
+    def _uf(tag, body):
+        """写临时文件 → 用**本树的** `undef_scan.py` 扫 → 返回 `rc`。"""
+        import tempfile as _tf
+        with _tf.TemporaryDirectory() as _d:
+            _f = pathlib.Path(_d) / f"{tag}.py"
+            _f.write_text(body, encoding="utf-8")
+            return subprocess.run([sys.executable, str(ROOT / ".ops/scripts/undef_scan.py"),
+                                   str(_f)], capture_output=True, text=True).returncode
+
+    _t26("-UF-1 三种推导式（set/list/gen）+ dict 推导式在模块级 ⇒ rc=0（`DEF-400-03` 本体）",
+         _uf("ok_all", "xs=[1,2]\n"
+                       "A={k for k in xs}\nB=[k for k in xs]\nC=(k for k in xs)\n"
+                       "D={k:v for k,v in {}.items()}\ndef f():\n    return [p*p for p in xs]\n"), 0)
+    _t26("-UF-2 ★ 模块级推导式内**真**未定义名 ⇒ rc=1（钉住模块层检出能力）",
+         _uf("bad_mod", "xs=[1,2]\nA={zzz for k in xs}\n"), 1)
+    _t26("-UF-3 ★ 函数级推导式内**真**未定义名 ⇒ rc=1（`Cycle 397` 的 `continue` 此条本会漏）",
+         _uf("bad_fn", "xs=[1,2]\ndef f():\n    return [zzz for k in xs]\n"), 1)
+    _t26("-UF-4 ★★ 同一推导式里 `for` 目标合法、另一名字未定义 ⇒ rc=1（最锐利：既不许误报 `k`、不许漏报 `yyy`）",
+         _uf("bad_cond", "xs=[1,2]\nA=[k if k>0 else yyy for k in xs]\n"), 1)
+    ok += ok26
+    bad += bad26
+    print(f"   （其中 `DEF-400-03` 的 `undef_scan` 推导式作用域夹具 {ok26 + bad26} 条）")
+
     ok += ok24
     bad += bad24
     print(f"   （其中 `P135-16` 的 `U4` 族接线/一致性夹具 {ok24 + bad24} 条）")
@@ -2066,7 +2107,8 @@ def selftest():
           f" + {ok14 + bad14} 条 P134-14 探针夹具 + {ok13 + bad13} 条 P133-13 探针夹具"
           f" + {ok20 + bad20} 条 P135-1 夹具 + {ok21 + bad21} 条 P135-3 夹具"
           f" + {ok22 + bad22} 条 P135-4/5/10 夹具 + {ok23 + bad23} 条 P135-14 夹具"
-          f" + {ok24 + bad24} 条 P135-16 夹具 + {ok25 + bad25} 条 P136-3 夹具）")
+          f" + {ok24 + bad24} 条 P135-16 夹具 + {ok25 + bad25} 条 P136-3 夹具"
+          f" + {ok26 + bad26} 条 DEF-400-03 夹具）")
     return 0 if bad == 0 else 1
 
 
