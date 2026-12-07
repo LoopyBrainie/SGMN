@@ -2166,12 +2166,41 @@ def selftest():
             return _r.returncode, _r.stderr
 
     _uf8_rc, _uf8_err = _uf_err("indent2", "y=1\n  z=2\n")
+    # ★★★ `P406-2`（`Cycle 412`）：`undef_scan.py` 的**读数可追溯性**。
+    #   ★ 原缺陷①（正在发生）：表头印「处」数、正文印「行」数，口径不同却并排印
+    #     ⇒ 28 个有问题文件中 15 个对不上（raw 109 / uniq 81）。这里钉「两个数都在」。
+    #   ★★ 原缺陷②（潜伏）：`[:40]` 截断无提示 ⇒ 读者以为只有 40 条。这里**双向**钉：
+    #     `-UF-9` 超 40 必须提示，`-UF-10` 未超 40 **不得**提示（否则是假话）。
+    def _uf_out(tag, body):
+        """同 `_uf`，但返回**stdout**（用来钉「它说了什么」，不只是退出码）。"""
+        import tempfile as _tf
+        with _tf.TemporaryDirectory() as _d:
+            _f = pathlib.Path(_d) / f"{tag}.py"
+            _f.write_text(body, encoding="utf-8")
+            return subprocess.run([sys.executable, str(ROOT / ".ops/scripts/undef_scan.py"),
+                                   str(_f)], capture_output=True, text=True).stdout
+
+    _big45 = "\n".join("v%d = nm_%03d" % (_i, _i) for _i in range(45)) + "\n"
+    _big_out = _uf_out("big45", _big45)
+    _t26("-UF-9 ★★★ 45 行问题 ⇒ 必须显式提示被截断（含总数 45 与未列 5）"
+         "（`P406-2` 本体①：`[:40]` 静默截断会让读者以为只有 40 条）",
+         ("仅列前 40 行" in _big_out) and ("共 45 行" in _big_out) and ("5 行**未列出**" in _big_out), True)
+    _t26("-UF-10 ★★ 未超 40 **不得**打截断提示 —— 否则小文件上也多一句假话"
+         "（把提示写成无条件即被此条抓住；与 `-UF-9` 构成双向）",
+         "仅列前 40 行" in _uf_out("small3", "v=nm_1\nw=nm_2\nx=nm_3\n"), False)
+    # ★★★ 「处」与「行」两个数**都必须出现在表头**。只印行数就再也看不出
+    #   「有 2 处落在同一行」；只印处数则正文行数永远对不上（原缺陷）。
+    _dup_hdr = _uf_out("dup", "e=nm_1\nf=[nm_2, nm_2]\n")
+    _t26("-UF-11 ★★★ 表头必须**同时**给出「处」与「行」两个数"
+         "（`nm_2` 同行两次 ⇒ 3 处 / 2 行；只印其一都不可追溯）",
+         ("发现 3 处" in _dup_hdr) and ("去重 2 行" in _dup_hdr), True)
+
     _t26("-UF-8 ★★★ rc=2 必须**说话**（stderr 含「不可判定」且声明「未」分析）—— 否则未捕获异常"
          "与显式 exit(2) 同形，闸门无法分辨工具坏了还是文件违规",
          (_uf8_rc, ("不可判定" in _uf8_err) and ("未" in _uf8_err)), (2, True))
     ok += ok26
     bad += bad26
-    print(f"   （其中 `DEF-400-03` 的 `undef_scan` 推导式作用域夹具 {ok26 + bad26} 条）")
+    print(f"   （其中 `DEF-400-03`/`P406-1`/`P406-2` 的 `undef_scan` 夹具 {ok26 + bad26} 条）")
 
     # ★★★ `P410-1`（`Cycle 411`）：`TEST-HOOKS.md` 的「会说话=是」**不能只是一句声明**。
     #   ★ 问题：登记表里写「会说话=是」，但**没有任何机器检查**证明 `repack.sh` 真的会打那句话。

@@ -226,8 +226,25 @@ for _n in _mod_shallow:
     if isinstance(_n, ast.Name) and isinstance(_n.ctx, ast.Load) and _n.id not in BASE:
         problems.append("<module>:%d  未定义名 %s" % (_n.lineno, _n.id))
 
+# ★★★ `P406-2`（`Cycle 412`）：**三处数字必须互相可追溯**，一个都不许静默。
+#   ★ 原缺陷①（**正在发生**）：表头印 `len(problems)` = 「**处**」数，正文却印
+#     `sorted(set(problems))` = 「**行**」数 —— 两者**并排印但口径不同**。
+#     实测（`Cycle 412` 全树 809 个 `.py`）：28 个有问题文件中 **15 个** `raw != uniq`，
+#     合计 **raw 109 / uniq 81** ⇒ 表头共多报 **28**。例：`dir20/_blk_readonly.py` 表头
+#     「发现 17 处」而正文只有 16 行。★ 根因**不是**工具重复追加，而是**同行多次读取同名**：
+#     `dir31/sweep31.py:14` 的 `type(e).__name__}: {e}` 里 `e` 出现两次；
+#     `dir20/_blk_readonly.py:12` 的 `torch.tensor(... dtype=torch.long ...)` 里 `torch` 两次。
+#     ⇒ 两个数**都真**，但口径不同；并排印就必然错位。故表头**同时**给出两个数。
+#   ★★ 原缺陷②（**潜伏**）：`[:40]` 截断**无任何提示**，读者会以为只有 40 条。
+#     `Cycle 412` 实测当前树 `uniq > 40` 的文件数 = **0** ⇒ 现在不触发，但任何一次大白文件就会触发。
+#   ★★★ 纪律（`Cycle 412` 实测两次被骗的教训）：**取读数用 `rc`，不要数打印行**。
+#     本段把「已列行数」与「总行数」都印出来，就是为了让「数打印行」不再有必要。
 if problems:
-    print("★ 发现 %d 处未定义名：" % len(problems))
-    for p in sorted(set(problems))[:40]: print("   ", p)
+    _u = sorted(set(problems))
+    print("★ 发现 %d 处未定义名（去重 %d 行）：" % (len(problems), len(_u)))
+    for _p in _u[:40]: print("   ", _p)
+    if len(_u) > 40:
+        print("   （★ 仅列前 40 行，共 %d 行 —— 其余 %d 行**未列出**；计数以本行为准）"
+              % (len(_u), len(_u) - 40))
     sys.exit(1)
 print("✔ 未定义名扫描通过（%d 个函数，模块全局 %d 个名字）" % (len(FUNCS), len(MOD_GLOBAL)))
