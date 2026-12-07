@@ -94,7 +94,52 @@ def walk(node, ancestors):
         else:
             walk(ch, ancestors)
 
+def stmt_binds(node):
+    """复合语句（`if/try/for/while/with/...`）在**模块作用域**里绑定的名字。
+
+    ★★★ `P412-1`（`Cycle 413`）：旧版这里对五种复合语句用 `ast.walk(n)`，但**只收
+      `ast.Name` 的 `Store/Del`**。而 `def`/`class` 的名字是 `FunctionDef.name` /
+      `ClassDef.name` **属性、不是 `Name` 节点** ⇒ 模块级 `for`/`if` 里定义的函数
+      **永远进不了 `MOD_GLOBAL`** ⇒ 被误报为未定义名。
+      实证：`parse_formal.py:57 f`（`def f` 在模块级 `for nm in arms:` 内、行 49）、
+      `parse_cpu_results.py:27/34 g`（`def g` 在 `for name, a in ...` 内、行 24）。
+      ⇒ 必须**显式**收 `.name`（这是本函数存在的唯一理由）。
+    ★ 与旧 `ast.walk` 的第二个差别：**不下潜** def/lambda/class 内部（只收它们自己的名字）。
+      旧版 `ast.walk` 会钻进嵌套函数体，把那里的局部赋值也当成模块级绑定 ⇒ **漏报**。
+      现在顺手收紧（宁漏不误方向不变：这只是不再额外漏）。
+    ★★★ **`except ... as name` 故意不收**（`P412-1` 根因①）：py3 里该名**出 handler 即删**，
+      且 `MOD_GLOBAL` 同时是函数的 `BASE` ⇒ 收进来会让函数里真的越界读被**漏报**。
+      它由下面模块层 walk 的 `extra` 参数**按 handler 体**处理。
+    ★ 已知缺口（**本树零使用，故不写测不到的代码**）：模块级 `match` 的 `case` 绑定走
+      `MatchAs/MatchStar/MatchMapping.name`（又是字符串属性），本函数未收。
+    """
+    out, st = set(), [node]
+    while st:
+        n = st.pop()
+        if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
+            out.add(n.name)          # 名字绑定在**本**作用域
+            continue                 # 但**不进**其内部
+        if isinstance(n, ast.Lambda):
+            continue
+        if isinstance(n, ast.Name) and isinstance(n.ctx, (ast.Store, ast.Del)):
+            out.add(n.id)
+        elif isinstance(n, (ast.Import, ast.ImportFrom)):
+            for al in n.names: out.add((al.asname or al.name).split(".")[0])
+        st.extend(ast.iter_child_nodes(n))
+    return out
+
 MOD_GLOBAL = set()
+# ★★★ `P412-1` 根因④（`Cycle 413` 普查中新发现）：模块名也可能是**函数里用 `global` 赋值**
+#   创立的（惰性初始化）。`MOD_GLOBAL` 只看 `tree.body` ⇒ 这类名**永远收不到** ⇒ 误报。
+#   实证：`dir91/probe91_valuetok.py` —— `R_CLS`/`R_NCLS` 定义在 `def ...` 内的
+#   `global R_CLS, R_NCLS` + 赋值（第 299/302/303 行），却在模块级与另两个函数里被读
+#   （第 112/113/268 行）⇒ 旧版报 4 处。
+#   ★ 取**过近似**（任何位置的 `global X` ⇒ `X` 算模块名），符合本脚本既定的
+#     「宁漏不误」：本脚本是门槛，噪声会淹没真信号。
+#   ★ 边界：`nonlocal` **不**算（那绑定的是外层函数局部名，不是模块名）。
+for _n in ast.walk(tree):
+    if isinstance(_n, ast.Global):
+        MOD_GLOBAL.update(_n.names)
 for n in tree.body:
     if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
         MOD_GLOBAL.add(n.name)
@@ -106,12 +151,12 @@ for n in tree.body:
                 if isinstance(x, ast.Name): MOD_GLOBAL.add(x.id)
     elif isinstance(n, ast.AnnAssign) and isinstance(n.target, ast.Name):
         MOD_GLOBAL.add(n.target.id)
-    elif isinstance(n, (ast.If, ast.Try, ast.For, ast.While, ast.With)):
-        for x in ast.walk(n):
-            if isinstance(x, ast.Name) and isinstance(x.ctx, (ast.Store, ast.Del)):
-                MOD_GLOBAL.add(x.id)
-            if isinstance(x, (ast.Import, ast.ImportFrom)):
-                for al in x.names: MOD_GLOBAL.add((al.asname or al.name).split(".")[0])
+    # ★ `AsyncFor`/`AsyncWith` 是同一根因的**潜伏**缺口（旧版没列 ⇒ 模块级
+    #   `async with ... as x:` 的 `x` 收不到）；其 `optional_vars`/`target` 是
+    #   `Name(Store)` ⇒ 只要下潜即自动覆盖，故仅需补进本元组。本树零使用（已核）。
+    elif isinstance(n, (ast.If, ast.Try, ast.For, ast.While, ast.With,
+                        ast.AsyncFor, ast.AsyncWith)):
+        MOD_GLOBAL |= stmt_binds(n)
 
 walk(tree, [])
 BASE = MOD_GLOBAL | set(dir(builtins)) | {"__file__", "__name__", "__doc__"}
@@ -202,29 +247,40 @@ for fn, (anc, loc) in FUNCS.items():
                             % (fn.name, n.lineno, n.id, _bl))
 
 # ★ 模块层：只查**直接位于模块体**的语句（不下潜函数/lambda），补上函数检查的盲区
-_mod_shallow, _st = [], list(tree.body)
-while _st:
-    _n = _st.pop()
-    _mod_shallow.append(_n)
-    if isinstance(_n, (ast.FunctionDef, ast.AsyncFunctionDef, ast.Lambda, ast.ClassDef)):
-        continue
-    # ★★★ `DEF-400-03`（`Cycle 406`）：**此处此前漏了 `_COMP`**。函数层在 `Cycle 397`
-    #   （`DEF-397-01`）已补推导式作用域，模块层这段**同形**代码却没有 ⇒ 模块级推导式
-    #   `{k for k in nll}` 被当作"外层读了未定义名 `k`"上报。
-    #   实测：三种推导式（set/list/gen）**全误报**、`exit=1`；同一段搬进函数内则 `exit=0`
-    #   （**不对称本身即证据**）。现在两处共用上面那个 `_COMP`，不会再分叉。
-    #   ★ 症状特征：这类误报**一律**带 `<module>:` 前缀 —— 模块块与函数块的输出前缀不同，
-    #     故"是哪个 walker 报的"无需插桩即可判定。
-    if isinstance(_n, _COMP):
-        _vb = BASE | comp_bound(_n)
-        for _ln in comp_loads(_n):
-            if _ln.id not in _vb:
-                problems.append("<module>:%d  未定义名 %s" % (_ln.lineno, _ln.id))
-        continue
-    _st.extend(ast.iter_child_nodes(_n))
-for _n in _mod_shallow:
-    if isinstance(_n, ast.Name) and isinstance(_n.ctx, ast.Load) and _n.id not in BASE:
-        problems.append("<module>:%d  未定义名 %s" % (_n.lineno, _n.id))
+#
+# ★★★ `P412-1`（`Cycle 413`）：旧版这里是「扁平化 `_mod_shallow` + 一遍 `for` 比对 `BASE`」。
+#   那无法表达 `except ... as name` 的**作用域**：py3 里该名**只在 handler 体内**有效，
+#   出块即删。（函数层没这问题：`own_binds` 把 handler 名当作函数局部名，属**过近似**⇒只漏不误。）
+#   旧版结果：模块级 `try/except Exception as e:` 的 `e` **永远收不到** ⇒ 每个这种文件必误报。
+#   实证：`dir31/sweep31.py:14`（该行 `type(e).__name__}: {e}`，`e` 两处）、
+#   `dir92_time.py:4`、`dir83/stageA83.py:99/129/137/145/158`、`undef_scan.py:20` 自身、
+#   `audit_consistency.py:702 _e10`。
+#   ★ **不能**把 handler 名加进 `MOD_GLOBAL`：它同时是函数的 `BASE`，加进去会让函数里
+#   真正的越界读被**漏报**（且语义上也不对 —— 块外它确实不存在）。
+#   ⇒ 改为**递归下潜 + 携带 `extra`（当前 handler 体可见的额外名字）**。
+#   ★ 守卫（必测）：`except ValueError as _e: pass` 之后**块外**再读 `_e` **仍须报**（真未定义）。
+def _mod_walk(node, extra, out):
+    for ch in ast.iter_child_nodes(node):
+        if isinstance(ch, (ast.FunctionDef, ast.AsyncFunctionDef, ast.Lambda, ast.ClassDef)):
+            continue                      # 不下潜；其名字已进 `MOD_GLOBAL`/`stmt_binds`
+        # ★★★ `DEF-400-03`（`Cycle 406`）：模块层推导式是**独立作用域**，
+        #   其 `for` 目标不是模块全局名（本处曾漏了 `_COMP` 而与函数层分叉）。
+        if isinstance(ch, _COMP):
+            _vb = BASE | extra | comp_bound(ch)
+            for _ln in comp_loads(ch):
+                if _ln.id not in _vb:
+                    out.append("<module>:%d  未定义名 %s" % (_ln.lineno, _ln.id))
+            continue
+        if isinstance(ch, ast.ExceptHandler):
+            # 只在 handler 体内把 `as name` 算作已绑定（含其 `type` 表达式，过近似⇒只漏不误）
+            _mod_walk(ch, extra | ({ch.name} if ch.name else set()), out)
+            continue
+        if (isinstance(ch, ast.Name) and isinstance(ch.ctx, ast.Load)
+                and ch.id not in BASE and ch.id not in extra):
+            out.append("<module>:%d  未定义名 %s" % (ch.lineno, ch.id))
+        _mod_walk(ch, extra, out)
+
+_mod_walk(tree, set(), problems)
 
 # ★★★ `P406-2`（`Cycle 412`）：**三处数字必须互相可追溯**，一个都不许静默。
 #   ★ 原缺陷①（**正在发生**）：表头印 `len(problems)` = 「**处**」数，正文却印

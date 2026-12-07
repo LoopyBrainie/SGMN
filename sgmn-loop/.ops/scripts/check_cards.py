@@ -2195,12 +2195,45 @@ def selftest():
          "（`nm_2` 同行两次 ⇒ 3 处 / 2 行；只印其一都不可追溯）",
          ("发现 3 处" in _dup_hdr) and ("去重 2 行" in _dup_hdr), True)
 
+    # ★★★ `P412-1`（`Cycle 413`）：`undef_scan.py` 对**真实生产代码**的**四类假阳性**。
+    #   ★ 背景：旧版在**自己的源文件**上就报 `rc=1`，在 4 个 `.ops/scripts/` 生产工具上全报
+    #     ⇒ 假阳性直接打在「改完代码必跑 `undef_scan.py`」这条纪律上（告警疲劳 / 诱人去改正确的代码）。
+    #   ★★★ 为什么每类都要**两条**（一条 "应绿" + 一条 "应红"）：
+    #     ① 的错修方向是「干脆不认 `except as`」⇒ 块内误报（`-UF-12` 红）；
+    #        但另一种错修是「认成全局」⇒ 块外真未定义被漏报（`-UF-13` 红）。两者必须同时夹住。
+    #     ② 的错修方向是「把复合语句整段 `continue`」⇒ `def` 名不误报了，但真未定义名也漏了
+    #        （`-UF-15` 红）。只有 `-UF-14` 会放过这个骗法。
+    #   ★ 四类根因（均在 `.ops/scripts/undef_scan.py`）：
+    #     ① 模块级 `except E as name` 的绑定未建模（名字是 `ExceptHandler.name` **属性**，不是 `Name` 节点）
+    #     ② 模块级复合语句内嵌的 `def`/`class` 名未进 `MOD_GLOBAL`（`FunctionDef.name` 同样是属性）
+    #     ③ （不是假阳性）绑定前读取检查抓到的 `sgmn_module_keys.py:219` 是**真缺陷**（见报告 §5）
+    #     ④ 函数内 `global X` 创立的模块名未收（`probe91_valuetok.py` 的 `R_CLS`）
+    _t26("-UF-12 ★★★ 模块级 `except ... as e` 在 handler **体内**读 ⇒ rc=0"
+         "（`P412-1` 根因①：旧版对此必报；本脚本**自己的源文件**就是这个形态）",
+         _uf("exc_in", "try:\n    pass\nexcept ValueError as _e:\n"
+                        "    print(type(_e).__name__, _e)\n"), 0)
+    _t26("-UF-13 ★★★ `except ... as e` 在 handler **块外**读 ⇒ 仍须 rc=1"
+         "（py3 出块即删名 ⇒ 那是**真**未定义；把 ① 修成「全局绑定」即被此条抓住）",
+         _uf("exc_out", "try:\n    pass\nexcept ValueError as _e:\n    pass\n"
+                         "print(type(_e).__name__)\n"), 1)
+    _t26("-UF-14 ★★★ 模块级 `for` 内定义的 `def`/`class` 名在模块级使用 ⇒ rc=0"
+         "（`P412-1` 根因②：`FunctionDef.name`/`ClassDef.name` 是**属性**不是 `Name` 节点，旧版收不到）",
+         _uf("def_in_for", "for nm in ['a']:\n    def f(k):\n        return k\n"
+                            "    class C:\n        pass\n    print(f(nm), C)\n"), 0)
+    _t26("-UF-15 ★★★ 模块级 `for` 内的**真**未定义名 ⇒ rc=1"
+         "（把 ② 修成「复合语句整段 continue」时此条必红 ⇒ 不许用漏报换误报）",
+         _uf("undef_in_for", "for nm in ['a']:\n    print(nm, truly_undefined_here)\n"), 1)
+    _t26("-UF-16 ★★ 模块名由函数内 `global X` 赋值创立、在模块级被读 ⇒ rc=0"
+         "（`P412-1` 根因④：实证 `dir91/probe91_valuetok.py` 的 `R_CLS`/`R_NCLS`）",
+         _uf("global_fn", "def _init():\n    global GG\n    GG = 1\n"
+                           "_init()\nprint(GG)\n"), 0)
+
     _t26("-UF-8 ★★★ rc=2 必须**说话**（stderr 含「不可判定」且声明「未」分析）—— 否则未捕获异常"
          "与显式 exit(2) 同形，闸门无法分辨工具坏了还是文件违规",
          (_uf8_rc, ("不可判定" in _uf8_err) and ("未" in _uf8_err)), (2, True))
     ok += ok26
     bad += bad26
-    print(f"   （其中 `DEF-400-03`/`P406-1`/`P406-2` 的 `undef_scan` 夹具 {ok26 + bad26} 条）")
+    print(f"   （其中 `DEF-400-03`/`P406-1`/`P406-2`/`P412-1` 的 `undef_scan` 夹具 {ok26 + bad26} 条）")
 
     # ★★★ `P410-1`（`Cycle 411`）：`TEST-HOOKS.md` 的「会说话=是」**不能只是一句声明**。
     #   ★ 问题：登记表里写「会说话=是」，但**没有任何机器检查**证明 `repack.sh` 真的会打那句话。

@@ -22194,3 +22194,75 @@ if len(_u) > 40:
 5. ★ **表头文本已变更**；已机械核查全库**无脚本解析该表头**（`grep -rln '发现 %d 处'` 仅命中自身）
    ⇒ 无解析方受影响，但**人工比对历史日志时须注意格式已变**。
 6. ★ **未改任何实验判据、未跑实验、未动 `evidence/table.md`。**
+
+## `P412-1`：`undef_scan.py` 对**真实生产代码**的四类假阳性（含 `Cycle 412` 埋的第三类判定）
+
+### 一、四类根因
+
+| # | 根因 | 为什么旧版必报 | 实证 |
+|---|---|---|---|
+| ① | 模块级 `except E as name` 绑定未建模 | 名字是 `ExceptHandler.name` **字符串属性、不是 `Name` 节点** | `undef_scan.py:20`（**自己**）、`audit_consistency.py:702`、`dir31/sweep31.py:14`、`dir92_time.py:4`、`dir83/stageA83.py:99/129/137/145/158` |
+| ② | 模块级复合语句内嵌的 `def`/`class` 名未进 `MOD_GLOBAL` | `FunctionDef.name`/`ClassDef.name` 同样是**属性**；旧版对 `If/Try/For/While/With` 用 `ast.walk` 只收 `ast.Name` 的 `Store/Del` | `parse_formal.py:57 f`（`def f` 在模块级 `for nm in arms:` 内、行 49）、`parse_cpu_results.py:27/34 g`、`make_d25_snippet.py:57/58 g` |
+| ③ | **不是假阳性**（见 §三） | — | `sgmn_module_keys.py:219` |
+| ④ | 函数内 `global X` 创立的模块名未收 | `MOD_GLOBAL` 只看 `tree.body` | `dir91/probe91_valuetok.py` 的 `R_CLS`/`R_NCLS`（`global` 299、赋值 302/303，却在 112/113/268 被读） |
+
+★ 同族潜伏缺口（本树零使用，已核）：`ast.AsyncFor`/`ast.AsyncWith` 旧版不在元组里 ⇒ 已补（一行、零风险）。
+★ **未补**且记为缺口：模块级 `match` 的 `case` 绑定走 `MatchAs/MatchStar/MatchMapping.name`（又是字符串属性）；
+本树零 `match` ⇒ 不写测不到的代码。★ 另**顺手收紧**：旧 `ast.walk` 会钻进嵌套函数体把局部赋值当模块级绑定（⇒**漏报**）；
+`stmt_binds` 现在**不下潜** def/lambda/class。
+
+### 二、① 与 ② 的修法**形态完全不同** —— 这是本轮最关键的一步判断
+
+② 是**真·模块级绑定**（模块 `for` 里定义的 `def f` 在整个模块可见）⇒ 直接加进 `MOD_GLOBAL` ✔。
+① **不是**（py3 出 handler 即删名）⇒ **绝不能**加进 `MOD_GLOBAL`：它同时是函数的 `BASE`，
+加成全局会让函数里**真正的越界读被漏报**，语义上也不对。故模块层改写为**递归下潜 + 携带 `extra`**，
+`extra` 只在 `ExceptHandler` 子树内并入 `ch.name`。
+★ ④ 取**过近似**（任何位置的 `global X` ⇒ `X` 算模块名），符合本脚本既定「宁漏不误」。★ `nonlocal` 不算。
+
+### 三、`Cycle 412` 埋的「第三个待查」判定：**真缺陷**（不是假阳性）
+
+`sgmn_module_keys.py:219` —— 219 `self.vals_written.append(v.detach().clone())` 在 `else:` 块内
+（12 空格），220 `v = sg(...)` 在 **if/else 之后**（8 空格）⇒ `v` 被绑为函数局部名，`key_mode != "ortho"`
+分支**必抛 `UnboundLocalError`**。★ 全库 `_write_avg_legacy` **只有定义、无任何调用** ⇒ **潜伏死代码**。
+★ 判定方法：**先读精确缩进**再下结论（`awk` 打印带行号与原始空格），不靠 `grep -n` 的行内容推断。
+
+### 四、读数（按 `rc`）与夹具
+
+| 量 | 修前 | 修后 |
+|---|---|---|
+| `rc=0` / `rc=1` / `rc=2` | 772 / 27 / 9 | **791 / 8 / 9** |
+
+★ 消除假阳性 **19**（①② 共 18 + ④ 1）；`rc=2` 9 个**逐位未变** ⇒ 三态（`P406-1`）未被触碰。
+★ 夹具 `-UF-12..16` **五条、逐个造红**（5×5 对角，每个变异**仅**红自己那条、每次 208/1）；
+`--selftest` **204 → 209/0**。★★ **每类必须成对**：①的错修是「不修⇒块内误报」或「修成全局⇒块外漏报」；
+②的错修是「整段复合语句跳过⇒真未定义名也漏了」。单条夹具会放过其中一个骗法
+（与 `P410-1` 的 `-TH-2/3`、`P406-2` 的 `-UF-9/10` 同形：**否定式断言必须与正向事实绑定**）。
+
+### 五、★★★ 剩下 8 个 `rc=1`：**6 个是真缺陷**
+
+| 文件 | 判定 | 依据 |
+|---|---|---|
+| `sgmn_module_keys.py` | 真缺陷（潜伏死代码） | 见 §三 |
+| `R3_clean_memory.py:669 h2ppp` | **真缺陷** | 全文件只有 `h2ppp_ok`，`h2ppp` **无 Store 绑定、无形参**（AST 权威核验）；该行**无 try/except** ⇒ 必抛 `NameError` |
+| `dir44/probe44.py:434/435 keys` | **真缺陷** | `keys` 无 Store 绑定、无形参；文件无 `import *`、无 `exec/eval/globals()` 的 Name 节点（AST 核验）|
+| `dir104/R1_task104.py:442 seeds` | 真缺陷但**不可达** | `seeds[0] if False else SEEDS[0]`；首次绑定在 566（晚于 442）；真分支永不求值 |
+| `dir91/R2_task91.py:699 l` | **真缺陷** | f-string `f"...k_{l,0}..."` 里 `{l,0}` 是**元组表达式 ⇒ `l` 会被求值**；`l` 在 `stage_a`（429 起）内唯一出现处；该行在 `try:...finally:` 中、**无 except** ⇒ 穿透 |
+| `dir128/probes/an128.py:43/47 N2` | **真缺陷** | `N1,P1=nc*n1,nc*n2` 后却用 `e2/N2`、`rho=N2/N1`（疑 `P1` 笔误；50 行反而正确用 `P1`）|
+| `dir20/_blk_readonly.py`、`revolve/DIR-20/_blk_readonly.py` | **合理**（非缺陷） | 缩进片段，靠外部注入 globals；后者是同内容副本 |
+
+★★★ **由此暴露一个必须立案的问题**：`R3_clean_memory.py:669` 与 `dir91/R2_task91.py:699` 都在
+**无 `except` 的路径**上 ⇒ **以当前形态不可能跑成功**。这直接关系到已发布证据行的有效性。
+★ 已核到的两条旁证（**不是结论**）：`R2_task91.py` 在 `revolve/` 只被当**常量来源**引用
+（`DIR-109/DIRECTION_rev109_v10.md:82` 取 `READ_LR = 1e-3`）；`R3_clean_memory.py` 只出现在
+`P135-28-ROOT-CENSUS.md:81` 的根目录普查表。⇒ 已立高优先任务，**本轮不修**（一轮一任务）。
+
+### 六、边界
+
+1. ★★★ **本轮只修误报，没有能力发现此前被漏报的真缺陷**（唯一方向性变化是 `stmt_binds` 不再下潜嵌套函数，
+   那是**减少**漏报）。⇒ **不得**把「27 → 8」读成「代码质量提升」，也不得当成「误报率 19/27」这样的统计断言。
+2. ★★ 「8 个 `rc=1`」只是**这 8 个文件**里的检出；剩余 791 个 `rc=0` 仍可能含本工具**看不见**的缺陷
+   （不建模属性/`__getattr__`/动态 `exec`/`from x import *`）。
+3. ★★ 6 个真缺陷的「真」只到「就 AST 与 Python 名字规则而言成立」，**未逐个实跑复现** ⇒
+   **不得**说「这些脚本确定崩过」。
+4. ★ 仍**不是**全树硬闸门（`repack.sh` 里 `grep -c undef` = 0）；`rc=1` 的合法来源包含**片段**。
+5. ★★ 取读数**必须用 `rc`**（`P406-2` 的教训）。 6. ★ 未改判据、未跑实验、未动 `evidence/table.md`。
