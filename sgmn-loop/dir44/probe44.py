@@ -431,8 +431,8 @@ def main():
           f"  (正 = 记忆不可旁路)")
     print(f"  ∂L/∂q 在 row(W) 内  = {statistics.fmean([r['frac_dLdq_in_rowW_mean'] for r in p2]):.4f}")
     print(f"  q* 在 row(W) 内      = {statistics.fmean([r['frac_qstar_in_rowW_mean'] for r in p2]):.4f}")
-    print(f"  q* 在 span{keys} 内  = {statistics.fmean([r['frac_qstar_in_keyspan_mean'] for r in p2]):.4f}")
-    print(f"  q  在 span{keys} 内  = {statistics.fmean([r['frac_q_in_keyspan_mean'] for r in p2]):.4f}")
+    print(f"  q* 在 span{{keys}} 内  = {statistics.fmean([r['frac_qstar_in_keyspan_mean'] for r in p2]):.4f}")
+    print(f"  q  在 span{{keys}} 内  = {statistics.fmean([r['frac_q_in_keyspan_mean'] for r in p2]):.4f}")
     p5 = res["P5_rho0_baseline"]
     print("\n== P5 ρ(0)（基线，零训练）==")
     print(f"  mean ρ(0) = {statistics.fmean([r['rho0'] for r in p5]):+.4f}"

@@ -666,7 +666,7 @@ def main():
         f"K10 命中 {summ['K10_pure_full']['hit']:.4f} vs K6 {summ['K6_ideal_full']['hit']:.4f}",
         "H2''' 成立 且 K10 显著高于 K6", h6ppp)
 
-    res["comparisons"].update({"H2ppp": h2ppp, "H3ppp": h3ppp, "H6ppp": h6ppp,
+    res["comparisons"].update({"H2ppp": h2ppp_ok, "H3ppp": h3ppp, "H6ppp": h6ppp,
                                "K11_vs_base": base_vs_k11})
     npass = sum(1 for c in res["checks"] if c["passed"])
     res["summary_pass"] = {"passed": npass, "total": len(res["checks"])}

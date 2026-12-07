@@ -215,9 +215,9 @@ class LayerMem:
                 thr = k.abs().topk(self.key_topk).values[-1]
                 k = k * (k.abs() >= thr).to(k.dtype)
             k = k * self.pk_scale     # (d_k,)
-            self.keys_written.append(k.detach().clone())
-            self.vals_written.append(v.detach().clone())
         v = sg(hf @ self.Pv, drop_sg).mean(dim=0)                       # (d_v,)
+        self.keys_written.append(k.detach().clone())
+        self.vals_written.append(v.detach().clone())
         W = (self.W0 + self.U @ self.V.T) if self.use_factorized else self.Wfull
         G = self.alpha * torch.outer(W @ k - v, k) + self.lam * (W - self.W0)   # (d_v,d_k)
         # 读取侧注入强度与写门控解耦：alpha 只门控数据项（v2.4 §3.1）

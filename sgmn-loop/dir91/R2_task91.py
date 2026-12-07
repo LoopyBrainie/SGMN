@@ -696,7 +696,7 @@ def stage_a(tok, model, facts, chunks, owner):
         _expect = max(len(chunks) - 1, 0)
         rec("A91-20", (not _pre) and all(n == _expect for n in _nw),
             f"入口 prev_hs 全为 None（违例 {len(_pre)} 层）；写入次数={_nw}，"
-            f"期望={_expect}（= 块数-1；首块无 k_{l,0}）", value=_nw)
+            f"期望={_expect}（= 块数-1；首块无 k_{{l,0}}）", value=_nw)
     finally:
         _wst.remove()
 

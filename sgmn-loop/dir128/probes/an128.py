@@ -40,11 +40,11 @@ for d in DOSES:
     av=tuple(sorted(D[str(d)]["avail"])); per=D[str(d)]["per_rng"]; nc=T["cells_per_dose"][str(d)]
     n1=sum(per[r]["n1"] for r in av); n2=sum(per[r]["n2"] for r in av)
     e1=sum(sum(per[r]["e1"]) for r in av); e2=sum(sum(per[r]["e2"]) for r in av)
-    N1,P1=nc*n1,nc*n2; p1,p2=e1/N1,e2/N2
+    N1,P1=nc*n1,nc*n2; p1,p2=e1/N1,e2/P1
     g=lg(p1)-lg(p2); delta=abs(g-LOG4)
     if delta<=0: print("%-6d 恰在临界上，不可判"%d); continue
     # 需要 1.96*SE < delta，SE^2 = 1/(N1 p1(1-p1)) + 1/(N2 p2(1-p2))
-    c1=1.0/(p1*(1-p1)); c2=1.0/(p2*(1-p2)); rho=N2/N1
+    c1=1.0/(p1*(1-p1)); c2=1.0/(p2*(1-p2)); rho=P1/N1
     need=(1.96/delta)**2*(c1+c2/rho)/N1   # N1 must be >= need
     print("%-6d %-8.4f %-8.4f %-9.4f %-10.2f %-11d %-11.0f %.2f×"%(
         d,p1,p2,delta,rho,e2,need*rho*P1/N1, (need/N1) if N1 else 0))

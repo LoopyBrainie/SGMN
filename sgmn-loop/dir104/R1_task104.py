@@ -439,7 +439,7 @@ def stage_a(tok, model, facts, chunks, owner):
         # ---- A104-2 ★ 逐位复现 D-108（最强装置不变性守卫；阻断）
         #      档案 dir90/out/main.json 无 `preds`，故只能对 acc_q / acc_item / final_loss 三个量做守卫。
         ref_p = _ROOT / "dir90" / "out" / "main.json"
-        s0 = seeds[0] if False else SEEDS[0]
+        s0 = SEEDS[0]
         if not ref_p.exists():
             rec("A104-2", False, f"D-108 存档缺失：{ref_p} ⇒ 无法守卫", blocking=True)
         else:
