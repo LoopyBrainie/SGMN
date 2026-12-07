@@ -3,14 +3,17 @@
 """DIR-137 · R1 —— `§7.2-7b`「前向任务收益」**随 `ρ` 如何变化**（剂量—响应）
 
 卡片：`revolve/DIR-137/DIRECTION_rev137_v10.md`（rev 1.0）
-★★★ **实现版本声明（`Cycle 395`）**：本文件当前实现的是 `REV 1.0` 的 `Stage A`
-   （`A137-1..12`）。`REV 1.1` 的下列改**尚未实现**，见任务 `DIR-137-r2`：
-   · `A137-3` 须重写为「注入见证」四部分（现版是**恒假守卫**，`Stage A` 已判它红）；
-   · `A137-7` 须改为「网格准入闸门」，网格改到 `γ` 轴 `{0.05,0.15,0.25,0.32}`；
-   · `A137-11` 须改为**合成夹具**（现版依赖真实剂量数据 ⇒ `--stage A` 时取不到）；
-   · 新增 `A137-13`（`MEM`/`MIS` 机制匹配）与 `A137-14`（`G(γ)` 不得进判据）；
-   · `dose_scan`/`crit137` 的自变量由 `ρ` 改 `γ`，并新增报告量 `G(γ)`。
-   ⇒ **以 `revolve/DIR-137/DIRECTION_rev137_v11.md` 为准。**
+★★★ **实现版本声明（`Cycle 396` 更新）**：本文件实现 **`REV 1.2`**
+   （`revolve/DIR-137/DIRECTION_rev137_v12.md`；其 §2 替换 `A137-2`，其余延续 `REV 1.1`）。
+   · `REV 1.1`（`Cycle 395`）：自变量 `ρ`→**`γ`**；`A137-3` 重写为**注入见证四部分**；
+     `A137-7` 改**网格准入闸门**；`A137-11` 改**合成夹具**；新增 `A137-13`/`A137-14`；
+     新增报告量 `G(γ)` 与 `GRID-INADMISSIBLE` 归宿。
+   · `REV 1.2`（`Cycle 396`）：`A137-2` 改**两级锚复现** —— ① 与从 `dir136/out/main.json`
+     **重算**的精确锚差 `< 1e-9`（主判）；② 与 `D-176` 的 4 位发布值差 `< 1e-4`（交叉核对，
+     **不单独定红**）。动因：`1e-6` 对 4 位小数锚**不可满足**（末位半格 `5.0e-05`）。
+   · `REV 1.0` 的 `A137-3` 是**恒假守卫**（前提「`OFF` 无写入 ⇒ `γ` 无关」实测错，`max|Δ|=7.235`）；
+     `REV 1.1` 已重写，本文件**不再**包含该错误断言。
+   ⇒ **以 `revolve/DIR-137/DIRECTION_rev137_v12.md` 为准。**
 ★★ 本文件**逐字复制** `dir136/R1_task136.py`（md5 `9b56465f9882bc2022b2857f68c19766`），
    只增卡 §4.2 的 `M1`/`M2`/`M3` 与卡 §8 的 `A137-1..12`。
    ★ `run_arm`/`rewrite_phase3`/`solve_gamma_star` 三函数**逐字未动**（卡 §10 禁改；
@@ -85,19 +88,36 @@ RHO_BENEFIT = 0.2966             # `rho_benefit`：收益**只**在此点测
 S90_GATE = 0.5                   # `s90_gate`
 S90_ANCHOR_GOOD = 0.1999         # `s90_anchor_good`（只作交叉核对）
 TARGET = 0.5                     # `target_contraction`：阶段③ 稳定步长目标收缩量
-RHO_GRID = (0.05, 0.15, 0.2966, 0.45, 0.60)   # §4.3 冻结网格（逐字沿用 DIR-136）
+# ★★★ `REV 1.1` 核心修订：**自变量由 `ρ` 改为 `γ`**（卡 §2.1）。
+#   依据：`ρ` 在装置里**只**用于解 `γ* = ρ·k`（`k=0.9866–0.9892`），而真正进前向的是 `γ`
+#   （`sgmn_module.py:161`：`hs_out = hs_out + mem.gamma * m`）；测量函数**只接受 `γ`**。
+#   ⇒ 若把结论写成「收益随 `ρ` 如何变化」，等于声称操纵了一个**装置里并不直接存在**的量。
+#   ★ `RHO_GRID` 仅保留给**校准层**（`A137-1` 复现 `ρ→γ*`）与 `A137-2` 的锚，**不再作自变量**。
+RHO_GRID = (0.05, 0.15, 0.2966, 0.45, 0.60)   # 校准层网格（`ρ`，只用于解 γ*）
+GAMMA_GRID = (0.05, 0.15, 0.25, 0.32)         # ★ `gamma_grid`（卡 §4；γ 轴，自变量）
+GAMMA_ZERO = 0.0                              # ★ `G(γ)` 基线与 `A137-3` 注入见证的零点
+GAMMA_MAX_OK = 0.32                           # `gamma_max_ok_measured`（`P137-1` 实测）
+GAMMA_MIN_BAD = 0.34                          # `gamma_min_bad_measured`（`P137-1` 实测）
 # ★★★ DIR-137 新增（卡 §4.4 机器可读块 s137-1-literal 逐项对应）
-RHO_ENDPOINT_LO = 0.15           # `rho_endpoint_lo`：主对比下端（由网格几何定死）
-RHO_ENDPOINT_HI = 0.60           # `rho_endpoint_hi`：主对比上端
+RHO_ENDPOINT_LO = 0.15           # ★ 仅 `A137-7` 历史读数对照用；**不是**判据端点
+RHO_ENDPOINT_HI = 0.60           # ★ 同上
+GAMMA_EP_LO = 0.05               # `gamma_endpoint_lo`：主对比下端（卡 §4）
+GAMMA_EP_HI = 0.32               # `gamma_endpoint_hi`：主对比上端
 ORACLE_CAP_MIN = 0.90            # `oracle_capability_min`（卡 §4.5 序 6）
 N_FACT_PER_REGION = 16           # `n_fact_per_region`（= N_FACTS/2，仅作核对）
 N_PAIR_PER_REGION = 48           # `n_pair_per_region` = 16 × SEEDS_RHO（3）
 A137_TOL_GAMMA = 1e-12           # `A137-1` 容差（守卫，非判据；卡 §4.4 注）
-A137_TOL_ANCHOR = 1e-6           # `A137-2` 容差（锚来自已发布读数）
-ANCHOR_A = 7.3985                # `A137-2` 区 A 锚（`D-176` 已发布 obs_mean）
-ANCHOR_B = -7.6899               # `A137-2` 区 B 锚（`D-176` 已发布 obs_mean）
-PAIR_ADJ = ((0.05, 0.15), (0.15, 0.2966), (0.2966, 0.45), (0.45, 0.60))  # `N2` 内点判定用
-PAIR_EP = (RHO_ENDPOINT_LO, RHO_ENDPOINT_HI)                            # `H137-λ` 主对比
+ANCHOR_A = 7.3985                # `A137-2` 区 A 锚（`D-176` **已发布 4 位**，仅作②交叉核对）
+ANCHOR_B = -7.6899               # `A137-2` 区 B 锚（同上）
+# ★★★ `REV 1.2`：`A137-2` 改**两级锚复现**。
+#   动因（Cycle 396 实测）：`1e-6` 对 4 位小数锚**不可满足** —— 区 A 差 8.0e-06、区 B 差 4.9e-05，
+#   而 4 位小数的末位半格就是 5.0e-05。修法**不是**放松判据，而是换更精确的锚源：
+#   `dir136/out/main.json` 存有 `D-176` 的逐事实 NLL 全浮点精度 ⇒ 可**重算**精确锚。
+ANCHOR_TOL_EXACT = 1e-9          # ① 主判：与**重算**锚差 < 1e-9（派生；远严于原 1e-6）
+ANCHOR_TOL_PUB = 1e-4            # ② 交叉核对：与 4 位发布值差 < 1e-4（派生 = 2×末位半格）
+# ★ `N2′` 内点判定用：γ 轴上的 3 个相邻对（卡 §4 网格几何定死）
+PAIR_ADJ = ((0.05, 0.15), (0.15, 0.25), (0.25, 0.32))
+PAIR_EP = (GAMMA_EP_LO, GAMMA_EP_HI)          # `H137-λ′` 主对比（端点）
 
 # ★ `K12`：原 3 个 seed **不手写**，直接继承 `dir90`；本卡只新增后 3 个（§4.4 `seeds_benefit=6`）。
 SEEDS6 = list(D90.SEEDS) + [20271203, 20271210, 20261105]
@@ -436,13 +456,20 @@ def run_oracle(tok, model, facts, gamma):
 # ★★★ 本段以下全部是**新增**代码。上方 `run_arm`/`rewrite_phase3`/`solve_gamma_star`
 #     及 `dir90` 的 `storage_diag` **一字未改**（卡 §10 禁令；`DEF-393-02` 的处置要求如此）。
 
-def _delta_by_fact(arm_a, arm_b, rho, seed, n_facts):
-    """`Δ_content(f) = NLL_b(f) − NLL_a(f)`（逐事实配对；卡 §4.5 判据量定义）。
+def _delta_by_fact(arm_a, arm_b, g, seed, n_facts):
+    """`Δ = NLL_b(f) − NLL_a(f)`（逐事实配对）。★ **卡的定义是 `Δ = NLL_MIS − NLL_MEM`**
+    ⇒ 调用方**必须**传 `("MEM","MIS")`（`a=MEM, b=MIS` ⇒ 得 `NLL_MIS − NLL_MEM`）。
+
+    ★★★ `Cycle 395` 实测教训（`A137-2`）：旧版调用方传的是 `("MIS","MEM")`，
+      于是算出的是 `NLL_MEM − NLL_MIS`，**量值与锚精确吻合但符号相反**
+      （区A `−7.398508` vs 需 `+7.3985`；区B `+7.689949` vs 需 `−7.6899`）。
+      锚守卫**精确抓住**了它 —— 这就是 `A137-2` 存在的理由。
+      ⇒ 本版把该方向**在文档里写死**，并在 `A137-2` 用**合成夹具**先验证符号，再上真装置。
 
     ★ 本函数**只**读 `RES["nll"]`（判据唯一来源），**不读** `acc_q`/`acc_item`（`A137-12`）。
     """
-    na = RES["nll"].get(f"{arm_a}|{rho}|{seed}")
-    nb = RES["nll"].get(f"{arm_b}|{rho}|{seed}")
+    na = RES["nll"].get(f"{arm_a}|{g}|{seed}")
+    nb = RES["nll"].get(f"{arm_b}|{g}|{seed}")
     if not na or not nb:
         return None
     out = {}
@@ -453,19 +480,21 @@ def _delta_by_fact(arm_a, arm_b, rho, seed, n_facts):
     return out or None
 
 
-def _paired_C137(rho1, rho2, seeds, keys, n_facts):
-    """`C137(ρ₁→ρ₂) = mean_{(f,s)} [Δ(f,s;ρ₂) − Δ(f,s;ρ₁)]` + 双侧单侧 `p`。
+def _paired_C137(g1, g2, seeds, keys, n_facts):
+    """`C137(γ₁→γ₂) = mean_{(f,s)} [Δ(f,s;γ₂) − Δ(f,s;γ₁)]` + 单侧 `p`。
 
-    ★ 统计量 = 均值；检验 = **配对 sign-flip**（在每对 `(f,s)` 内翻转两 ρ 的标签）。
-      在「ρ₁/ρ₂ 可交换」下 sign-flip 给出**精确** p，与分布形状无关（`K22`）。
+    ★ 自变量是 **`γ`**（`REV 1.1` §2.1），不是 `ρ`。
+    ★ 统计量 = 均值；检验 = **配对 sign-flip**（在每对 `(f,s)` 内翻转两 `γ` 的标签）。
+      在「`γ₁`/`γ₂` 可交换」下 sign-flip 给出**精确** p，与分布形状无关（`K22`）。
     ★ 复用 `rand_test_p`（`DIR-136` 已发表的同一实现）⇒ 不新写尺子、口径一致。
     ★ 返回 `(C, p_pos, p_neg, null_sd, n, per_seed)`：
       `p_pos` 对应 `H1: C>0`；`p_neg` 对应 `H1: C<0`（把差值取负再同一检验，非另造判据）。
     """
     diffs, per_seed = [], {}
     for seed in seeds:
-        d1 = _delta_by_fact("MIS", "MEM", rho1, seed, n_facts)
-        d2 = _delta_by_fact("MIS", "MEM", rho2, seed, n_facts)
+        # ★★★ 方向：卡定义 `Δ = NLL_MIS − NLL_MEM` ⇒ 传 ("MEM","MIS")（见 `_delta_by_fact`）
+        d1 = _delta_by_fact("MEM", "MIS", g1, seed, n_facts)
+        d2 = _delta_by_fact("MEM", "MIS", g2, seed, n_facts)
         if not d1 or not d2:
             continue
         sv = []
@@ -491,55 +520,117 @@ def _paired_C137(rho1, rho2, seeds, keys, n_facts):
 
 
 def dose_scan(tok, model, facts, chunks, facts_mis, train_keys, eval_keys):
-    """`M1`+`M2`：冻结网格 5 点 × 3 seed × 四臂；**留存**逐事实 NLL（不再 `pop`）。
+    """`M1`+`M2`：**`γ` 网格** 4 点 × 3 seed × 四臂 + `γ=0` 基线；**留存**逐事实 NLL。
 
-    ★ 与 `rho_scan` 的唯一差别：`rho_scan` 是 `r.pop("nll_true")`（不存），
-      本函数存进 `RES["nll"]["{arm}|{rho}|{seed}"]` —— 这正是卡 §4.2 `M2`。
-    ★★★ `OFF` 臂的 `γ` 取**该 ρ 的 `γ*`**（不是 `0.0`）：卡 §8 `A137-3` 要求
-      「`OFF` 逐事实 NLL 在全部 5 个 ρ 上逐位相同」，其**理由**是「`OFF` 无写入 ⇒ `γ` 完全无关」。
-      若把 `γ` 写死 `0.0`，ρ 根本没进入调用 ⇒ 该守卫退化为**确定性检查**；
-      传入该 ρ 的 `γ*` 后，它才成为**γ 不泄漏进残流**的见证（`γ·m ≡ 0` 精确成立，
-      即使 `γ` 高达 `0.593`）。★ 卡 §3 臂表只规定「写入 ✗ / 读出训练 ✗」，未规定 `OFF` 用哪个 `γ`
-      ⇒ 取**更强**读法，不违冻结。此决定记于 `decisions/DECISIONS.md`（决定三百八十）。
+    ★★★ `REV 1.1` 与 `REV 1.0` 的**根本差别**：自变量是 **`γ`**。
+      旧版循环 `ρ`、每个 `ρ` 先解 `γ*` 再跑；本版**直接把网格值当 `γ` 传进装置**
+      （`make_stack(gamma=g)`）⇒ **校准层不出现**在剂量扫描里。
+      ★ 这不是「实现细节」：旧版问「收益随 `ρ` 变」，新版问「收益随 `γ` 变」，
+        而装置里 `ρ` 从不直接进前向（`sgmn_module.py:161` 乘的是 `γ`）。
+    ★ `γ=0` 基线（`OFF`）单独跑：`G(γ) = NLL_OFF(γ) − NLL_OFF(0)` 需要它（卡 §3.2）。
+
+    ★ 四臂（卡 §3 臂表）：`OFF`（无写/无训练）、`INJ`（无写/有训练）、
+      `MEM`（写/训练，真实内容）、`MIS`（写/训练，内容作废）。**判据只用 MEM 与 MIS。**
     """
     seeds3 = SEEDS6[:SEEDS_RHO]
-    print("\n=== 剂量扫描（%d 点 × %d seed × 4 臂；留存逐事实 NLL）==="
-          % (len(RHO_GRID), len(seeds3)), flush=True)
-    for rho in RHO_GRID:
-        key_r = str(rho)
-        RES.setdefault("gamma137", {})[key_r] = {}
+    print("\n=== 剂量扫描（γ 网格 %d 点 × %d seed × 4 臂；留存逐事实 NLL）==="
+          % (len(GAMMA_GRID), len(seeds3)), flush=True)
+
+    # ---- ① `γ=0` 基线：`G(γ)` 的零点（卡 §3.2）
+    for seed in seeds3:
+        k = "OFF|%s|%s" % (GAMMA_ZERO, seed)
+        if k in RES["nll"]:
+            continue
+        r = run_arm("OFF", seed, tok, model, facts, chunks, train_keys, eval_keys,
+                    GAMMA_ZERO, False, False, facts)
+        RES["nll"][k] = r.pop("nll_true")
+        RES["arms"][k] = r
+        dump("dose137.json")
+    print("  [γ=0] 基线 OFF 三 seed 完成", flush=True)
+
+    # ---- ② `γ` 网格：四臂全跑
+    cfg = (("OFF", False, False, facts),
+           ("INJ", False, True, facts),
+           ("MEM", True, True, facts),
+           ("MIS", True, True, facts_mis))
+    for g in GAMMA_GRID:
+        key_g = str(g)
         for seed in seeds3:
-            # ★ 复用 Stage A 已解出的 γ*（同一进程、同一函数、同一 (ρ,seed) ⇒ 逐位相同）
-            g = RES["gamma137"].get(key_r, {}).get(str(seed))
-            if g is None:
-                g = _solve_gamma_star_at(model, chunks, seed, rho)
-                RES["gamma137"].setdefault(key_r, {})[str(seed)] = g
-                dump("dose137.json")
-            cfg = (("OFF", False, False, facts),
-                   ("INJ", False, True, facts),
-                   ("MEM", True, True, facts),
-                   ("MIS", True, True, facts_mis))
             for name, dw, tr, wf in cfg:
-                k = f"{name}|{key_r}|{seed}"
-                if name == "OFF" and k in RES["nll"]:
-                    # ★ 不覆盖 `A137-3` 已检验过的见证读数（覆盖会让事后复核变难）
-                    print("  [rho=%.4f seed=%d] OFF 已由 Stage A 留存，跳过" % (rho, seed),
-                          flush=True)
+                k = f"{name}|{key_g}|{seed}"
+                if k in RES["nll"]:
+                    print("  [γ=%.2f seed=%d] %s 已留存，跳过" % (g, seed, name), flush=True)
                     continue
-                # ★★★ OFF 用该 ρ 的 γ*（见 docstring）；其余臂沿用 γ*
                 r = run_arm(name, seed, tok, model, facts, chunks, train_keys, eval_keys,
                             g, dw, tr, wf)
                 RES["nll"][k] = r.pop("nll_true")     # ★ `M2`：**留存**，不丢弃
                 RES["arms"][k] = r
                 dump("dose137.json")
-            print("  [rho=%.4f seed=%d] gamma*=%.8f 四臂完成" % (rho, seed, g), flush=True)
+            print("  [γ=%.2f seed=%d] 四臂完成" % (g, seed), flush=True)
     return True
 
 
+def report_G137(facts, train_keys, eval_keys):
+    """`G(γ) = NLL_OFF(γ) − NLL_OFF(0)`（卡 §3.2）—— ★★ **只报告，不进判据**。
+
+    ★★★ 三条明禁（卡 `S137-16`）：**不得**把 `G` 从 `C137` 减去、**不得**相除、**不得**用于校正。
+      理由（advisor 逐字）：`MIS − MEM` 中任何**加性** `OFF` 项本就**代数抵消**；
+      `OFF` 与 `MEM/MIS` 在**写入与读出训练上并不匹配**；
+      基准注入可能经**下游非线性**改变内容对比 ⇒ 那是**效应修饰**，**不是**可简单减掉的**加性混淆**。
+    ★ 同时报告 `MEM − OFF` 与 `MIS − OFF` 的分解（advisor #11）。
+    ★ 本函数**不返回**任何被 `crit137` 消费的量；`A137-14` 用 `ast` 断言这一点。
+    """
+    n_facts = len(facts)
+    seeds3 = SEEDS6[:SEEDS_RHO]
+    out = {"G": {}, "MEM_minus_OFF": {}, "MIS_minus_OFF": {}}
+    for g in GAMMA_GRID:
+        key_g = str(g)
+        per = {"G": [], "MEM_minus_OFF": [], "MIS_minus_OFF": []}
+        for seed in seeds3:
+            off0 = RES["nll"].get("OFF|%s|%s" % (GAMMA_ZERO, seed))
+            offg = RES["nll"].get("OFF|%s|%s" % (key_g, seed))
+            memg = RES["nll"].get("MEM|%s|%s" % (key_g, seed))
+            misg = RES["nll"].get("MIS|%s|%s" % (key_g, seed))
+            if not (off0 and offg):
+                continue
+            for i in range(n_facts):
+                si = str(i)
+                if si in off0 and si in offg:
+                    per["G"].append(float(offg[si]) - float(off0[si]))
+                if memg and si in memg:
+                    per["MEM_minus_OFF"].append(float(memg[si]) - float(offg[si]))
+                if misg and si in misg:
+                    per["MIS_minus_OFF"].append(float(misg[si]) - float(offg[si]))
+        out["G"][key_g] = (float(np.mean(per["G"])) if per["G"] else None,
+                           len(per["G"]))
+        out["MEM_minus_OFF"][key_g] = (float(np.mean(per["MEM_minus_OFF"]))
+                                       if per["MEM_minus_OFF"] else None,
+                                       len(per["MEM_minus_OFF"]))
+        out["MIS_minus_OFF"][key_g] = (float(np.mean(per["MIS_minus_OFF"]))
+                                       if per["MIS_minus_OFF"] else None,
+                                       len(per["MIS_minus_OFF"]))
+    RES["G137"] = out
+    dump("dose137.json")
+    print("\n=== 报告量 G(γ)（★ 只报告，**不进**判据；卡 S137-16）===", flush=True)
+    for g in GAMMA_GRID:
+        kg = str(g)
+        gv, gn = out["G"][kg]
+        mv, mn = out["MEM_minus_OFF"][kg]
+        sv, sn = out["MIS_minus_OFF"][kg]
+        print("  γ=%.2f  G=%s (n=%d)  MEM−OFF=%s (n=%d)  MIS−OFF=%s (n=%d)"
+              % (g, "None" if gv is None else "%+.4f" % gv, gn,
+                 "None" if mv is None else "%+.4f" % mv, mn,
+                 "None" if sv is None else "%+.4f" % sv, sn), flush=True)
+    print("  ★ 这三列**不得**与 `C137` 相减/相除/校正（`S137-16`）。", flush=True)
+    return out
+
+
 def crit137(facts, train_keys, eval_keys):
-    """`M3`：5 相邻对 + 端点对 算 `C137` + 随机化 `p`，按卡 §4.5 序 1..7 下判。
+    """`M3`：3 相邻对 + 端点对 算 `C137` + 随机化 `p`，按卡 §4.5 序 1..8 下判。
 
     ★ 每区**各自**判、**不合并**（卡 `F137-1`）。
+    ★★ 自变量是 **`γ`**（`REV 1.1` §2.1）。
+    ★★★ 本函数**不读** `RES["G137"]`（`A137-14`）：`G(γ)` 只由 `report_G137` 打印。
     ★ `Δ_inject` **不**在本函数内出现（卡 `F137-2`：诊断与判据不混报）。
     """
     n_facts = len(facts)
@@ -547,7 +638,7 @@ def crit137(facts, train_keys, eval_keys):
     tr_set = set(train_keys)
     regions = {"A": [i for i in range(n_facts) if i in tr_set],
                "B": [i for i in range(n_facts) if i not in tr_set]}
-    print("\n=== 判据（每区 %d 对 = %d 事实 × %d seed）==="
+    print("\n=== 判据（每区 %d 对 = %d 事实 × %d seed；γ 轴）==="
           % (N_PAIR_PER_REGION, N_FACT_PER_REGION, SEEDS_RHO), flush=True)
 
     pairs = list(PAIR_ADJ) + [PAIR_EP]
@@ -555,9 +646,9 @@ def crit137(facts, train_keys, eval_keys):
     for rk, keys in regions.items():
         # ---- `A137-11`：自比较必须恰为 0（配对索引错误的直接见证）
         self_c = {}
-        for rho in RHO_GRID:
-            r = _paired_C137(rho, rho, seeds3, keys, n_facts)
-            self_c[str(rho)] = None if r is None else r["C"]
+        for g in GAMMA_GRID:
+            r = _paired_C137(g, g, seeds3, keys, n_facts)
+            self_c[str(g)] = None if r is None else r["C"]
         all_pairs = {}
         for (r1, r2) in pairs:
             r = _paired_C137(r1, r2, seeds3, keys, n_facts)
@@ -612,31 +703,38 @@ def crit137(facts, train_keys, eval_keys):
     def judge_region(rk):
         """序 1..7：每区各自归宿（`K11` 每条分支有归宿）。"""
         reg = out[rk]
-        # 序 1 / 5 / 6：先看守卫 —— 未计算 ≠ FAILED
-        if s90_bad:
-            return "CENSORED", "序1 守卫①：MEM S90_post>%.2f %s" % (S90_GATE, s90_bad)
-        if nonfin:
-            return "DEVICE-FAILED", "序5 非有限/发散臂 %s" % nonfin[:4]
+        # 序 1 / 2 / 3：先看守卫 —— 未计算 ≠ FAILED
+        # ★★★ `REV 1.1` 序 1：网格准入**独立归宿** `GRID-INADMISSIBLE`（卡 `N5′`/`S137-15`）。
+        #   旧版把它塞进 `CENSORED`，于是"尺子在该刻度已失准"被"测不到"淹没 ——
+        #   而前者是**关于装置的发现**（`ρ=0.60` 的 `0.6042` 就是边界证据），必须能单独检索。
         if not ora_ok:
-            return "CENSORED", "序6 尺子无能力 ORACLE=%s<%.2f" % (ora, ORACLE_CAP_MIN)
+            return "GRID-INADMISSIBLE", (
+                ("序1 网格某点 ORACLE<%.2f：%s ⇒ 判据**未计算**（`N5′`）"
+                 % (ORACLE_CAP_MIN,
+                    {k: round(float(v.get("acc_item", 0.0)), 4) for k, v in ora.items()}))
+                + "；不得记 NO-DOSE、不得临时删点换点，须再开 revision")
+        if s90_bad:
+            return "CENSORED", "序2 守卫①：MEM S90_post>%.2f %s" % (S90_GATE, s90_bad)
+        if nonfin:
+            return "DEVICE-FAILED", "序3 非有限/发散臂 %s" % nonfin[:4]
         if not guards_ok:
-            return "CENSORED", "序0 Stage A 未通过（来源 %s）" % guards_src
+            return "CENSORED", "序5 Stage A 未通过（来源 %s）" % guards_src
         if not reg["complete"]:
-            return "CENSORED", "序1 配对数不完整（期望 %d）" % reg["n_expected"]
+            return "CENSORED", "序2 配对数不完整（期望 %d）" % reg["n_expected"]
         ep = reg["endpoint"]
         if ep is None:
-            return "CENSORED", "序1 端点对比缺失"
-        # 序 2/3/4
+            return "CENSORED", "序2 端点对比缺失"
+        # 序 6/7/8
         sig_pos = ep["p_pos"] <= ALPHA_REGION
         neg_sig = [k for k, v in reg["adjacent"].items()
                    if v["C"] < 0 and v["p_neg"] <= ALPHA_REGION]
         if ep["C"] > 0 and sig_pos and not neg_sig:
-            return "DOSE-MONOTONE", ("序2 端点 C=%+.4f>0 p_pos=%.3e<=%.1e 且无相邻显著负"
+            return "DOSE-MONOTONE", ("序6 端点 C=%+.4f>0 p_pos=%.3e<=%.1e 且无相邻显著负"
                                      % (ep["C"], ep["p_pos"], ALPHA_REGION))
         if ep["C"] > 0 and sig_pos and neg_sig:
-            return "INTERIOR-PEAK", ("序3 端点 C=%+.4f>0 p_pos=%.3e 但相邻显著负 %s"
+            return "INTERIOR-PEAK", ("序7 端点 C=%+.4f>0 p_pos=%.3e 但相邻显著负 %s"
                                      % (ep["C"], ep["p_pos"], neg_sig))
-        return "NO-DOSE", ("序4 端点 C=%+.4f p_pos=%.3e>%.1e 或不正 ⇒ 该区无剂量依赖"
+        return "NO-DOSE", ("序8 端点 C=%+.4f p_pos=%.3e>%.1e 或不正 ⇒ 该区无剂量依赖"
                            % (ep["C"], ep["p_pos"], ALPHA_REGION))
 
     RES["crit137"]["guards_src"] = guards_src
@@ -760,61 +858,185 @@ def stage_a137(tok, model, facts, chunks, facts_mis, train_keys, eval_keys, sigm
                  S90_GATE), value=mem_s90)
     ok &= rec("A137-5", not nonfin, "非有限/发散臂=%s" % (nonfin or "无"), value=nonfin)
 
-    # ---------------- A137-2：ρ=0.2966 复现 `D-176` 锚（区 A +7.3985 / 区 B −7.6899）
+    # ---------------- A137-2：★ 先用**合成夹具**验符号，再上真装置复现 `D-176` 锚
+    #   ★★★ 为什么要有夹具（advisor #2）：`Cycle 395` 实测「量值精确吻合、符号相反」
+    #      ⇒ 根因是 `_delta_by_fact` 的**调用方向**（卡定义 `Δ=NLL_MIS−NLL_MEM`）。
+    #      仅凭「交换参数后碰巧对上锚」不算验证 —— 须先用**已知答案**的合成数据确认符号口径。
+    syn = {"MEM|SYNTH|1": {"0": 10.0, "1": 20.0},
+           "MIS|SYNTH|1": {"0": 7.0, "1": 25.0}}
+    RES["nll"].update(syn)
+    try:
+        d_syn = _delta_by_fact("MEM", "MIS", "SYNTH", 1, 2)
+        exp_syn = {0: -3.0, 1: 5.0}          # NLL_MIS − NLL_MEM
+        syn_ok = (d_syn is not None and len(d_syn) == 2
+                  and all(abs(d_syn[i] - exp_syn[i]) < 1e-12 for i in exp_syn))
+        # 再验 `_paired_C137` 的**差值符号**：γ₂ 的 Δ 更大 ⇒ C>0（此处构造 C=−3）
+        RES["nll"].update({"MEM|SYNTH2|1": {"0": 10.0}, "MIS|SYNTH2|1": {"0": 8.0},
+                           "MEM|SYNTH3|1": {"0": 10.0}, "MIS|SYNTH3|1": {"0": 5.0}})
+        c_syn = _paired_C137("SYNTH2", "SYNTH3", [1], [0], 1)
+        syn_ok = syn_ok and c_syn is not None and abs(c_syn["C"] - (-3.0)) < 1e-12
+    finally:
+        for k in ("MEM|SYNTH|1", "MIS|SYNTH|1", "MEM|SYNTH2|1", "MIS|SYNTH2|1",
+                  "MEM|SYNTH3|1", "MIS|SYNTH3|1"):
+            RES["nll"].pop(k, None)
+    print("  [A137-2 夹具] Δ=%s（需 {0:-3.0,1:+5.0}）C_syn=%s ⇒ %s"
+          % (d_syn, None if c_syn is None else round(c_syn["C"], 6),
+             "符号口径 OK" if syn_ok else "★符号口径错"), flush=True)
+
+    # ---- ① 精确锚：从归档 `dir136/out/main.json` **重算**（全浮点精度）
+    _exact, _exact_n = {}, {}
+    try:
+        _a136 = _json.loads((_ROOT / "dir136" / "out" / "main.json").read_text(encoding="utf-8"))
+        _n136 = _a136.get("nll") or {}
+        _tr = set(train_keys)
+        for _rk in ("A", "B"):
+            _ks = [i for i in range(n_facts)
+                   if (i in _tr) == (_rk == "A")]
+            _vs = []
+            for _s in SEEDS6:
+                _me = _n136.get("MEM|%s" % _s)
+                _mi = _n136.get("MIS|%s" % _s)
+                if not _me or not _mi:
+                    continue
+                for _i in _ks:
+                    if str(_i) in _me and str(_i) in _mi:
+                        _vs.append(float(_mi[str(_i)]) - float(_me[str(_i)]))
+            _exact[_rk] = float(np.mean(_vs)) if _vs else None
+            _exact_n[_rk] = len(_vs)
+    except Exception as _e:                                   # noqa: BLE001
+        _exact, _exact_n = {"A": None, "B": None}, {"A": 0, "B": 0}
+        print("  [A137-2] ★ 读 dir136/out/main.json 失败：%r" % (_e,), flush=True)
+
+    # ---- ② 真装置：ρ=0.2966 全 6 seed（数据由上面 A137-4/5 块产生）
     tr_set = set(train_keys)
     an = {}
     for rk, keys in (("A", [i for i in range(n_facts) if i in tr_set]),
                      ("B", [i for i in range(n_facts) if i not in tr_set])):
         ds = []
         for seed in SEEDS6:
-            d = _delta_by_fact("MIS", "MEM", "0.2966", seed, n_facts)
+            d = _delta_by_fact("MEM", "MIS", "0.2966", seed, n_facts)   # ★ 方向已修
             if d:
                 ds += [d[i] for i in keys if i in d]
         an[rk] = {"n": len(ds), "mean": float(np.mean(ds)) if ds else None,
                   "n_expected": len(keys) * len(SEEDS6)}
-    a_ok = (an["A"]["mean"] is not None and abs(an["A"]["mean"] - ANCHOR_A) < A137_TOL_ANCHOR)
-    b_ok = (an["B"]["mean"] is not None and abs(an["B"]["mean"] - ANCHOR_B) < A137_TOL_ANCHOR)
-    ok &= rec("A137-2", a_ok and b_ok,
-              "锚复现：区A=%.6f(需 %.4f±%.0e) 区B=%.6f(需 %.4f±%.0e) n= %d/%d"
-              % (an["A"]["mean"], ANCHOR_A, A137_TOL_ANCHOR,
-                 an["B"]["mean"], ANCHOR_B, A137_TOL_ANCHOR,
-                 an["A"]["n"], an["B"]["n"]), value=an)
+    # ---- ① 精确级（主判）与 ② 发布级（交叉核对）
+    ex_ok = {}
+    pub_dev = {}
+    for rk in ("A", "B"):
+        m = an[rk]["mean"]
+        ex = _exact.get(rk)
+        ex_ok[rk] = (m is not None and ex is not None
+                     and abs(m - ex) < ANCHOR_TOL_EXACT)
+        pub = ANCHOR_A if rk == "A" else ANCHOR_B
+        pub_dev[rk] = None if m is None else abs(m - pub)
+    pub_ok = all(v is not None and v < ANCHOR_TOL_PUB for v in pub_dev.values())
+    an["synth_ok"] = bool(syn_ok)
+    an["anchor_exact"] = _exact
+    an["anchor_exact_n"] = _exact_n
+    an["exact_ok"] = ex_ok
+    an["pub_dev"] = pub_dev
+    ok &= rec("A137-2", bool(syn_ok) and all(ex_ok.values()),
+              "fixture=%s exactA=%+.9f exactB=%+.9f tol=%.0e pub=%s"
+              % ("OK" if syn_ok else "FAIL",
+                 an["A"]["mean"], an["B"]["mean"], ANCHOR_TOL_EXACT,
+                 {k: ("None" if v is None else "%.1e" % v) for k, v in pub_dev.items()}),
+              value=an)
 
-    # ---------------- A137-3：★★★ OFF 臂逐事实 NLL 在全部 5 个 ρ 上**逐位相同**
-    #   ★ `OFF` 用**该 ρ 的 γ***（见 `dose_scan` docstring）⇒ 本守卫证明 `γ·m ≡ 0`
-    #     精确成立、γ 不从别的路径（bias/残流缩放）泄漏。
-    off_rows = {}
-    for rho in RHO_GRID:
-        for seed in seeds3:
-            g = RES["gamma137"].get(str(rho), {}).get(str(seed))
-            if g is None:
-                g = _solve_gamma_star_at(model, chunks, seed, rho)
-                RES["gamma137"].setdefault(str(rho), {})[str(seed)] = g
-            r = run_arm("OFF", seed, tok, model, facts, chunks, train_keys, eval_keys,
-                        g, False, False, facts)
-            k = "OFF|%s|%s" % (rho, seed)
-            RES["nll"][k] = r.pop("nll_true")
-            RES["arms"][k] = r
-            off_rows["%s|%s" % (rho, seed)] = RES["nll"][k]
-            dump("stageA.json")
-    # 逐 seed：把 5 个 ρ 的逐事实 NLL 两两比，取最大绝对差
-    max_abs = 0.0
-    per_seed_max = {}
-    for seed in seeds3:
-        series = [off_rows.get("%s|%s" % (rho, seed)) for rho in RHO_GRID]
-        series = [s for s in series if s]
-        m = 0.0
-        for i in range(n_facts):
-            vs = [float(s[str(i)]) for s in series if str(i) in s]
-            if len(vs) > 1:
-                m = max(m, max(vs) - min(vs))
-        per_seed_max[str(seed)] = m
-        max_abs = max(max_abs, m)
-    ok &= rec("A137-3", max_abs == 0.0,
-              "OFF 跨 5 个 rho 的最大绝对差=%.3e" % max_abs
-              + " (need 恰为 0) per_seed=%s" % {k: "%.3e" % v
-                                                for k, v in per_seed_max.items()},
-              value={"max_abs": max_abs, "per_seed": per_seed_max})
+    # ---------------- A137-3：★★★ **注入见证**（`REV 1.1` 重写；旧版是恒假守卫）
+    #   ★★★ 旧版断言「`OFF` 无写入 ⇒ `γ` 完全无关 ⇒ 逐事实 NLL 跨 5 个 ρ 逐位相同」，
+    #      实测最大差 **7.235** ⇒ **前提错**：`read()` 的 `m = Wo @ W @ Wq @ c` 由**输入**算出，
+    #      而 `W = W0 + U Vᵀ`、`W0 = mk(d_v,d_k)` 是**随机非零**矩阵 ⇒ 无写入时 `m ≠ 0`，
+    #      `γ·m`（`sgmn_module.py:161`）**仍然注入**。
+    #   ★ 本版四部分（卡 §6）：① 校准层归档；② 测量 API 只收 γ；③ ast 仅防御补充；
+    #      ④ **同一无写入状态直接验证**：γ=0 注入恰为 0、且注入只在 161 行那一处乘法里。
+    import json as _json
+    import ast as _ast3
+
+    # ---- ① 校准层确实产生并归档 `ρ→γ*`
+    try:
+        _arch = _json.loads((_ROOT / "dir136" / "out" / "rho.json").read_text(encoding="utf-8"))
+        _rr = ((_arch.get("rho_scan") or {}).get("rows") or {})
+        p1_miss = [("rho=%s" % r, s) for r in RHO_GRID
+                   for s in (str(x) for x in SEEDS6[:SEEDS_RHO])
+                   if not (_rr.get(str(r)) or {}).get(s, {}).get("gamma_star")]
+        p1_ok = (not p1_miss)
+    except Exception as e:                                    # noqa: BLE001
+        p1_miss, p1_ok = ["读归档失败: %r" % (e,)], False
+
+    # ---- ② 测量 API **只接受 `γ`**：`run_arm` 有形参 `gamma`、无形参 `rho`
+    _src = pathlib.Path(__file__).read_text(encoding="utf-8")
+    _tree = _ast3.parse(_src)
+    _ra = [n for n in _ast3.walk(_tree)
+           if isinstance(n, _ast3.FunctionDef) and n.name == "run_arm"]
+    _ra_args = [a.arg for a in _ra[0].args.args] if _ra else []
+    p2_ok = bool(_ra) and ("gamma" in _ra_args and "rho" not in _ra_args)
+
+    # ---- ③ ast 防御性补充：剂量/判据层**不得**再解 γ*（γ 是自变量，不是导出量）
+    _forbid = {"solve_gamma_star", "_solve_gamma_star_at"}
+    p3_hits = []
+    for fn in [n for n in _ast3.walk(_tree) if isinstance(n, _ast3.FunctionDef)
+               and n.name in ("dose_scan", "crit137", "_paired_C137", "report_G137")]:
+        for sub in _ast3.walk(fn):
+            nm = sub.id if isinstance(sub, _ast3.Name) else (
+                sub.attr if isinstance(sub, _ast3.Attribute) else None)
+            if nm in _forbid:
+                p3_hits.append("%s:%d" % (fn.name, sub.lineno))
+    p3_ok = not p3_hits
+
+    # ---- ④ 直接见证（两式）
+    #   (a) `γ=0` ⇒ 注入**恰为 0**：把 `read` 换成返回零向量，模型输出须**逐位相同**
+    #       ★ 这条**能失败**：若 `γ` 还从别的路径（bias/残流缩放）进入前向，两者必不同。
+    st3 = D90.make_stack(gamma=GAMMA_ZERO, seed=seeds3[0])
+    _ids = chunks[0].to(D90.DEV)
+
+    def _zero_read(hs_in, drop_sg=False):
+        return torch.zeros_like(hs_in)
+
+    p4a_ok, p4a_det = False, "未测"
+    try:
+        with torch.no_grad():
+            _Lreal = model(input_ids=_ids).logits.detach().clone()
+        for _li, _m in st3.mems.items():
+            _m.read = _zero_read
+        with torch.no_grad():
+            _Lzero = model(input_ids=_ids).logits.detach().clone()
+        p4a_ok = bool(torch.equal(_Lreal, _Lzero))
+        p4a_det = "max|Δlogits|=%.3e（需 0）" % float((_Lreal - _Lzero).abs().max())
+    finally:
+        for _li, _m in st3.mems.items():
+            if "read" in _m.__dict__:
+                del _m.read
+        st3.remove()
+
+    #   (b) `read()` 的返回值与 `mem.gamma` **无关**（逐位相同）⇒ γ **只**通过 161 行的乘法进入
+    #       ★ 这条**能失败**：若将来把 γ 烤进 `read()`，三次返回必不同。
+    p4b_ok, p4b_det = False, "未测"
+    st3b = D90.make_stack(gamma=GAMMA_ZERO, seed=seeds3[0])
+    try:
+        with torch.no_grad():
+            model(input_ids=_ids)                  # 填 `_hs_in`
+        _li0 = sorted(st3b.mems)[0]
+        _hs0 = st3b._hs_in[_li0].detach().clone()
+        _mm = st3b.mems[_li0]
+        _outs = []
+        with torch.no_grad():
+            for _g in (GAMMA_ZERO, 0.05, 0.15):
+                _mm.gamma.data = torch.tensor(float(_g), device=D90.DEV)
+                _outs.append(_mm.read(_hs0, False).detach().clone())
+        p4b_ok = all(torch.equal(_outs[0], o) for o in _outs[1:])
+        p4b_det = ("m 在 γ∈{0,0.05,0.15} 下 max|Δ|=%.3e（需 0，层 %s）"
+                   % (max(float((_outs[0] - o).abs().max()) for o in _outs[1:]), _li0))
+    finally:
+        st3b.remove()
+
+    ok &= rec("A137-3", bool(p1_ok and p2_ok and p3_ok and p4a_ok and p4b_ok),
+              "①归档%s ②API只收γ%s ③无解γ*%s ④a γ=0注入0:%s ④b read不依赖γ:%s"
+              % ("OK" if p1_ok else "★缺 %s" % p1_miss[:2],
+                 "OK" if p2_ok else "★FAIL(%s)" % _ra_args,
+                 "OK" if p3_ok else "★%s" % p3_hits,
+                 p4a_det, p4b_det),
+              value={"p1": p1_ok, "p2": p2_ok, "p3": p3_hits,
+                     "p4a": p4a_ok, "p4b": p4b_ok, "read_args": _ra_args})
 
     # ---------------- A137-6：评测期 write_calls 不增长
     g6 = RES["gamma137"]["0.2966"][str(seeds3[0])]
@@ -827,32 +1049,59 @@ def stage_a137(tok, model, facts, chunks, facts_mis, train_keys, eval_keys, sigm
               "评测期 write_calls %s -> %s（需不增长）" % (before, after), value=after)
     st6.remove()
 
-    # ---------------- A137-7：ORACLE 在 ρ=0.15 与 ρ=0.60 **两端**都测，均 ≥ 0.90
+    # ---------------- A137-7：★★ **网格准入闸门**（`REV 1.1` 重写）
+    #   ★ 角色变了：`REV 1.0` 里它是「期望它失败的守卫」；`REV 1.1` 里它是
+    #     **网格是否可用的前置判据** —— 覆盖**每一个**网格 `γ`，且在网格被使用**之前**判。
+    #   ★ 依据（`P137-1` 实测）：`γ=0.30→0.9479`、`0.32→0.9062`、`0.34→0.8958`
+    #     ⇒ 边界在 `(0.32,0.34)`；**缝隙未测、不得外推**；`0.25` 本闸门首测。
+    #   ★★★ 三读法：`acc_item<0.90` 只能说「**按本卡门不可准入**」，
+    #     **不得**泛化为「读路径崩溃」（卡 §8 边界③）。
     ora = {}
-    for rho in (RHO_ENDPOINT_LO, RHO_ENDPOINT_HI):
-        g = RES["gamma137"][str(rho)][str(seeds3[0])]
-        acc_o, n_o, _ = run_oracle(tok, model, facts, g)   # ★ 传该端的 γ
-        ora[str(rho)] = {"acc_item": float(acc_o), "n_item": int(n_o), "gamma": g}
-        print("  [A137-7] rho=%.2f gamma=%.6f ORACLE acc_item=%.4f n=%d"
-              % (rho, g, acc_o, n_o), flush=True)
+    for g in GAMMA_GRID:
+        acc_o, n_o, _ = run_oracle(tok, model, facts, g)
+        ora[str(g)] = {"acc_item": float(acc_o), "n_item": int(n_o), "gamma": g}
+        print("  [A137-7] γ=%.2f ORACLE acc_item=%.4f n=%d %s"
+              % (g, acc_o, n_o, "≥%.2f ✔" % ORACLE_CAP_MIN
+                 if acc_o >= ORACLE_CAP_MIN else "★<%.2f 按本卡门不可准入" % ORACLE_CAP_MIN),
+              flush=True)
     RES["oracle137"] = ora
     ora_ok = all(v["acc_item"] >= ORACLE_CAP_MIN for v in ora.values())
     ok &= rec("A137-7", ora_ok,
-              "ORACLE 两端 acc_item=%s（需均 ≥%.2f）"
-              % ({k: round(v["acc_item"], 4) for k, v in ora.items()}, ORACLE_CAP_MIN),
+              "网格准入：全 %d 点 acc_item=%s（需均 ≥%.2f）"
+              % (len(GAMMA_GRID),
+                 {k: round(v["acc_item"], 4) for k, v in ora.items()}, ORACLE_CAP_MIN),
               value=ora)
 
-    # ---------------- A137-11：`C137(ρ,ρ) == 0`（自比较恰为 0）
-    self_c = {}
-    for rk, keys in (("A", [i for i in range(n_facts) if i in tr_set]),
-                     ("B", [i for i in range(n_facts) if i not in tr_set])):
-        for rho in RHO_GRID:
-            r = _paired_C137(rho, rho, seeds3, keys, n_facts)
-            self_c["%s|%s" % (rk, rho)] = None if r is None else r["C"]
-    bad11 = {k: v for k, v in self_c.items() if v is None or v != 0.0}
-    ok &= rec("A137-11", not bad11,
-              "C137(ρ,ρ)==0 逐点=%s（非 0 者 %s）"
-              % ({k: v for k, v in self_c.items()}, bad11 or "无"), value=self_c)
+    # ---------------- A137-11：★ **合成夹具**自比较（`REV 1.1` 重写）
+    #   ★ 旧版缺陷（advisor #18）：它用**真实剂量数据**做 `C137(ρ,ρ)==0`，
+    #     但那些数据只有 `--stage dose` 才产生 ⇒ `--stage A` 时全为 `None`
+    #     ⇒ **数据缺失被当成 PASS**（`Cycle 395` 实测：仅 `ρ=0.2966` 非 None）。
+    #   ★ 本版改用**合成** NLL，与真数据**解耦**，且仍然**能失败**：
+    #     两个 seed 的绝对值相差两个数量级 ⇒ 若配对索引串了 seed，自比较必 ≠ 0。
+    _syn11 = {"MEM|SYN11|7": {"0": 1.0}, "MIS|SYN11|7": {"0": 4.0},
+              "MEM|SYN11|9": {"0": 100.0}, "MIS|SYN11|9": {"0": 40.0},
+              "MEM|SYN11A|7": {"0": 1.0}, "MIS|SYN11A|7": {"0": 4.0},
+              "MEM|SYN11B|7": {"0": 1.0}, "MIS|SYN11B|7": {"0": 9.0}}
+    RES["nll"].update(_syn11)
+    try:
+        self_c = {}
+        for g in GAMMA_GRID:
+            r = _paired_C137("SYN11", "SYN11", [7, 9], [0], 1)
+            self_c[str(g)] = None if r is None else r["C"]
+        bad11 = {k: v for k, v in self_c.items() if v is None or v != 0.0}
+        # ★ 灵敏度证明：改一个端点 ⇒ 同一个尺子必须给出 ≠0（否则「恰为 0」毫无信息量）
+        r_cross = _paired_C137("SYN11A", "SYN11B", [7], [0], 1)
+        can_fail = (r_cross is not None and abs(r_cross["C"] - 5.0) < 1e-12)
+    finally:
+        for k in _syn11:
+            RES["nll"].pop(k, None)
+    ok &= rec("A137-11", (not bad11) and can_fail,
+              "合成自比较 C(γ,γ)=%s（须全 0）；灵敏度反证 C(A,B)=%s（须 +5.0）⇒ %s"
+              % ({k: v for k, v in self_c.items()},
+                 None if r_cross is None else round(r_cross["C"], 6),
+                 "OK" if (not bad11) and can_fail else "★FAIL"),
+              value={"self_c": self_c, "can_fail_C": None if r_cross is None
+                     else r_cross["C"], "can_fail": can_fail})
 
     # ---------------- A137-12：判据实现**不得**读 `acc_q`/`acc_item`（用 `ast`，`K14`）
     import ast as _ast
@@ -873,6 +1122,94 @@ def stage_a137(tok, model, facts, chunks, facts_mis, train_keys, eval_keys, sigm
     ok &= rec("A137-12", not hits,
               "判据三函数内 `acc_q`/`acc_item` 引用=%s（需为空；`ast` 判定，非文本扫描）"
               % (hits or "无"), value=hits)
+
+    # ---------------- A137-9：守卫取值**三级取源**可落地（`dump` → 磁盘 → 回读）
+    #   ★ 旧版只写在 `crit137` 里、**没有** `rec()` 行 ⇒ `Stage A` 汇总里看不见它。
+    #   ★ 本条验的是**机制**：写盘的 `stageA.json` 必须能被独立回读并给出 `stageA_ok`。
+    #   ✓ 修顺序（`REV 1.2` §3）：先置 True 并 dump，再回读 —— 本条**只验回读机制**，
+    #     真实 `stageA_ok` 在函数末尾写入（旧版在末尾之前读 ⇒ 单次运行内恒假）。
+    p9_ok, p9_det = False, "未测"
+    try:
+        RES["stageA_ok"] = True
+        dump("stageA.json")
+        _p9 = OUT / "stageA.json"
+        _d9 = _json.loads(_p9.read_text(encoding="utf-8"))
+        p9_ok = (_d9.get("stageA_ok") is True)
+        p9_det = "回读 %s：stageA_ok=%s（机制）" % (_p9.name, _d9.get("stageA_ok"))
+    except Exception as e:                                   # noqa: BLE001
+        p9_ok, p9_det = False, "回读失败 %r" % (e,)
+    finally:
+        RES.pop("stageA_ok", None)          # 清掉临时值，末尾写真实值
+
+    # ---------------- A137-10：源码级守卫用 `ast`，且**该检测器能失败**
+    #   ★ 不是"我用了 ast"这种自述，而是**变异证明**：合成两段源码，
+    #     含 `acc_item` 的必须被抓住、不含的必须不被抓。
+    #     （本项目反复踩的坑：通过 ≠ 有效；`DEF-393-01` 恒假守卫同族。）
+    _snip_bad = ("def f(x):\n"
+                 "    return x.acc_item\n")
+    _snip_good = ("def f(x):\n"
+                  "    return x.other\n")
+
+    def _detector_hits(src_str):
+        _t = _ast3.parse(src_str)
+        _h = []
+        for _fn in [z for z in _ast3.walk(_t) if isinstance(z, _ast3.FunctionDef)]:
+            for _tg in _ast3.walk(_fn):
+                _nm = (_tg.id if isinstance(_tg, _ast3.Name)
+                       else (_tg.attr if isinstance(_tg, _ast3.Attribute) else None))
+                if _nm in ("acc_q", "acc_item"):
+                    _h.append(_nm)
+        return _h
+
+    _hit_bad = _detector_hits(_snip_bad)
+    _hit_good = _detector_hits(_snip_good)
+    p10_ok = bool(_hit_bad) and not _hit_good
+    ok &= rec("A137-9", p9_ok, "三级取源：%s" % p9_det, value={"ok": p9_ok})
+    ok &= rec("A137-10", p10_ok,
+              "`ast` 检测器变异证明：含 acc_item 者报中=%s、不含者报中=%s（须 真/假）"
+              % (_hit_bad or "无", _hit_good or "无"),
+              value={"hit_bad": _hit_bad, "hit_good": _hit_good})
+
+    # ---------------- A137-13：★ 新增 —— `MEM`/`MIS` **机制匹配**（卡 §3.1）
+    #   ★ 为何是守卫（advisor #10）：判据 `C137 = NLL_MIS − NLL_MEM` 的**全部解释力**
+    #     都建立在「两臂只差事实**内容身份**」上。若 `MIS` 在别处（键/提示/训练开关/seed/
+    #     初始化/γ）也不同，`Δ` 就**不再**是内容对照。
+    k13_keys = ([f["key"] for f in facts] == [f["key"] for f in facts_mis])
+    k13_valset = (sorted(f["val"] for f in facts)
+                  == sorted(f["val"] for f in facts_mis))
+    k13_vnotid = ([f["val"] for f in facts] != [f["val"] for f in facts_mis])
+    k13_sigma = (len(set(sigma)) == len(sigma)
+                 and sigma != list(range(len(sigma))))
+    # 锚点处两臂的逐事实 id 集合必须一致（配对前提）
+    k13_idsets = []
+    for seed in SEEDS6:
+        a_ = RES["nll"].get("MEM|0.2966|%s" % seed)
+        b_ = RES["nll"].get("MIS|0.2966|%s" % seed)
+        if not a_ or not b_ or set(a_) != set(b_):
+            k13_idsets.append(str(seed))
+    ok13 = bool(k13_keys and k13_valset and k13_vnotid and k13_sigma and not k13_idsets)
+    ok &= rec("A137-13", ok13,
+              "机制匹配：键序%s 值多重集%s 值非同一%s σ非恒等%s 锚点id集不一致=%s"
+              % (k13_keys, k13_valset, k13_vnotid, k13_sigma, k13_idsets or "无"),
+              value={"keys": k13_keys, "valset": k13_valset, "vnotid": k13_vnotid,
+                     "sigma": k13_sigma, "idsets": k13_idsets})
+
+    # ---------------- A137-14：★ 新增 —— `G(γ)` **不得**进判据（卡 `S137-16`）
+    #   ★ 三条明禁的实现级守卫：判据三函数内**不得**引用 `G137`/`report_G137`。
+    hits14 = []
+    for fnode in [x for x in _ast.walk(tree)
+                  if isinstance(x, _ast.FunctionDef) and x.name in crit_names]:
+        for tgt in _ast.walk(fnode):
+            nm = None
+            if isinstance(tgt, _ast.Name):
+                nm = tgt.id
+            elif isinstance(tgt, _ast.Attribute):
+                nm = tgt.attr
+            if nm in ("G137", "report_G137"):
+                hits14.append("%s:%d" % (fnode.name, tgt.lineno))
+    ok &= rec("A137-14", not hits14,
+              "判据三函数内 `G(γ)` 引用=%s（须为空：只报告、不进判据）"
+              % (hits14 or "无"), value=hits14)
 
     RES["stageA_ok"] = bool(ok)
     RES["stageA_guards_src"] = "in-process"
@@ -926,6 +1263,7 @@ def main():
     # ★★★ DIR-137 `M1`：剂量扫描（5 ρ × 3 seed × 四臂，留存逐事实 NLL）
     if a.stage in ("dose", "all"):
         dose_scan(tok, model, facts, chunks, facts_mis, train_keys, eval_keys)
+        report_G137(facts, train_keys, eval_keys)      # ★ 只报告，不进判据（`A137-14`）
         v137 = crit137(facts, train_keys, eval_keys)
         print("\n★ 判决（卡 §4.5）：区A=%s 区B=%s"
               % (v137["A"]["state"], v137["B"]["state"]), flush=True)
