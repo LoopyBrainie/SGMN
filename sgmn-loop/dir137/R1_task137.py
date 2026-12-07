@@ -886,7 +886,10 @@ def stage_a137(tok, model, facts, chunks, facts_mis, train_keys, eval_keys, sigm
     # ---- ① 精确锚：从归档 `dir136/out/main.json` **重算**（全浮点精度）
     _exact, _exact_n = {}, {}
     try:
-        _a136 = _json.loads((_ROOT / "dir136" / "out" / "main.json").read_text(encoding="utf-8"))
+        #   ★ 用**模块级** `json`（第 50 行），**不得**用 `_json`：本函数第 952 行有
+        #   `import json as _json` ⇒ `_json` 是**局部名**，在 889 行尚未绑定 ⇒ 会
+        #   `UnboundLocalError`（`Cycle 397` 实测踩中，见 `DEF-397-01`）。
+        _a136 = json.loads((_ROOT / "dir136" / "out" / "main.json").read_text(encoding="utf-8"))
         _n136 = _a136.get("nll") or {}
         _tr = set(train_keys)
         for _rk in ("A", "B"):
@@ -1259,6 +1262,22 @@ def main():
             return 1
     if a.stage == "A":
         return 0
+
+    # ★★★ `Cycle 397`（`DEF-397-05`）：`--stage dose` **单独**调用时会绕过 `Stage A` 硬门
+    #   （只有 `--stage all` 在上一段挡住了）。卡 §8 说「`Stage A` 未全绿不得进正式轮」，
+    #   但那是**散文** ⇒ 这里把它**机械 enforce**。
+    #   ★ 复用**同一判据**（`stageA.json` 的 `stageA_ok`），不另造一套读数 —— 避免"两份射程"。
+    if a.stage == "dose":
+        _sa, _saok = OUT / "stageA.json", False
+        if _sa.exists():
+            try:
+                _saok = (json.loads(_sa.read_text(encoding="utf-8")).get("stageA_ok") is True)
+            except Exception as _e:                          # noqa: BLE001
+                print("  [硬门] 读 %s 失败：%r" % (_sa.name, _e), flush=True)
+        if not _saok:
+            print("★★ Stage A 未全绿（stageA.json 的 stageA_ok 非 True）⇒ 硬门拦截，"
+                  "拒绝进入剂量扫描（Round standard 3 / 卡 §8）。", flush=True)
+            return 1
 
     # ★★★ DIR-137 `M1`：剂量扫描（5 ρ × 3 seed × 四臂，留存逐事实 NLL）
     if a.stage in ("dose", "all"):
