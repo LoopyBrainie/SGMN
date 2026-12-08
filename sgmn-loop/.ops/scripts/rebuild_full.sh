@@ -707,6 +707,15 @@ declare -a _MUST=(
              # ★★ P135-63（Cycle 318）：MANIFEST 的**唯一生成实现**。它必须入包且非空 ——
              #   归档里若没有它，「这个包的 MANIFEST 是怎么来的」就不可复现（同 P135-32 的道理）。
              "06_CONTINUITY/.ops/scripts/gen_manifest.sh"
+             # ★★ P138-3（Cycle 416）：md5 钉子普查的**唯一实现** + 其台账。
+             #   · 台账里**唯一不可再生**的是每条判定的「依据」（行号 + 原文片段 + 三态归属）——
+             #     md5/行数都能从实物重算，但那 237 条「哪条可判、哪条排除、为什么」重算不出来。
+             #   · 脚本必须入包（同 `gen_manifest.sh` 的理由）：归档里若没有它，
+             #     「这份台账是怎么来的」就不可复现。
+             #   · 且 `.ops/*.md ⊆ _MUST` 那条断言也会要求台账在（实测：漏列时 `rc=10` 中止，
+             #     `Cycle 416` 首次 repack 就是这样被拦下的 —— 守卫按设计工作）。
+             "06_CONTINUITY/MD5-PINS-CENSUS.md"
+             "06_CONTINUITY/.ops/scripts/md5_pins_census.py"
              "06_CONTINUITY/.ops/scripts/tree_gate.sh"
              "06_CONTINUITY/.ops/scripts/empty_match_census.py"
              # ★★ Cycle 396：作用域感知的未定义名扫描器。`ast.parse` 只证**语法**、
@@ -755,7 +764,7 @@ done
   say '★★ `.ops/` 顶层 .md 未列入归档必需品 ⇒'"$_unmust_md"'（新增 .md 须同时加进上方 _must）⇒ 中止'
   exit 10
 }
-say "归档必需品齐备：DECISIONS.md + CARD-CHECKLIST.md + COMPLIANCE-BASELINE.md + ENV-NOTES.md + 八脚本（rebuild_full / repack / gen_manifest / audit_consistency / check_cards / blind_copy / restore_out / sync_check）（.ops/ 顶层 .md 实测 ${_n_unmust} 件，全部已在 _must）"
+say "归档必需品齐备：DECISIONS.md + CARD-CHECKLIST.md + COMPLIANCE-BASELINE.md + ENV-NOTES.md + MD5-PINS-CENSUS.md + 九脚本（rebuild_full / repack / gen_manifest / md5_pins_census / audit_consistency / check_cards / blind_copy / restore_out / sync_check）（.ops/ 顶层 .md 实测 ${_n_unmust} 件，全部已在 _must）"
 
 # ★★ P135-20（Cycle 283）：`_must` 的**入包侧**完整性断言 —— 消灭「`.ops/` 顶层普通文件
 #   拷贝失败而无人报红」。★ 与上一条（`.md ⊆ _MUST`）方向**相反**、**互补**：
