@@ -184,6 +184,25 @@ rev 1.1 归档读数 ⇒ 管道前半段完全同构；`A139-F2` ③ 的 `write_
 ⑤ ★ **本附录不产生任何新的开放项**；`R→W→R→W…`（多轮交替至收敛）**仍未测**，
 仍登记在 `§6` 第 1 项（**原证据口径未满足**这一条**不因本附录而改变**）。
 
+### 7′-5 本轮（`Cycle 419`）闸门读数（`repack` 重跑重封后实测）
+
+★ 上面的 `§9` 记的是 **`Cycle 418`** 的读数（**历史值，留档不动**）；本轮重跑后：
+
+| 闸门 | `Cycle 419` 实测 |
+|---|---|
+| `check_cards.py --selftest` | **209 通过 / 0 不符** |
+| `check_cards.py --dirs 139` | `PASS 8 · FAIL 0 · N/A 5` |
+| `check_cards.py --priority` | `PASS 0 · FAIL 0 · N/A 3`（队列无 open 行 ⇒ 三条全局判据**无从判** ⇒ `rc=0`；★ **`N/A` ≠ 通过**） |
+| `check_backticks.py` | 75 个 `.sh`，被求值位置反引号 **0** 处未豁免 |
+| `tree_gate.sh` | `strict rc=0` —— 严格相等域 **13 件**逐字节相等 |
+| `repack.sh`（trainer） | `rc=0` · `MANIFEST 覆盖核对：独立枚举 3905 件 / 记录 3945 条 / 缺口 0` · `MANIFEST 校验 OK=3945 FAILED=0` · `全包 md5 复核 OK=3979 FAILED=0` · 门C **3899/3899** · 「打包结束（全部校验通过）」 |
+| `audit_consistency.py`（trainer） | `rc=0` · ★ 全部通过 |
+
+★ **包内已核对**：`04_EVIDENCE/revolve/DIR-139/DIRECTION_rev139_v13.md`（795 行）·
+`04_EVIDENCE/revolve/DIR-139/VERDICT.md`（§12）· `04_EVIDENCE/dir139/out/probe139_wfinite.json` ·
+`02_ROUNDS/dir139/probes/probe139_wfinite.py` · `03_LEDGERS/evidence_table.md`（`D-179`）·
+`03_LEDGERS/TERMINATION-SETTLEMENT.md`（本 `§7′` 附录）。
+
 ---
 
 ## 8. 交付三件套与闸门
