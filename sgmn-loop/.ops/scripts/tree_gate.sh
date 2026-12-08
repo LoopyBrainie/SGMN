@@ -153,7 +153,7 @@ rc_led=$?
 echo "[tree_gate] strict rc=$rc_led"
 case "$rc_led" in
   0)  say "✓ 严格相等绿：台账 + 根级文档逐字节相等（件清单见上行『台账严格相等域』与『根级文档域』）" ;;
-  21) say "✗ 红：**严格相等失败**（已逐件点名 MISSING/DIFF/EXTRA/ABSENT）⇒ 台账是唯一可带走产物、根级六件被 audit 直接读、COVERAGE-v24.md 是终止判据载体 ⇒ 不得带病打包" ;;
+  21) say "✗ 红：**严格相等失败**（已逐件点名 MISSING/DIFF/EXTRA/ABSENT）⇒ 台账是唯一可带走产物、根级文档域被 audit 直接读、COVERAGE-v24.md 是终止判据载体 ⇒ 不得带病打包" ;;
   *)  say "✗ 严格相等闸门无法判定（rc=$rc_led）—— 不可判定 ≠ 通过" ;;
 esac
 

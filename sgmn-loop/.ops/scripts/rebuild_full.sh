@@ -356,6 +356,12 @@ cp -f "$ROOT/SUMMARY.md"            "$PKG/03_LEDGERS/SUMMARY.md"  || { say "★�
 #   （只有 revolve/framework/dir*）⇒ 与 COVERAGE-v24.md 同类，必须显式拷入，否则静默缺席归档。
 cp -f "$ROOT/CARD-CHECKLIST.md"      "$PKG/03_LEDGERS/CARD-CHECKLIST.md" \
   || { say "★★ CARD-CHECKLIST.md 入包失败 ⇒ 中止（开卡纪律依赖它）"; exit 7; }
+# ★ `Cycle 418`：终止结算是 `loop.md` `## When to stop` 的第 ② 项交付物（「哪些结论可带走 /
+#   哪些不可外推 / 哪些开放项故意留开放」）。它与 `COVERAGE-v24.md` 同类 —— **根级 `*.md` 不在
+#   ② 的内容根**（内容根只有 `revolve/` + `framework/` + `dir[0-9]*/`）⇒ 必须显式拷入，
+#   否则**唯一的终止交付物不进包** ⇒ 用户带不走（与 `DEF-91-34` 同一个病灶）。
+cp -f "$ROOT/TERMINATION-SETTLEMENT.md" "$PKG/03_LEDGERS/TERMINATION-SETTLEMENT.md" \
+  || { say "★★ TERMINATION-SETTLEMENT.md 入包失败 ⇒ 中止（终止结算依赖它）"; exit 7; }
 # ★ DEF-26P-12：`decisions/` 从未进 ② 的内容根（`revolve framework dir*`），也不在 ③ 的手写清单里
 #   ⇒ **决策台账在终包里整段缺失**。此处按**保留路径**拷入（卡片里写的是 `decisions/DECISIONS.md`，路径必须可解析）。
 mkdir -p "$PKG/03_LEDGERS/decisions"

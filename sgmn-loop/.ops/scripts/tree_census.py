@@ -205,6 +205,10 @@ ROOT_DOC_SCOPE = (
      "权威在归档侧的修订登记（每版都留档）"),
     ("SUMMARY.md", True,
      "`audit_consistency.py:205/:224/:227` 从它读 SUCCEEDED ⇒ 不同则那个数不是归档的数"),
+    ("TERMINATION-SETTLEMENT.md", True,
+     "★ `Cycle 418`：终止结算（`loop.md` `## When to stop` 的第 ② 项交付物）—— "
+     "**结论载体**：哪些结论可带走 / 哪些不可外推 / 哪些开放项故意留开放。"
+     "它不在 `audit_consistency.py` 的直读清单里，但它是**终止判据的人类可读版本** ⇒ 必须逐字节一致"),
     ("MANIFEST.md", False,
      "每次打包重生成（repack.sh:310 / rebuild_full.sh:343）⇒ 两边必不同，纳入即噪音；"
      "两次生成一致性由 `P135-69` 单独立卡"),
@@ -654,7 +658,7 @@ def _cmp_ledger_strict(ref, cur, args) -> int:
     if bad:
         print("判决：**红** —— 严格相等域失败 %d 项（%s）"
               % (len(bad), ", ".join("%s:%s" % (k, v) for k, v in bad)))
-        print("   · 台账是本 loop 的**唯一可带走产物**；· 根级文档里，六件**被 audit 直接读**、")
+        print("   · 台账是本 loop 的**唯一可带走产物**；· 根级文档里，被 audit 直接读的**若干件**（件清单见『根级文档域』）**、")
         print("     `COVERAGE-v24.md` 是**终止判据的载体** ⇒ 两边不同即缺陷，不得带病打包。")
         print("   修法：MISSING ⇒ 先 push；DIFF/EXTRA ⇒ 先定权威再 push，**不要把正本回退成副本**。")
         return RC_LEDGER_STRICT
