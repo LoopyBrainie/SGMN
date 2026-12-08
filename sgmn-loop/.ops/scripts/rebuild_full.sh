@@ -386,13 +386,20 @@ mkdir -p "$PKG/06_CONTINUITY/.ops/scripts"
 # ★ P134-14d（Cycle 264）：新增 `test_audit_k27judge.py` —— 审计项 ⑩（`K27` 判定式 ↔ 源码
 #   字符串同一性）的**双向注入自测**。★ 这一条尤其需要入包：⑩ 的干净副本**天生就是绿的**，
 #   若不带自测，「它会不会红」在归档里就只能靠相信。
+# ★★ P138-3（Cycle 416）：新增 `md5_pins_census.py` —— md5 钉子普查的唯一实现。
+#   ★ 必须入包：台账 `.ops/MD5-PINS-CENSUS.md` 里**唯一不可再生**的是每条判定的「依据」
+#   （行号 + 原文 + 三态归属），而那 237 条「哪条可判、哪条排除、为什么」只有这个脚本能重放。
+#   ★★ 这两处是**同一条不变量**的两半：新脚本必须同时进本循环与下方 `_MUST`。
+#   实测（`Cycle 416`）：只加 `_MUST` 不加本循环 ⇒ `rc=9`「归档必需品缺失或为空：…md5_pins_census.py」；
+#   只加本循环不加 `_MUST` ⇒ 包里有件但无人断言它非空。**两处都要**。
 # ★★ P135-32（Cycle 293）：新增 `tree_census.py` —— trainer 树 ⟷ git 归档的双向差普查，
 #   现已是 `repack.sh` 的**硬闸门**。★★ 必须入包：它是「包会不会缺内容」的唯一守卫，
 #   若它自己不在包里，则归档中「闸门存在」与「闸门可执行」不可复核（同 P134-14d 的道理）。
 for _s in rebuild_full.sh repack.sh gen_manifest.sh tree_census.py tree_gate.sh audit_consistency.py audit_counts.py test_audit_counts.py \
           test_audit_boundary9.py test_audit_k27judge.py check_cards.py blind_copy.sh restore_out.sh \
           sync_check.sh scope_boundary.py empty_match_census.py \
-          check_backticks.py check_pins.py check_test_hooks.py undef_scan.py check_md5_pins.py; do
+          check_backticks.py check_pins.py check_test_hooks.py undef_scan.py check_md5_pins.py \
+          md5_pins_census.py; do
   cp -f "$ROOT/.ops/scripts/$_s" "$PKG/06_CONTINUITY/.ops/scripts/$_s" \
     || { say "★★ 打包脚本入包失败：$_s ⇒ 中止"; exit 7; }
 done
