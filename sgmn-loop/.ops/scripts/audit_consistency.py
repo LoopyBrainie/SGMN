@@ -1454,7 +1454,18 @@ _D13_CENSUS = {"resolve_assign": 10, "callsite": 13, "res_nonexpand": 0,
                # ★ Cycle 357（决定三百四十八）重新普查：旧值 `destr_seq: 24, destr_all: 53`（留档）。
                #   成因：新增的「行为核对」守卫末端的 `rm -f` 清场（算 **1** 个站点，不是逐文件计数）
                #   ⇒ 两项各 +1。★ 这是「树变了就红」的**预期**行为，不是闸门失效。
-               "destr_seq": 25, "destr_all": 54,
+               # ★★ Cycle 418（`DEF-418-02`）再次重新普查：旧值 `destr_all: 54`（留档，未删改）。
+               #   成因：**只**新增了 `rebuild_full.sh` 里的一行
+               #   `cp -f "$ROOT/TERMINATION-SETTLEMENT.md" "$PKG/03_LEDGERS/…"`
+               #   （把终止结算显式拷进包 —— 根级 `*.md` 不在 ② 的内容根，不显式拷 = 唯一的终止
+               #   交付物不进包 = 用户带不走，与 `DEF-91-34` 同一病灶）。
+               #   ⇒ `destr_all`（口径=**含 `cp`** 的全部站点数）**54 → 55**；
+               #   ★ `destr_seq`（`rm`/`mv`/`rsync --delete`）**25 一位未动**，`cp` **不**破坏源文件
+               #   ⇒ ⑬a/⑬b 的射程（只管 `rm`/`mv`/`rsync --delete`）**完全不受影响**；
+               #   ★ `by_file` 四项**逐位未动**（`rebuild_full.sh` 仍是 **3** —— 该计数是破坏性站点数，
+               #   不是 `cp` 数）⇒ 本次位移**只**体现在那个**含 `cp` 的总量**上，**可精确归因**。
+               #   ★ 未放宽任何判据：数字是**实况重普查**的结果，不是「让闸门变绿」的追认。
+               "destr_seq": 25, "destr_all": 55,
                "by_file": {"blind_copy.sh": 5, "rebuild_full.sh": 3,
                            "reconcile_workspace.sh": 1, "restore_out.sh": 1}}
 
