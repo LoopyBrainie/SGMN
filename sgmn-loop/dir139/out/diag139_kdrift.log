@@ -1,0 +1,22 @@
+/opt/pytorch/lib64/python3.13/site-packages/torch/cuda/__init__.py:68: FutureWarning: The pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please report this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+★★ 本诊断 = **注入反馈消融**（`DEF-409-02`）；**不判决、不读 NLL**
+γ ∈ [0.05, 0.32] | seed 20261028 | 门 0.5（只作参照，不判）
+Loading weights:   0%|          | 0/290 [00:00<?, ?it/s]Loading weights:   0%|          | 1/290 [00:00<01:04,  4.47it/s]Loading weights:  64%|██████▍   | 185/290 [00:00<00:00, 709.16it/s]Loading weights: 100%|██████████| 290/290 [00:00<00:00, 710.35it/s]Loading weights: 100%|██████████| 290/290 [00:00<00:00, 610.20it/s]
+/mnt/sgmn/home/ec2-user/sgmn-loop/dir90/R1_task90.py:312: UserWarning: Converting a tensor with requires_grad=True to a scalar may lead to unexpected behavior.
+Consider using tensor.detach() first. (Triggered internally at /__w/pytorch/pytorch/torch/csrc/autograd/generated/python_variable_methods.cpp:820.)
+  errs[li] = float((pred - v).norm() / max(float(v.norm()), 1e-30))
+  [kdrift] γ=0.0500 | 写后未训读=0.1999 | trained=1.6459 | write0=0.1999 | off=0.2282 | 57.7s
+  [dump] dir139/out/diag139_kdrift.json
+  [kdrift] γ=0.3200 | 写后未训读=0.1984 | trained=1.7386 | write0=0.1984 | off=0.6817 | 57.1s
+  [dump] dir139/out/diag139_kdrift.json
+
+★ 消融汇总（机械算式）:
+    trained_min = 1.645888
+    write0_min = 0.198445
+    pre_min = 0.198445
+    trained_all_over_gate = True
+    write0_all_under_gate = True
+    pre_all_under_gate = True
+  [dump] dir139/out/diag139_kdrift.json
+★ 完成（本文件不判决）

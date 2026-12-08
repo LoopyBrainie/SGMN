@@ -1,0 +1,60 @@
+/opt/pytorch/lib64/python3.13/site-packages/torch/cuda/__init__.py:68: FutureWarning: The pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please report this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+Loading weights:   0%|          | 0/290 [00:00<?, ?it/s]Loading weights:   0%|          | 1/290 [00:00<01:04,  4.45it/s]Loading weights:  67%|██████▋   | 194/290 [00:00<00:00, 752.36it/s]Loading weights: 100%|██████████| 290/290 [00:00<00:00, 611.87it/s]
+事实 32；块 600×64；γ 网格 [0.05, 0.15, 0.25, 0.32]；seeds [20261028, 20261104, 7]
+★★ `(c)` 轮：W → R → W* → R 后测 `S90_mid2`；**不读 NLL**、**不判决**
+★★ 守卫门 0.5；明显不过界 min≥1.0；明显过界 max≤0.35
+  [c] γ=0.0500 seed=20261028 …
+/mnt/sgmn/home/ec2-user/sgmn-loop/dir90/R1_task90.py:283: UserWarning: Converting a tensor with requires_grad=True to a scalar may lead to unexpected behavior.
+Consider using tensor.detach() first. (Triggered internally at /__w/pytorch/pytorch/torch/csrc/autograd/generated/python_variable_methods.cpp:820.)
+  losses.append(float(loss))
+  [dump] dir139/out/probe139_c.json
+      mid1=1.645888 post=0.085828 ★mid2=1.553917 finite=True div=False η_restore=True 127.7s
+  [c] γ=0.0500 seed=20261104 …
+  [dump] dir139/out/probe139_c.json
+      mid1=1.644513 post=0.073170 ★mid2=1.189777 finite=True div=False η_restore=True 127.4s
+  [c] γ=0.0500 seed=7 …
+  [dump] dir139/out/probe139_c.json
+      mid1=1.725079 post=0.085225 ★mid2=1.606649 finite=True div=False η_restore=True 127.5s
+  [c] γ=0.1500 seed=20261028 …
+  [dump] dir139/out/probe139_c.json
+      mid1=1.717340 post=0.071486 ★mid2=1.358411 finite=True div=False η_restore=True 127.4s
+  [c] γ=0.1500 seed=20261104 …
+  [dump] dir139/out/probe139_c.json
+      mid1=1.737883 post=0.074563 ★mid2=0.982138 finite=True div=False η_restore=True 127.5s
+  [c] γ=0.1500 seed=7 …
+  [dump] dir139/out/probe139_c.json
+      mid1=1.728789 post=0.083150 ★mid2=1.519937 finite=True div=False η_restore=True 127.3s
+  [c] γ=0.2500 seed=20261028 …
+  [dump] dir139/out/probe139_c.json
+      mid1=1.747809 post=0.097483 ★mid2=1.468929 finite=True div=False η_restore=True 127.1s
+  [c] γ=0.2500 seed=20261104 …
+  [dump] dir139/out/probe139_c.json
+      mid1=1.641253 post=0.086380 ★mid2=1.498907 finite=True div=False η_restore=True 127.1s
+  [c] γ=0.2500 seed=7 …
+  [dump] dir139/out/probe139_c.json
+      mid1=1.718730 post=0.088890 ★mid2=1.427256 finite=True div=False η_restore=True 127.2s
+  [c] γ=0.3200 seed=20261028 …
+  [dump] dir139/out/probe139_c.json
+      mid1=1.738646 post=0.087968 ★mid2=1.361575 finite=True div=False η_restore=True 127.4s
+  [c] γ=0.3200 seed=20261104 …
+  [dump] dir139/out/probe139_c.json
+      mid1=1.715609 post=0.084794 ★mid2=1.551340 finite=True div=False η_restore=True 127.2s
+  [c] γ=0.3200 seed=7 …
+  [dump] dir139/out/probe139_c.json
+      mid1=1.694622 post=0.076335 ★mid2=1.498396 finite=True div=False η_restore=True 127.1s
+
+★ `S90` 三点网格汇总（只此一张表，不含 NLL）
+       γ  s20261028:mid1/post/mid2  s20261104:mid1/post/mid2  s7:mid1/post/mid2
+    0.05  1.646/0.086/1.554  1.645/0.073/1.190  1.725/0.085/1.607
+    0.15  1.717/0.071/1.358  1.738/0.075/0.982  1.729/0.083/1.520
+    0.25  1.748/0.097/1.469  1.641/0.086/1.499  1.719/0.089/1.427
+    0.32  1.739/0.088/1.362  1.716/0.085/1.551  1.695/0.076/1.498
+
+★ 选点（判据量 = `S90_mid2`）：读法A(严) ⇒ γ=None；读法B(中位) ⇒ γ=None；pooled ⇒ γ=None
+  歧义(seed聚合)=False 歧义(聚合口径)=False 跨门=False
+  全域 min=0.982137846450011 max=1.6066492075721421 明显不过=False 明显过=False
+★★ 机械选点：`INFEASIBLE-POWER`（网格内**无** γ 满足 `S90_mid2 ≤ 0.5`）
+  [dump] dir139/out/probe139_c.json
+
+★ 完成：1535.1s ⇒ dir139/out/probe139_c.json

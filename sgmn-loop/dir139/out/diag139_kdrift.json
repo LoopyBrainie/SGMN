@@ -1,0 +1,52 @@
+{
+ "dir": "DIR-139",
+ "stage": "kdrift",
+ "gammas": [
+  0.05,
+  0.32
+ ],
+ "seed": 20261028,
+ "s90_gate": 0.5,
+ "rows": {
+  "0.05": {
+   "gamma": 0.05,
+   "seed": 20261028,
+   "s90_write_before_readtrain": 0.199933,
+   "s90_trained": 1.645888,
+   "s90_write0": 0.199933,
+   "s90_off": 0.22821,
+   "write_calls": {
+    "8": 599,
+    "12": 599,
+    "16": 599
+   },
+   "read_diverged": false,
+   "w_finite": true,
+   "sec": 57.7
+  },
+  "0.32": {
+   "gamma": 0.32,
+   "seed": 20261028,
+   "s90_write_before_readtrain": 0.198445,
+   "s90_trained": 1.738646,
+   "s90_write0": 0.198445,
+   "s90_off": 0.681654,
+   "write_calls": {
+    "8": 599,
+    "12": 599,
+    "16": 599
+   },
+   "read_diverged": false,
+   "w_finite": true,
+   "sec": 57.1
+  }
+ },
+ "summary": {
+  "trained_min": 1.645888,
+  "write0_min": 0.198445,
+  "pre_min": 0.198445,
+  "trained_all_over_gate": true,
+  "write0_all_under_gate": true,
+  "pre_all_under_gate": true
+ }
+}

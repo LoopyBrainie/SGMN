@@ -1,0 +1,58 @@
+/opt/pytorch/lib64/python3.13/site-packages/torch/cuda/__init__.py:68: FutureWarning: The pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please report this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+Loading weights:   0%|          | 0/290 [00:00<?, ?it/s]Loading weights:   0%|          | 1/290 [00:00<01:02,  4.61it/s]Loading weights:  65%|██████▍   | 188/290 [00:00<00:00, 745.01it/s]Loading weights: 100%|██████████| 290/290 [00:00<00:00, 622.34it/s]
+事实 32；块 600×64；γ 网格 [0.05, 0.15, 0.25, 0.32]；seeds [20261028, 20261104, 7]
+★★ 本探针**只测 `S90_mid`**（阶段② 之后、阶段③ 之前）、**不读 NLL**、**不判决**
+  [s90mid] γ=0.0500 seed=20261028 …
+/mnt/sgmn/home/ec2-user/sgmn-loop/dir90/R1_task90.py:283: UserWarning: Converting a tensor with requires_grad=True to a scalar may lead to unexpected behavior.
+Consider using tensor.detach() first. (Triggered internally at /__w/pytorch/pytorch/torch/csrc/autograd/generated/python_variable_methods.cpp:820.)
+  losses.append(float(loss))
+  [dump] dir139/probes/out/precheck139.json
+      S90_mid=1.645888 finite=True div=False loss=0.7788246872067248 54.7s
+  [s90mid] γ=0.0500 seed=20261104 …
+  [dump] dir139/probes/out/precheck139.json
+      S90_mid=1.644513 finite=True div=False loss=0.6257448145519799 54.1s
+  [s90mid] γ=0.0500 seed=7 …
+  [dump] dir139/probes/out/precheck139.json
+      S90_mid=1.725079 finite=True div=False loss=0.8262306427117437 54.1s
+  [s90mid] γ=0.1500 seed=20261028 …
+  [dump] dir139/probes/out/precheck139.json
+      S90_mid=1.717340 finite=True div=False loss=0.9374229158234471 54.2s
+  [s90mid] γ=0.1500 seed=20261104 …
+  [dump] dir139/probes/out/precheck139.json
+      S90_mid=1.737883 finite=True div=False loss=0.6767915126499227 54.2s
+  [s90mid] γ=0.1500 seed=7 …
+  [dump] dir139/probes/out/precheck139.json
+      S90_mid=1.728789 finite=True div=False loss=0.8704573091157363 54.2s
+  [s90mid] γ=0.2500 seed=20261028 …
+  [dump] dir139/probes/out/precheck139.json
+      S90_mid=1.747809 finite=True div=False loss=0.8511647825519322 54.2s
+  [s90mid] γ=0.2500 seed=20261104 …
+  [dump] dir139/probes/out/precheck139.json
+      S90_mid=1.641253 finite=True div=False loss=1.0526899323309977 54.2s
+  [s90mid] γ=0.2500 seed=7 …
+  [dump] dir139/probes/out/precheck139.json
+      S90_mid=1.718730 finite=True div=False loss=0.791118609700352 54.1s
+  [s90mid] γ=0.3200 seed=20261028 …
+  [dump] dir139/probes/out/precheck139.json
+      S90_mid=1.738646 finite=True div=False loss=0.8543964472474181 54.1s
+  [s90mid] γ=0.3200 seed=20261104 …
+  [dump] dir139/probes/out/precheck139.json
+      S90_mid=1.715609 finite=True div=False loss=0.6283884903252874 54.1s
+  [s90mid] γ=0.3200 seed=7 …
+  [dump] dir139/probes/out/precheck139.json
+      S90_mid=1.694622 finite=True div=False loss=0.9764527960607665 54.1s
+
+★ `S90_mid` 网格汇总（只此一张表，不含 NLL）
+       γ  seed20261028  seed20261104  seed7   全≤0.5  中位≤0.5   pooled(3seed中位)
+    0.05  1.6459  1.6445  1.7251   False   False      2.3616
+    0.15  1.7173  1.7379  1.7288   False   False      2.4708
+    0.25  1.7478  1.6413  1.7187   False   False      2.4442
+    0.32  1.7386  1.7156  1.6946   False   False      2.4717
+
+★ 选点：读法A(严) ⇒ γ=None；读法B(中位) ⇒ γ=None；pooled 口径 ⇒ γ=None
+  歧义(seed聚合)=False  歧义(聚合口径)=False
+★★ 判决：`INFEASIBLE-POWER`（网格内**无** γ 满足 `S90_mid ≤ 0.5`） ⇒ 按卡 §1.2 记无效、计入无果、**不重跑、不换题**
+  [dump] dir139/probes/out/precheck139.json
+
+★ 完成：657.3s ⇒ dir139/out/precheck139.json
